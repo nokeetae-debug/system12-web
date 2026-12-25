@@ -18,6 +18,7 @@ button[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
 #stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;background:#000;overflow:hidden}
 #screen,#remote{display:block;background:#000}#remote{object-fit:fill}
 textarea{width:100%;height:74px;resize:none;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font:13px/1.5 Consolas,monospace;word-break:break-all}
+#sound{position:absolute;top:16px;left:50%;transform:translateX(-50%)}
 .step{margin:16px 0 6px;color:var(--text);font-size:15px!important}.row{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}.bad{color:var(--bad)}
 #screen.sharp{image-rendering:pixelated}
 .cover{position:absolute;inset:0;display:grid;place-items:center;padding:20px;overflow:auto;background:var(--bg)}
@@ -48,13 +49,12 @@ dialog p{margin:14px 0 0;font-size:14px}
   <video id="remote" playsinline hidden></video>
   <div id="paused" class="cover" hidden>일시정지</div>
   <div id="join" class="cover" hidden><div style="width:min(520px,100%)">
-    <h1>친구의 게임에 초대받았습니다</h1>
-    <p>롬 파일은 필요 없습니다. 게임은 친구 컴퓨터에서 돌고, 여기서는 2P로 조작합니다. 연결되면 서로의 IP 주소가 상대에게 전달됩니다.</p>
-    <button class="main" id="jGo">참가하기</button>
-    <div id="jBox" hidden><p class="step">이 답장 코드를 복사해 친구에게 보내세요.</p><textarea id="jCode" readonly aria-label="답장 코드"></textarea>
-    <div class="row"><button class="main" id="jCopy">코드 복사</button><span id="jWait">친구가 코드를 넣으면 자동으로 시작됩니다.</span></div></div>
-    <p id="jMsg" class="bad" role="alert"></p>
+    <h1 id="jMsg" role="status">친구에게 접속하는 중입니다…</h1>
+    <p id="jSub">아무것도 누르지 않아도 자동으로 시작됩니다. 롬 파일은 필요 없습니다.</p>
+    <button class="main" id="jGo" hidden>다시 접속</button>
+    <p>방향키로 움직이고 A S(손), Z X(발), D(태그)로 조작합니다. 코인은 5, 시작은 1입니다.</p>
   </div></div>
+  <button id="sound" class="main" hidden>눌러서 소리 켜기</button>
   <div id="start" class="cover"><div>
     <h1>철권 태그 토너먼트 웹 에뮬레이터</h1>
     <p>가지고 있는 <b>tektagt.zip</b>을 선택하세요. 롬은 이 컴퓨터에서만 읽고, 어디에도 전송하지 않습니다.</p>
@@ -79,13 +79,11 @@ dialog p{margin:14px 0 0;font-size:14px}
   <p><button id="kDef">기본값으로</button></p>
 </dialog>
 <dialog id="netD">
-  <div class="top"><h2>친구와 하기</h2><button id="nClose">닫기</button></div>
-  <div id="nSetup"><p class="step">1. 초대 링크를 친구에게 보내세요.</p><textarea id="nLink" readonly aria-label="초대 링크"></textarea>
-  <div class="row"><button class="main" id="nCopy">링크 복사</button><span id="nNote"></span></div>
-  <p class="step">2. 친구가 보내 준 답장 코드를 붙여 넣으세요.</p><textarea id="nCode" aria-label="답장 코드"></textarea>
-  <div class="row"><button class="main" id="nGo">연결</button><span id="nMsg" role="status"></span></div>
-  <p>링크는 한 사람, 한 번만 쓸 수 있습니다. 게임하는 동안 이 창을 가리거나 최소화하지 마세요.</p></div>
-  <div id="nOn" hidden><p class="step">친구가 2P로 연결되어 있습니다.</p><button id="nEnd">연결 끊기</button></div>
+  <div class="top"><h2>친구 초대</h2><button id="nClose">닫기</button></div>
+  <p class="step">이 링크를 친구에게 보내세요. 친구가 열면 바로 2P로 접속됩니다.</p><textarea id="nLink" readonly aria-label="초대 링크" style="height:52px"></textarea>
+  <div class="row"><button class="main" id="nCopy">링크 복사</button><span id="nMsg" role="status"></span></div>
+  <p>링크는 계속 같은 것을 쓰면 됩니다. 다음에도 내가 게임을 켜 두면 친구가 같은 링크로 들어옵니다. 게임하는 동안 이 창을 가리거나 최소화하면 친구 화면도 멈춥니다. 연결되면 서로의 IP 주소가 상대에게 전달됩니다.</p>
+  <div class="row"><button id="nEnd" hidden>친구 내보내기</button><button id="nNew">링크 새로 만들기</button></div>
 </dialog>
 <script>
 // R3000A (CXD8661R) -> JavaScript dynamic recompiler, plus the GTE geometry coprocessor.
@@ -1631,75 +1629,121 @@ function workerMain() {
 }
 
 // Two-player link over WebRTC. The host runs the game and streams picture + sound; the guest only sends inputs.
-// No signalling server: the offer travels in the invite link, the answer comes back as a short code.
-// The first connection carries data channels only (small codes); the media tracks are negotiated over it afterwards.
-function makeNet(h) { // h: { stream(): MediaStream, onStream(s), onState(state) }
-  const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
-  let pc = null, sig = null, inp = null, role = '', up = false, seq = 0, seen = -1, timer = 0, retry = 0, lost = 0;
-  const net = { p2: 0, coin: 0, get role() { return role; }, get up() { return up; } };
-  const enc = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), dec = s => atob(s.replace(/-/g, '+').replace(/_/g, '/'));
-  function pack(sdp) {
-    const g = r => (sdp.match(r) || [])[1], c = [];
-    for (const m of sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ (host|srflx)/gi)) c.push([m[1], m[2], m[3][0]].join(','));
-    return enc([g(/a=ice-ufrag:(\S+)/), g(/a=ice-pwd:(\S+)/), g(/a=fingerprint:sha-256 (\S+)/i).replace(/:/g, ''), [...new Set(c)].join(';')].join('~'));
+// The invite link holds a random secret. Both sides meet on public MQTT brokers under a topic derived from it, and
+// everything sent there is AES-GCM encrypted with a key derived from it, so the brokers only see noise.
+function makeSignal(secret, onMsg, onLink) {
+  const URLS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], te = new TextEncoder(), td = new TextDecoder(), socks = [], seen = new Set();
+  let dead = false, key = null, topic = '';
+  const str = s => { const u = te.encode(s); return [u.length >> 8, u.length & 255, ...u]; };
+  function pkt(h, b) { const l = []; let n = b.length; do { let d = n & 127; n >>= 7; if (n) d |= 128; l.push(d); } while (n); const o = new Uint8Array(1 + l.length + b.length); o[0] = h; o.set(l, 1); o.set(b, 1 + l.length); return o; }
+  const ready = (async () => {
+    const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(s + secret)));
+    topic = 's12web/' + [...await h('topic:')].slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join(''); key = await crypto.subtle.importKey('raw', await h('key:'), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  })();
+  const alive = () => socks.filter(s => s && s.ok).length;
+  async function take(data) {
+    try {
+      const m = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, key, data.slice(12))));
+      if (dead || seen.has(m.id)) return; seen.add(m.id); if (seen.size > 2000) seen.clear(); onMsg(m);
+    } catch {} // not ours
   }
-  function unpack(code, type) {
-    let f; try { f = dec(code.trim()).split('~'); } catch { f = []; }
-    if (f.length !== 4 || !/^[0-9a-f]{64}$/i.test(f[2]) || !/^[\w+/]+$/.test(f[0]) || !/^[\w+/]+$/.test(f[1])) throw new Error('코드가 올바르지 않습니다. 빠진 글자 없이 복사했는지 확인하세요.');
-    const c = f[3].split(';').filter(x => /^[\w.:-]+,\d+,[hs]$/.test(x)).map((x, i) => { const [ip, port, t] = x.split(','); return `candidate:${i + 1} 1 udp ${(t === 'h' ? 2122260223 : 1686052607) - i * 256} ${ip} ${port} typ ${t === 'h' ? 'host' : 'srflx raddr 0.0.0.0 rport 0'}`; });
-    const sdp = ['v=0', 'o=- 1 2 IN IP4 127.0.0.1', 's=-', 't=0 0', 'a=group:BUNDLE 0', 'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0', ...c.map(x => 'a=' + x),
-      'a=ice-ufrag:' + f[0], 'a=ice-pwd:' + f[1], 'a=fingerprint:sha-256 ' + f[2].match(/../g).join(':'), 'a=setup:' + (type === 'offer' ? 'actpass' : 'active'), 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144', ''].join('\r\n');
-    return { desc: { type, sdp }, cands: c };
-  }
-  const gathered = p => p.iceGatheringState === 'complete' ? Promise.resolve() : new Promise(ok => { const t = setTimeout(ok, 4000); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
-  function close(quiet) {
-    clearInterval(timer); clearInterval(retry); clearTimeout(lost); const was = up; up = false; role = ''; net.p2 = net.coin = 0; seen = -1; const p = pc; pc = null; if (p) p.close(); if (was && !quiet) h.onState('closed');
-  }
-  function open(r) {
-    close(true); role = r; const p = pc = new RTCPeerConnection(ICE);
-    sig = p.createDataChannel('sig', { negotiated: true, id: 0 }); inp = p.createDataChannel('inp', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 }); inp.binaryType = 'arraybuffer';
-    sig.onmessage = async e => {
-      const m = JSON.parse(e.data); if (!m.sdp || p !== pc) return;
-      await p.setRemoteDescription(m);
-      if (m.type === 'offer') { await p.setLocalDescription(await p.createAnswer()); sig.send(JSON.stringify(p.localDescription)); }
+  function connect(i, wait) {
+    if (dead) return; const w = new WebSocket(URLS[i], 'mqtt'); let buf = new Uint8Array(0), ping = 0; w.binaryType = 'arraybuffer'; w.ok = false; socks[i] = w;
+    w.onopen = () => w.send(pkt(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('s12' + crypto.randomUUID().slice(0, 18))]));
+    w.onmessage = e => {
+      const n = new Uint8Array(e.data), j = new Uint8Array(buf.length + n.length); j.set(buf); j.set(n, buf.length); buf = j;
+      for (;;) {
+        let len = 0, p = 1, sh = 0, d; do { if (p >= buf.length) return; d = buf[p++]; len |= (d & 127) << sh; sh += 7; } while (d & 128);
+        if (buf.length < p + len) return; const t = buf[0] >> 4, b = buf.slice(p, p + len); buf = buf.slice(p + len);
+        if (t === 2) { if (b[1]) { w.close(); return; } w.send(pkt(0x82, [0, 1, ...str(topic), 0])); }
+        else if (t === 9) { w.ok = true; wait = 1000; ping = setInterval(() => w.send(new Uint8Array([0xc0, 0])), 25000); onLink(alive()); }
+        else if (t === 3) take(b.slice(2 + (b[0] << 8 | b[1])));
+      }
     };
-    sig.onopen = () => { if (p !== pc) return; up = true; clearInterval(retry); h.onState('open'); if (role === 'host') sendMedia(p).catch(x => console.error(x)); };
-    sig.onclose = () => { if (p === pc) close(); };
-    inp.onmessage = e => { // only the 12 player bits and the coin bit are accepted
+    w.onclose = () => { clearInterval(ping); w.ok = false; if (dead) return; onLink(alive()); setTimeout(() => connect(i, Math.min(wait * 2, 20000)), wait); };
+  }
+  ready.then(() => URLS.forEach((u, i) => connect(i, 1000)));
+  return {
+    async send(m) {
+      await ready; m.id = crypto.randomUUID(); const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(m)))), h = str(topic), b = new Uint8Array(h.length + 12 + c.length);
+      b.set(h); b.set(iv, h.length); b.set(c, h.length + 12); const o = pkt(0x30, b); for (const w of socks) if (w && w.ok && w.readyState === 1) w.send(o);
+    },
+    alive, close() { dead = true; for (const w of socks) if (w) w.close(); }
+  };
+}
+
+function makeNet(h) { // h: { stream(): MediaStream, onStream(s), onState(state) }
+  const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] }, me = crypto.randomUUID();
+  let sg = null, pc = null, sig = null, inp = null, role = '', up = false, seq = 0, seen = -1, sid = '', peer = '', born = 0, early = [], hold = false, fails = 0, joined = 0, stopped = false, tries = 0, heardTry = -1, loop = 0, timer = 0, lost = 0;
+  const net = { p2: 0, coin: 0, get role() { return role; }, get up() { return up; } };
+  const say = (k, x) => sg && sg.send({ k, f: me, to: peer, s: sid, ...x });
+  function drop() { // forget the current connection, keep the room
+    clearInterval(timer); clearTimeout(lost); const was = up, p = pc; pc = null; up = false; net.p2 = net.coin = 0; seen = -1; sid = ''; early = []; if (p) p.close(); return was;
+  }
+  function lose() { if (drop()) { tries++; joined = Date.now(); h.onState('closed'); } }
+  function build() {
+    const p = pc = new RTCPeerConnection(ICE); born = Date.now();
+    sig = p.createDataChannel('sig', { negotiated: true, id: 0 }); inp = p.createDataChannel('inp', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 }); inp.binaryType = 'arraybuffer';
+    sig.onopen = () => { if (p !== pc) return; up = true; fails = 0; h.onState('open'); };
+    sig.onclose = () => { if (p === pc) lose(); };
+    inp.onmessage = e => { // only the player bits and the coin bit are accepted
       const d = new Uint16Array(e.data); if (role !== 'host' || d.length !== 3) return;
       if (seen >= 0 && (d[0] - seen & 0xffff) > 0x8000) return; seen = d[0]; net.p2 = d[1] & 0x7ff; net.coin = d[2] & 1;
     };
+    p.onicecandidate = e => { if (p === pc && e.candidate) say('ice', { c: e.candidate.toJSON() }); };
     p.ontrack = e => { try { e.receiver.jitterBufferTarget = 0; } catch {} try { e.receiver.playoutDelayHint = 0; } catch {} h.onStream(e.streams[0]); };
     p.onconnectionstatechange = () => {
       if (p !== pc || !up) return; clearTimeout(lost); const s = p.connectionState;
       if (s !== 'connected') net.p2 = net.coin = 0; // never leave a button stuck
-      if (s === 'failed') close(); else if (s === 'disconnected') lost = setTimeout(() => { if (p === pc) close(); }, 10000);
+      if (s === 'failed') lose(); else if (s === 'disconnected') lost = setTimeout(() => { if (p === pc) lose(); }, 6000);
     };
     return p;
   }
-  async function sendMedia(p) {
-    const s = h.stream();
+  async function answerHello(who, n) { // n changes whenever the guest gave up on an attempt and wants a new one
+    if (pc && peer !== who && (up || Date.now() - born < 15000)) { sg.send({ k: 'busy', f: me, to: who }); return; }
+    if (pc && peer === who && n === heardTry) return; heardTry = n;
+    lose(); peer = who; sid = crypto.randomUUID(); const p = build(), s = h.stream();
     for (const t of s.getTracks()) {
       const q = p.addTrack(t, s); if (t.kind !== 'video') continue;
-      t.contentHint = 'motion'; const a = q.getParameters(); a.degradationPreference = 'maintain-framerate'; if (a.encodings && a.encodings[0]) { a.encodings[0].maxBitrate = 8e6; a.encodings[0].maxFramerate = 60; } await q.setParameters(a).catch(() => {});
+      t.contentHint = 'motion'; const a = q.getParameters(); a.degradationPreference = 'maintain-framerate'; if (a.encodings && a.encodings[0]) { a.encodings[0].maxBitrate = 4e6; a.encodings[0].maxFramerate = 60; } await q.setParameters(a).catch(() => {});
     }
-    await p.setLocalDescription(await p.createOffer());
-    sig.send(JSON.stringify({ type: 'offer', sdp: p.localDescription.sdp.replace(/(a=fmtp:\d+ [^\r\n]*useinbandfec=1)/g, '$1;stereo=1;sprop-stereo=1') }));
+    await p.setLocalDescription(await p.createOffer()); if (p !== pc) return;
+    say('sdp', { d: { type: 'offer', sdp: p.localDescription.sdp.replace(/(a=fmtp:\d+ [^\r\n]*useinbandfec=1)/g, '$1;stereo=1;sprop-stereo=1') } });
   }
-  net.host = async () => { const p = open('host'); await p.setLocalDescription(await p.createOffer()); await gathered(p); return pack(p.localDescription.sdp); };
-  net.accept = async code => { const { desc } = unpack(code, 'answer'); if (!pc || pc.signalingState !== 'have-local-offer') throw new Error('초대 링크를 새로 만들어 주세요.'); await pc.setRemoteDescription(desc); };
-  net.join = async code => {
-    const { desc, cands } = unpack(code, 'offer'), p = open('guest');
-    // Chrome skips looking up our own public address if it already knows the host's, so hand those over afterwards
-    await p.setRemoteDescription({ type: 'offer', sdp: desc.sdp.replace(/a=candidate:.*\r\n/g, '') }); await p.setLocalDescription(await p.createAnswer()); await gathered(p);
-    // the host answers only after a person has pasted the code, so keep the path being tried until then
-    const add = () => { if (p !== pc) return; for (const c of cands) p.addIceCandidate({ candidate: c, sdpMid: '0' }).catch(() => {}); };
-    add(); retry = setInterval(add, 5000);
-    return pack(p.localDescription.sdp);
+  // Chrome skips looking up our own public address once it knows the other side's, so the guest gathers first
+  const ownAddress = p => new Promise(ok => { setTimeout(ok, 2000); p.addEventListener('icecandidate', e => { if (!e.candidate || e.candidate.type === 'srflx') ok(); }); });
+  function flush(p) { hold = false; const q = early.filter(x => x.s === sid); early = []; for (const x of q) p.addIceCandidate(x.c).catch(() => {}); }
+  async function onMsg(m) {
+    if (m.f === me || (m.to && m.to !== me)) return;
+    if (role === 'host' && m.k === 'hi') return answerHello(m.f, m.n);
+    if (role === 'guest') {
+      if (stopped) return;
+      if (m.k === 'busy') return h.onState('busy');
+      if (m.k === 'bye') { drop(); stopped = true; return h.onState('bye'); }
+      if (m.k === 'sdp' && m.d.type === 'offer' && !up && m.s !== sid) {
+        const e = early; drop(); early = e; peer = m.f; sid = m.s; hold = true; const p = build(), own = ownAddress(p); await p.setRemoteDescription({ type: 'offer', sdp: m.d.sdp.replace(/a=candidate:.*\r\n/g, '') }); await p.setLocalDescription(await p.createAnswer()); if (p !== pc) return; own.then(() => { if (p === pc) flush(p); }); say('sdp', { d: { type: p.localDescription.type, sdp: p.localDescription.sdp } }); return;
+      }
+    }
+    if (role === 'host' && m.k === 'sdp' && m.s === sid && m.d.type === 'answer' && pc && pc.signalingState === 'have-local-offer') { const p = pc; hold = false; await p.setRemoteDescription(m.d); flush(p); return; }
+    if (m.k === 'ice') { if (m.s === sid && pc && pc.remoteDescription && !hold) pc.addIceCandidate(m.c).catch(() => {}); else if (early.length < 100) early.push(m); }
+  }
+  net.stop = () => { if (sg && role === 'host' && up) say('bye'); drop(); clearInterval(loop); const s = sg; sg = null; role = ''; if (s) setTimeout(() => s.close(), 300); };
+  net.kick = () => { if (up) { say('bye'); lose(); } };
+  net.host = secret => { net.stop(); role = 'host'; const g = sg = makeSignal(secret, m => { if (g === sg) onMsg(m).catch(x => console.warn(x)); }, n => g === sg && h.onState(n ? 'ready' : 'offline')); };
+  net.join = secret => {
+    net.stop(); role = 'guest'; stopped = false; fails = 0; tries++; joined = Date.now();
+    const hello = () => {
+      if (up || stopped || !sg) return;
+      if (pc) { if (Date.now() - born < Math.min(8000 + fails * 4000, 20000)) return; fails++; tries++; drop(); if (fails > 1) h.onState('blocked'); }
+      if (!sg.alive()) { if (Date.now() - joined > 8000) h.onState('offline'); return; }
+      if (Date.now() - joined > 7000 && !fails) h.onState('waiting');
+      peer = ''; sg.send({ k: 'hi', f: me, n: tries });
+    };
+    const g = sg = makeSignal(secret, m => { if (g === sg) onMsg(m).catch(x => console.warn(x)); }, n => { if (n && g === sg) hello(); }); loop = setInterval(hello, 3000);
   };
   net.sendInputs = read => { clearInterval(timer); timer = setInterval(() => { if (inp.readyState !== 'open' || inp.bufferedAmount > 256) return; const r = read(); inp.send(new Uint16Array([seq = seq + 1 & 0xffff, r.p1, r.sys & 1])); }, 1000 / 60); };
   net.info = async () => { const o = { rtt: 0, fps: 0 }; if (pc) for (const s of (await pc.getStats()).values()) { if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime) o.rtt = Math.round(s.currentRoundTripTime * 1000); if (/bound-rtp$/.test(s.type) && s.kind === 'video' && s.framesPerSecond) { o.fps = Math.round(s.framesPerSecond); o.w = s.frameWidth; } } return o; };
-  net.close = close;
+  addEventListener('pagehide', () => { if (pc) pc.close(); });
   return net;
 }
 
@@ -1810,6 +1854,7 @@ async function boot(file, fresh) {
 async function onReady() {
   $('msg').textContent = ''; $('start').hidden = true; paused = false; running = true; acc = 0; lastT = 0; ui();
   if (romFile && $('keep').checked) try { await dbSet('rom', romFile); $('saved').hidden = false; } catch (x) { console.warn('ROM not stored', x); }
+  if (store.get('room')) openRoom(); // the same invite link works every time the game is on
 }
 function runFast() { while (flying < 2) { flying++; worker.postMessage({ t: 'f', n: 4, id: ++seq, ...readInput() }); } } // also re-armed by each reply
 function tick(t) {
@@ -1829,30 +1874,45 @@ function ui() { for (const b of ['bCoin', 'bStart']) $(b).disabled = !running &&
 
 // ---- playing with a friend (see src/net.js)
 const sc = document.createElement('canvas'); sc.width = 800; sc.height = 600; const sx = sc.getContext('2d', { alpha: false }); let guest = false, vs = null;
+const room = (location.hash.match(/^#p=([\w-]{20,})$/) || [])[1], joining = !!room;
+function still() { // shown to the friend while no new frames are coming
+  if (running) { sx.drawImage(cv, 0, 0, 800, 600); return; }
+  sx.fillStyle = '#101214'; sx.fillRect(0, 0, 800, 600); sx.fillStyle = '#e9ebec'; sx.font = '26px "Malgun Gothic",sans-serif'; sx.textAlign = 'center'; sx.fillText('친구가 게임을 준비하고 있습니다', 400, 300);
+}
+const jSay = (a, b) => { $('jMsg').textContent = a; $('jSub').textContent = b || ''; };
 const net = makeNet({
-  stream() { sx.drawImage(cv, 0, 0, 800, 600); if (!vs) vs = sc.captureStream(60).getVideoTracks()[0]; return new MediaStream([vs.clone(), ...(tap ? tap.stream.getAudioTracks().map(t => t.clone()) : [])]); },
-  onStream(s) { const v = $('remote'); if (v.srcObject !== s) v.srcObject = s; v.play().catch(() => {}); },
+  stream() { still(); if (!vs) vs = sc.captureStream(60).getVideoTracks()[0]; return new MediaStream([vs.clone(), ...(tap ? tap.stream.getAudioTracks().map(t => t.clone()) : [])]); },
+  onStream(s) { const v = $('remote'); if (v.srcObject !== s) v.srcObject = s; v.muted = !heard; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); },
   onState(s) {
-    const on = s === 'open'; $('bNet').setAttribute('aria-pressed', on); $('nSetup').hidden = on; $('nOn').hidden = !on;
-    if (joining) { guest = on; $('join').hidden = on; $('remote').hidden = !on; cv.hidden = on; if (on) net.sendInputs(readInput); else { $('jBox').hidden = true; $('jGo').hidden = true; $('jMsg').textContent = '연결이 끊겼습니다. 친구에게 새 초대 링크를 받으세요.'; } ui(); }
-    else { $('nMsg').textContent = ''; if (on) $('netD').close(); else { $('bNet').textContent = '친구 초대'; toast('친구와 연결이 끊겼습니다.'); } if (on) toast('친구가 2P로 연결됐습니다.'); }
+    const on = net.up;
+    if (joining) {
+      guest = on; $('join').hidden = on; $('remote').hidden = !on; cv.hidden = on; $('sound').hidden = !on || heard; $('jGo').hidden = s !== 'bye';
+      if (on) net.sendInputs(readInput);
+      else if (s === 'closed') jSay('연결이 끊겨 다시 접속하는 중입니다…', '친구가 게임을 켜 두면 자동으로 이어집니다.');
+      else if (s === 'waiting') jSay('친구를 기다리는 중입니다…', '친구가 게임을 켜면 자동으로 시작됩니다. 이 창을 열어 두세요.');
+      else if (s === 'busy') jSay('다른 사람이 이미 플레이하고 있습니다', '자리가 나면 자동으로 접속됩니다.');
+      else if (s === 'bye') jSay('친구가 연결을 끊었습니다');
+      else if (s === 'offline') jSay('연결 서버에 접속하지 못했습니다', '인터넷 연결을 확인하세요. 계속 다시 시도합니다.');
+      else if (s === 'blocked') jSay('친구는 찾았지만 연결이 막혀 있습니다', '두 사람의 인터넷이 직접 연결을 막고 있습니다. 회사나 학교 인터넷, VPN, 휴대전화 테더링이면 집 인터넷으로 바꿔 보세요. 계속 다시 시도합니다.');
+      ui(); return;
+    }
+    $('bNet').setAttribute('aria-pressed', on); $('nEnd').hidden = !on; $('bNet').textContent = on ? '친구 연결됨' : '친구 초대';
+    $('nMsg').textContent = on ? '친구가 2P로 연결되어 있습니다.' : s === 'offline' ? '연결 서버에 접속하는 중입니다…' : '친구를 기다리는 중입니다.';
+    if (s === 'open') $('netD').close();
   }
 });
-let tt = 0; function toast(m) { $('bNet').textContent = m; clearTimeout(tt); tt = setTimeout(() => { $('bNet').textContent = net.up ? '친구 연결됨' : '친구 초대'; }, 4000); }
-const copy = async (id, btn) => { $(id).select(); try { await navigator.clipboard.writeText($(id).value); } catch { document.execCommand('copy'); } const t = $(btn).textContent; $(btn).textContent = '복사했습니다'; setTimeout(() => { $(btn).textContent = t; }, 1500); };
-const joinCode = (location.hash.match(/^#join=([\w-]+)$/) || [])[1]; let joining = !!joinCode; if (joining) { $('start').hidden = true; $('join').hidden = false; }
+let heard = false; const hear = () => { if (!joining || !guest || heard) return; heard = true; $('sound').hidden = true; const v = $('remote'); v.muted = false; v.play().catch(() => { heard = false; v.muted = true; v.play().catch(() => {}); $('sound').hidden = false; }); };
+addEventListener('pointerdown', hear); addEventListener('keydown', hear);
+const newRoom = () => { const s = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); store.set('room', s); return s; };
+function openRoom() { if (joining || net.role) return; const s = store.get('room') || newRoom(); $('nLink').value = location.href.split('#')[0] + '#p=' + s; $('nMsg').textContent = '연결 서버에 접속하는 중입니다…'; net.host(s); }
+async function copyLink() { $('nLink').select(); try { await navigator.clipboard.writeText($('nLink').value); } catch { document.execCommand('copy'); } $('nCopy').textContent = '복사했습니다'; setTimeout(() => { $('nCopy').textContent = '링크 복사'; }, 1500); }
 addEventListener('hashchange', () => location.reload());
-$('jGo').onclick = async () => { $('jGo').disabled = true; $('jMsg').textContent = ''; try { $('jCode').value = await net.join(joinCode); $('jGo').hidden = true; $('jBox').hidden = false; } catch (x) { $('jMsg').textContent = x.message; $('jGo').disabled = false; } };
-$('jCopy').onclick = () => copy('jCode', 'jCopy'); $('nCopy').onclick = () => copy('nLink', 'nCopy');
-async function invite() {
-  $('nLink').value = ''; $('nCode').value = ''; $('nMsg').textContent = ''; $('nCopy').disabled = true; $('nNote').textContent = '링크를 만드는 중입니다…';
-  try { await initAudio(); const c = await net.host(); $('nLink').value = location.href.split('#')[0] + '#join=' + c; $('nCopy').disabled = false; $('nNote').textContent = /^https:/.test(location.protocol) ? '' : '지금은 내 컴퓨터의 파일이라 친구가 이 링크를 열 수 없습니다. 웹에 올린 주소에서 초대하세요.'; } catch (x) { $('nNote').textContent = '초대 링크를 만들지 못했습니다. ' + x.message; }
-}
-$('bNet').onclick = () => { $('bNet').blur(); $('netD').showModal(); if (!net.up && !net.role) invite(); };
-$('nGo').onclick = async () => { $('nMsg').className = ''; $('nMsg').textContent = '연결하는 중입니다…'; try { await net.accept($('nCode').value); setTimeout(() => { if (!net.up && net.role) { $('nMsg').className = 'bad'; $('nMsg').textContent = '연결되지 않았습니다. 닫지 말고 새 링크로 다시 해 보세요. 회사나 학교, 휴대전화 통신망에서는 막힐 수 있습니다.'; net.close(true); invite2.hidden = false; } }, 25000); } catch (x) { $('nMsg').className = 'bad'; $('nMsg').textContent = x.message; } };
-const invite2 = document.createElement('button'); invite2.textContent = '새 링크 만들기'; invite2.hidden = true; $('nGo').after(invite2); invite2.onclick = () => { invite2.hidden = true; invite(); };
-$('nClose').onclick = () => $('netD').close(); $('nEnd').onclick = () => { net.close(); $('netD').close(); };
-setInterval(async () => { if (guest) { const i = await net.info(); if (guest) $('stat').textContent = `왕복 지연 ${i.rtt}ms · 초당 ${i.fps}장`; } }, 1000);
+$('nCopy').onclick = copyLink; $('nClose').onclick = () => $('netD').close(); $('nEnd').onclick = () => { net.kick(); $('netD').close(); };
+$('nNew').onclick = () => { net.stop(); newRoom(); $('bNet').textContent = '친구 초대'; $('nEnd').hidden = true; openRoom(); };
+$('bNet').onclick = () => { $('bNet').blur(); initAudio(); openRoom(); $('netD').showModal(); };
+$('jGo').onclick = () => { $('jGo').hidden = true; jSay('친구에게 접속하는 중입니다…'); net.join(room); };
+if (joining) { $('start').hidden = true; $('join').hidden = false; if (matchMedia('(hover: none) and (pointer: coarse)').matches) $('jSub').textContent = '휴대전화에는 조작 버튼이 없습니다. 키보드나 게임패드가 있는 PC에서 이 링크를 열어 주세요.'; net.join(room); }
+setInterval(async () => { if (guest) { const i = await net.info(); if (guest) $('stat').textContent = `왕복 지연 ${i.rtt}ms · 초당 ${i.fps}장`; } else if (net.up && (!running || paused)) still(); }, 1000);
 
 // ---- buttons
 const click = (id, f) => $(id).onclick = e => { f(e); if (e.detail) $(id).blur(); };
