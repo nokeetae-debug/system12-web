@@ -109,7 +109,8 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
   <p class="step">이 링크를 친구에게 보내세요. 친구가 열면 바로 2P로 접속됩니다.</p><textarea id="nLink" readonly aria-label="초대 링크" style="height:52px"></textarea>
   <p id="nWhy" class="bad" role="status" hidden></p>
   <div class="row"><button class="main" id="nShare" hidden>공유하기</button><button class="main" id="nOpen" hidden>크롬으로 열기</button><button id="nSms">문자로 보내기</button><button id="nMail">메일로 보내기</button><button class="main" id="nCopy">링크 복사</button><span id="nMsg" role="status"></span></div>
-  <p>링크는 계속 같은 것을 쓰면 됩니다. 다음에도 내가 게임을 켜 두면 친구가 같은 링크로 들어옵니다. 게임하는 동안 이 창을 가리거나 최소화하면 친구 화면도 멈춥니다. 연결되면 서로의 IP 주소가 상대에게 전달됩니다.</p>
+  <p>링크는 계속 같은 것을 쓰면 됩니다. 다음에도 내가 게임을 켜 두면 친구가 같은 링크로 들어옵니다. 휴대폰이나 아이패드에서 다른 앱으로 넘어가면 친구 화면도 멈춥니다. 연결되면 서로의 IP 주소가 상대에게 전달됩니다.</p>
+  <div class="row">친구 화면 <button id="nSharp">선명하게</button><button id="nFast">빠르게</button></div>
   <div class="row"><button id="nEnd" hidden>친구 내보내기</button><button id="nNew">링크 새로 만들기</button></div>
 </dialog>
 <script>
@@ -1711,7 +1712,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t), onState(state) 
   const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] }, me = crypto.randomUUID();
   let sg = null, pc = null, sig = null, inp = null, role = '', up = false, seq = 0, seen = -1, sid = '', peer = '', born = 0, early = [], hold = false, fails = 0, joined = 0, stopped = false, tries = 0, heardTry = -1, loop = 0, timer = 0, lost = 0;
   let held = 0, fresh = 0;
-  const net = { coin: 0, get p2() { return held; }, set p2(v) { fresh |= v & ~held; held = v; }, takeP2() { const b = held | fresh; fresh = 0; return b; }, // a press shorter than one frame still counts
+  const net = { coin: 0, rate: 8e6, get p2() { return held; }, set p2(v) { fresh |= v & ~held; held = v; }, takeP2() { const b = held | fresh; fresh = 0; return b; }, // a press shorter than one frame still counts
     get role() { return role; }, get up() { return up; }, get pc() { return pc; } };
   const say = (k, x) => sg && sg.send({ k, f: me, to: peer, s: sid, ...x });
   function drop() { // forget the current connection, keep the room
@@ -1742,7 +1743,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t), onState(state) 
     lose(); peer = who; sid = crypto.randomUUID(); const p = build(), s = h.stream();
     for (const t of s.getTracks()) {
       const q = p.addTrack(t, new MediaStream([t])); if (t.kind !== 'video') continue;
-      t.contentHint = 'motion'; const a = q.getParameters(); a.degradationPreference = 'maintain-framerate'; if (a.encodings && a.encodings[0]) { a.encodings[0].maxBitrate = 3.5e6; a.encodings[0].maxFramerate = 60; a.encodings[0].priority = a.encodings[0].networkPriority = 'high'; } await q.setParameters(a).catch(() => {});
+      t.contentHint = 'motion'; const a = q.getParameters(); a.degradationPreference = 'maintain-framerate'; if (a.encodings && a.encodings[0]) { a.encodings[0].maxBitrate = net.rate; a.encodings[0].maxFramerate = 60; a.encodings[0].priority = a.encodings[0].networkPriority = 'high'; } await q.setParameters(a).catch(() => {});
     }
     await p.setLocalDescription(await p.createOffer()); if (p !== pc) return;
     say('sdp', { d: { type: 'offer', sdp: p.localDescription.sdp.replace(/(a=fmtp:\d+ [^\r\n]*useinbandfec=1)/g, '$1;stereo=1;sprop-stereo=1') } });
@@ -1751,7 +1752,8 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t), onState(state) 
   const ownAddress = p => new Promise(ok => { setTimeout(ok, 2000); p.addEventListener('icecandidate', e => { if (!e.candidate || e.candidate.type === 'srflx') ok(); }); });
   function flush(p) { hold = false; const q = early.filter(x => x.s === sid); early = []; for (const x of q) p.addIceCandidate(x.c).catch(() => {}); }
   // Chrome starts a call at 300 kbit/s, which means a blurred picture for the first half minute; begin near the real rate
-  const quick = d => d.replace(/a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\/90000\r\n/g, (l, n) => new RegExp('a=fmtp:' + n + ' ').test(d) ? l : l + 'a=fmtp:' + n + ' x-google-start-bitrate=2500\r\n').replace(/(a=fmtp:\d+ (?:[^\r\n]*(?:profile-level-id|profile-id|level-idx)[^\r\n]*))/g, '$1;x-google-start-bitrate=2500');
+  net.tune = rate => { net.rate = rate; for (const q of pc && role === 'host' ? pc.getSenders() : []) if (q.track && q.track.kind === 'video') { const a = q.getParameters(); if (a.encodings && a.encodings[0]) { a.encodings[0].maxBitrate = rate; q.setParameters(a).catch(() => {}); } } };
+  const quick = d => d.replace(/a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\/90000\r\n/g, (l, n) => new RegExp('a=fmtp:' + n + ' ').test(d) ? l : l + 'a=fmtp:' + n + ' x-google-start-bitrate=4000\r\n').replace(/(a=fmtp:\d+ (?:[^\r\n]*(?:profile-level-id|profile-id|level-idx)[^\r\n]*))/g, '$1;x-google-start-bitrate=4000');
   async function onMsg(m) {
     if (m.f === me || (m.to && m.to !== me)) return;
     if (role === 'host' && m.k === 'hi') return answerHello(m.f, m.n);
@@ -1785,7 +1787,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t), onState(state) 
     for (let i = twice ? 2 : 1; i--;) inp.send(new Uint16Array([seq = seq + 1 & 0xffff, r.p1, r.sys & 1]));
   };
   net.sendInputs = f => { read = f; clearInterval(timer); timer = setInterval(put, 1000 / 60); }; net.poke = () => { if (role === 'guest' && up) put(true); };
-  net.info = async () => { const o = { rtt: 0, fps: 0 }; if (pc) for (const s of (await pc.getStats()).values()) { if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime) o.rtt = Math.round(s.currentRoundTripTime * 1000); if (/bound-rtp$/.test(s.type) && s.kind === 'video' && s.framesPerSecond) { o.fps = Math.round(s.framesPerSecond); o.w = s.frameWidth; } } return o; };
+  net.info = async () => { const o = { rtt: 0, fps: 0 }; if (pc) for (const s of (await pc.getStats()).values()) { if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime) o.rtt = Math.round(s.currentRoundTripTime * 1000); if (/bound-rtp$/.test(s.type) && s.kind === 'video' && s.framesPerSecond) { o.fps = Math.round(s.framesPerSecond); o.w = s.frameWidth; o.h = s.frameHeight; const n = s.packetsReceived + s.packetsLost, d = n - (net.was ? net.was[0] : 0); o.loss = d > 0 && net.was ? Math.max(0, Math.round((s.packetsLost - net.was[1]) / d * 100)) : 0; net.was = [n, s.packetsLost]; } } return o; };
   let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (sg && hid && Date.now() - hid > 5000) sg.wake(); });
   addEventListener('pagehide', () => { if (pc) pc.close(); });
   return net;
@@ -1859,7 +1861,7 @@ const unlockedSave = () => Uint8Array.from(atob('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 </script>
 <script>
 'use strict';
-const BUILD = '1225.1732';
+const BUILD = '1225.1747';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -1969,8 +1971,11 @@ async function onReady() {
   if (store.get('room')) openRoom(); // the same invite link works every time the game is on
 }
 function runFast() { while (flying < 2) { flying++; worker.postMessage({ t: 'f', n: 4, id: ++seq, ...readInput() }); } } // also re-armed by each reply
-function tick(t) {
-  requestAnimationFrame(tick);
+let lastDraw = 0; function tick(t) { requestAnimationFrame(tick); lastDraw = performance.now(); step(t); }
+// A covered window gets no screen refreshes; while a friend is watching, a worker's clock keeps the game going
+const clock = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 1000 / 60)'], { type: 'text/javascript' })));
+clock.onmessage = () => { if (running && net.role === 'host' && net.up && performance.now() - lastDraw > 80) step(performance.now()); };
+function step(t) {
   const dt = lastT ? t - lastT : 0; lastT = t; if (!running || paused || !dt) return;
   avgDt += (Math.min(dt, 50) - avgDt) * .02;
   if (Math.abs(avgDt - 1000 / FPS) < .35 && dt < 25) acc += 1; else acc += Math.min(dt, 100) * FPS / 1000; // lock to a 60 Hz display
@@ -1985,14 +1990,17 @@ function setPause(v) { paused = v; $('paused').hidden = !v; $('bPause').setAttri
 function ui() { for (const b of ['bCoin', 'bStart', 'bQuit']) $(b).disabled = !running && !guest; $('bNet').disabled = guest || joining; $('bStart').textContent = guest ? '2P 시작' : '1P 시작'; for (const b of ['bPause', 'bFast', 'bTest', 'bReset']) $(b).disabled = !running; for (const b of ['pick', 'resume']) $(b).disabled = false; if (!running && !guest) $('stat').textContent = ''; showPad(); }
 
 // ---- playing with a friend (see src/net.js)
-const sc = document.createElement('canvas'); sc.width = 640; sc.height = 480; const sx = sc.getContext('2d', { alpha: false }); let guest = false, vs = null, reel = null;
+const sc = document.createElement('canvas'); sc.width = 800; sc.height = 600; const sx = sc.getContext('2d', { alpha: false }); let guest = false, vs = null, reel = null;
+function look(v) { // what the friend gets: a sharper picture or less work for a slow device
+  sc.width = v ? 800 : 640; sc.height = v ? 600 : 480; net.tune(v ? 8e6 : 4e6); $('nSharp').setAttribute('aria-pressed', v); $('nFast').setAttribute('aria-pressed', !v); if (net.up) still();
+}
 function film() { // hand the finished frame straight to the encoder where the browser can, without waiting for the next screen refresh
   if (!reel || reel.desiredSize <= 0) return; const f = new VideoFrame(sc, { timestamp: Math.round(performance.now() * 1000) }); reel.write(f).catch(() => f.close());
 }
 const room = (location.hash.match(/^#p=([\w-]{20,})$/) || [])[1], joining = !!room;
 function still() { // shown to the friend while no new frames are coming
-  if (running) { sx.drawImage(cv, 0, 0, 640, 480); film(); return; }
-  sx.fillStyle = '#101214'; sx.fillRect(0, 0, 640, 480); sx.fillStyle = '#e9ebec'; sx.font = '22px "Malgun Gothic",sans-serif'; sx.textAlign = 'center'; sx.fillText('친구가 게임을 준비하고 있습니다', 320, 240); film();
+  if (running) { sx.drawImage(cv, 0, 0, sc.width, sc.height); film(); return; }
+  sx.fillStyle = '#101214'; sx.fillRect(0, 0, sc.width, sc.height); sx.fillStyle = '#e9ebec'; sx.font = '22px "Malgun Gothic",sans-serif'; sx.textAlign = 'center'; sx.fillText('친구가 게임을 준비하고 있습니다', sc.width / 2, sc.height / 2); film();
 }
 const jSay = (a, b) => { $('jMsg').textContent = a; $('jSub').textContent = b || ''; };
 const net = makeNet({
@@ -2048,6 +2056,7 @@ async function renew() {
   } catch {}
 }
 addEventListener('pageshow', renew); document.addEventListener('visibilitychange', renew);
+for (const [b, v] of [['nSharp', true], ['nFast', false]]) $(b).onclick = () => { store.set('look', v); look(v); }; look(store.get('look') ?? !phone);
 $('nShare').hidden = !navigator.share; for (const b of ['nShare', 'bShare', 'tShare']) $(b).onclick = share;
 addEventListener('hashchange', () => location.reload());
 $('nCopy').onclick = copyLink; $('nClose').onclick = () => $('netD').close(); $('nEnd').onclick = () => { net.kick(); $('netD').close(); };
@@ -2055,7 +2064,7 @@ $('nNew').onclick = () => { net.stop(); newRoom(); $('bNet').textContent = '친�
 $('bNet').onclick = () => { $('bNet').blur(); if (phone && !net.up) { share(); return; } initAudio(); openRoom(); invite(); };
 $('jGo').onclick = () => { $('jGo').hidden = true; jSay('친구에게 접속하는 중입니다…'); net.join(room); };
 if (joining) { $('start').hidden = true; $('join').hidden = false; net.join(room); }
-setInterval(async () => { if (guest) { const i = await net.info(); if (guest) $('stat').textContent = `왕복 지연 ${i.rtt}ms · 초당 ${i.fps}장`; } else if (net.up && (!running || paused)) still(); }, 1000);
+setInterval(async () => { if (guest) { const i = await net.info(); if (guest) $('stat').textContent = `왕복 지연 ${i.rtt}ms · 초당 ${i.fps}장 · ${i.w || 0}×${i.h || 0} · 손실 ${i.loss || 0}%`; } else if (net.up && (!running || paused)) still(); }, 1000);
 
 // ---- the ROM in the player's own Google Drive (see src/drive.js)
 const GOOGLE_ID = '610475961131-onaiak9p9uptr3do21m1v6d1vmkopn04.apps.googleusercontent.com'; // OAuth client ID of this site; not a secret
@@ -2131,7 +2140,7 @@ click('kClose', () => $('keys').close()); $('keys').onclose = () => { capture = 
 click('kDef', () => { map = defMap(); store.set('keys', map); capture = null; drawKeys(); });
 $('vol').oninput = () => { setVol(); store.set('vol', $('vol').value); }; $('vol').onchange = () => $('vol').blur();
 if (store.get('vol') !== null) $('vol').value = store.get('vol'); if (store.get('sharp')) $('bSharp').click();
-document.addEventListener('visibilitychange', () => { down.clear(); lastT = 0; cntT = 0; if (!document.hidden) showPad(); if (ac && running && !paused) document.hidden ? ac.suspend() : ac.resume(); });
+document.addEventListener('visibilitychange', () => { down.clear(); lastT = 0; cntT = 0; if (!document.hidden) showPad(); if (ac && running && !paused) document.hidden && !net.up ? ac.suspend() : ac.resume(); });
 dbGet('rom').then(f => { if (f) $('saved').hidden = false; }); ui(); setVol();
 </script>
 <!-- 하드웨어 동작은 MAME(BSD-3-Clause)의 namcos12, psx, h8, c352 드라이버 소스를 참고해 새로 구현했습니다. 롬은 포함하지 않습니다. -->
