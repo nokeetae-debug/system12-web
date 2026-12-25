@@ -48,8 +48,8 @@ dialog p{margin:14px 0 0;font-size:14px}
 #knob{left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:rgba(255,176,46,.75)}
 .tb{width:var(--b);height:var(--b);border-radius:50%;display:grid;place-items:center;background:rgba(20,23,26,.55);border:2px solid rgba(255,255,255,.45);font-weight:700;font-size:calc(var(--b)*.24)}
 .tb.on{background:rgba(255,176,46,.85);color:#1b1200;border-color:#ffb02e}
-#t7,#t8{bottom:var(--d)}#t4,#t5{bottom:calc(var(--d) + var(--b)*1.14)}#t6{bottom:calc(var(--d) + var(--b)*2.3)}#t9{bottom:calc(var(--d) + var(--b)*3.22)}
-#t5,#t8,#t6,#t9{right:var(--r)}#t4,#t7{right:calc(var(--r) + var(--b)*1.14)}#t6,#t9{width:calc(var(--b)*2.14);height:calc(var(--b)*.8);border-radius:var(--b)}#t9{border-color:var(--hot);color:var(--hot)}#t9.on{color:#1b1200}
+#t7,#t8{bottom:var(--d)}#t4,#t5{bottom:calc(var(--d) + var(--b)*1.14)}#t6{bottom:calc(var(--d) + var(--b)*2.3)}#t9,#t11{bottom:calc(var(--d) + var(--b)*3.22)}
+#t5,#t8,#t6,#t9{right:var(--r)}#t4,#t7{right:calc(var(--r) + var(--b)*1.14)}#t6{width:calc(var(--b)*2.14)}#t9,#t11{width:calc(var(--b)*1.03);border-color:var(--hot);color:var(--hot)}#t11{right:calc(var(--r) + var(--b)*1.11)}#t6,#t9,#t11{height:calc(var(--b)*.8);border-radius:var(--b)}#t9.on,#t11.on{color:#1b1200}
 #say{position:absolute;left:50%;top:17%;transform:translateX(-50%);background:rgba(20,23,26,.8);border:1px solid var(--hot);border-radius:6px;padding:4px 14px;font-weight:700;white-space:nowrap;pointer-events:none}
 #pad .sys{top:max(8px,env(safe-area-inset-top));display:flex;gap:8px}#sysL{left:var(--l)}#sysR{right:var(--r)}
 #pad button{background:rgba(20,23,26,.65);min-height:40px}
@@ -72,11 +72,11 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
     <h1 id="jMsg" role="status">친구에게 접속하는 중입니다…</h1>
     <p id="jSub">아무것도 누르지 않아도 자동으로 시작됩니다. 롬 파일은 필요 없습니다.</p>
     <button class="main" id="jGo" hidden>다시 접속</button>
-    <p>방향키로 움직이고 A S(손), Z X(발), D(태그), C(콤보)로 조작합니다. 코인은 5, 시작은 1입니다.</p>
+    <p>방향키로 움직이고 A S(손), Z X(발), D(태그), C(콤보), V(잡기)로 조작합니다. 코인은 5, 시작은 1입니다.</p>
   </div></div>
   <div id="pad" hidden>
     <div id="lever"><div id="knob"></div></div>
-    <div id="t9" class="tb">콤보</div><div id="t6" class="tb">태그</div><div id="t4" class="tb">왼손</div><div id="t5" class="tb">오른손</div><div id="t7" class="tb">왼발</div><div id="t8" class="tb">오른발</div>
+    <div id="t11" class="tb">잡기</div><div id="t9" class="tb">콤보</div><div id="t6" class="tb">태그</div><div id="t4" class="tb">왼손</div><div id="t5" class="tb">오른손</div><div id="t7" class="tb">왼발</div><div id="t8" class="tb">오른발</div>
     <div id="sysL" class="sys"><button id="tCoin">코인</button><button id="tStart">시작</button></div>
     <div id="sysR" class="sys"><button id="tShare">공유하기</button><button id="tMenu" aria-pressed="false">메뉴</button><button id="tQuit">게임 종료</button></div>
   </div>
@@ -104,7 +104,7 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
   <div class="top"><h2>조작키</h2><button id="kClose">닫기</button></div>
   <table><thead><tr><th>동작</th><th>1P</th><th>2P</th><th>게임패드</th></tr></thead><tbody id="kBody"></tbody></table>
   <p>바꿀 키를 누른 다음 새 키를 누르세요. Esc를 누르면 취소됩니다. 게임패드는 연결된 순서대로 1P, 2P가 됩니다.</p>
-  <p>콤보를 한 번 누르면 지금 캐릭터의 10단 콤보나 연속기가 자동으로 나갑니다. 방향을 누른 채 누르면 다른 콤보가 나갑니다(중립, 앞, 아래, 뒤, 위 순서). 도중에 공격 버튼을 누르면 멈춥니다.</p>
+  <p>콤보를 한 번 누르면 지금 캐릭터의 10단 콤보나 연속기가 자동으로 나갑니다. 방향을 누른 채 누르면 다른 콤보가 나갑니다(중립, 앞, 아래, 뒤, 위 순서). 잡기도 같은 방식입니다. 상대에게 붙어서 누르면 잡기가 나가고, 킹처럼 연속 잡기가 있는 캐릭터는 끝까지 이어집니다. 도중에 공격 버튼을 누르면 멈춥니다.</p>
   <p><button id="kDef">기본값으로</button></p>
 </dialog>
 <dialog id="netD">
@@ -1641,6 +1641,7 @@ async function loadRoms(src) {
 // the game's own table what the current move can turn into, so each button is pressed once, in time, and everything stops
 // when the string is broken.
 //
+// makeCombo also does the throws below: player bit 11 asks for one.
 // Notation: 1 left punch, 2 right punch, 3 left kick, 4 right kick; u d f b lever (f = towards the opponent), n = centre.
 // A step without a button is a lever movement of two frames, or of N frames when written d:N.
 // Per move set: [name, combo with the lever at rest, forward, down, back, up]
@@ -1677,7 +1678,43 @@ const COMBOS = {
   30: ['백두산', '4 3 4 3 3 3 3 3 4 3', '4 3 3 4 3 3 3 4 3 3'],
   31: ['로저 · 알렉스', 'db4 1 3 4 1 3 4', 'db4 1 3 4 3 4', 'd34 4 4'],
 };
-function makeCombo(ram, book) {
+// One-button throws: per move set up to five [name, notation], for the same lever directions as above. After the opening each
+// '> 2 1 12' is a follow-up throw: the game keeps those button orders in a table of its own, and one is typed in only while
+// the current move offers exactly that order. The opponent can still break any of them.
+const THROWS = {
+  0: [['푸시 어웨이', 'f:2 n:2 f12'], ['트위스트 앤 샤우트', 'df:3 df12'], ['숄더 팝', 'f:12 24'], ['오버 더 숄더', 'f:12 13']],
+  1: [['헤드록 드롭', 'df:3 df12 > 1 2 12'], ['런업 드롭', 'f:10 n:12 f:2 n:2 f23'], ['드래곤스 파이어', 'f:12 13'], ['호핑 프로그', 'f:12 24']],
+  2: [['슬리퍼 홀드', 'f:12 24'], ['더블 풋 스톰프', 'f:12 13']],
+  3: [['연속 잡기 → 머슬 버스터', 'f df:3 df12 > 2 2 12 > 34 12 124 > 1 2 34 12 > 3 1 2 34 1234'], ['연속 잡기 → 자이언트 스윙', 'f df:3 df12 > 2 2 12 > 34 12 124 > 1 2 34 12 > 2 1 3 4'], ['롤링 데스 크래들', 'f n d df:4 df14 > 2 1 123 > 13 34 24 12 123'], ['저먼 → 파워 봄 → 머슬 버스터', 'f df:3 df13 > 2 1 12 > 34 12 > 1 2 34 > 3 1 2 34 1234'], ['인디언 데스록 → 킹스 브리지', 'f n d df:4 df23 > 12 1 3 12 > 1 3 4 12 34']],
+  4: [['레인보우 드롭', 'd db b12'], ['소드 페이스 스매시', 'f:12 24'], ['점핑 보디 슬램', 'f:12 13']],
+  5: [['더블 암 브레이크', 'd:3 df:3 f:4 f12 > 1 3 2 1 > 3 1 4 12 12'], ['폴링 암 브레이크', 'd:3 df:3 f:4 f12 > 1 3 2 1 > 2 1 3 4 12'], ['코만도 암록', 'd:3 df:3 f:4 f34 > 34 34 3 4 12'], ['트위스티드 나이트메어', 'd:3 db:3 b:4 b14 > 2 1 12 123'], ['레그 스트레치 암록', 'd:3 df:3 f:4 f12 > 2 3 4 2 2 > 1 2 4 3 123']],
+  6: [['레그 훅 스로우', 'd db db13'], ['팰컨 다이스 킥', 'f:12 24'], ['픽포켓', 'f:12 13']],
+  7: [['디스로케이터', 'f:12 n:4 d db b2'], ['루비', 'f:12 24'], ['제이드', 'f:12 13']],
+  8: [['로데오 스핀', 'b d df f12'], ['리오 스페셜', 'f:12 24'], ['리오 딜', 'f:12 13']],
+  9: [['스톤 헤드', 'f:2 n:4 f:3 f12'], ['리스트 척 슬램', 'df:3 df23'], ['얼티밋 태클 → 펀치', 'f n d df:4 df12 > 2 > 1 > 2 > 12'], ['컴플리케이티드 와이어', 'd db b13'], ['오버 더 숄더 리버스', 'f:12 24']],
+  10: [['암록 수플렉스', 'df:3 df12'], ['매드 액시즈', 'd db b n f2'], ['크로스 암 수플렉스', 'd:16 db d db12'], ['웨이스트 수플렉스', 'f:12 n:4 d db db13'], ['니 수플렉스', 'f:12 24']],
+  11: [['로큰롤 서커스', 'f d db b n:2 f12'], ['베어 허그', 'f:12 24'], ['베어스 바이트', 'f:12 13']],
+  12: [['체인 오브 미저리', 'd:16 df d df12'], ['프론트 넥 풀 스윙', 'f:12 24'], ['그래비티 브레인 버스터', 'f:12 13']],
+  13: [['스톤 헤드', 'f:2 n:4 f:3 f12'], ['점핑 파워 봄', 'f:12 24'], ['넥 브레이커', 'f:12 13']],
+  14: [['웨이닝 문', 'df n df24'], ['베어 허그', 'f:12 24'], ['보디 슬램', 'f:12 13']],
+  16: [['파일 드라이버', 'db n f12'], ['피라미드 드라이버', 'd df f1'], ['보디 슬램', 'f:12 13'], ['백 브레이커', 'n:2 d:3 db:3 b:3 b2'], ['볼케이노', 'df:3 df24']],
+  17: [['암 브레이크', 'd:3 df:3 f:4 f12 > 1 3 2 1 > 3 1 4 12 12'], ['폴링 암 브레이크', 'd:3 df:3 f:4 f12 > 1 3 2 1 > 2 1 3 4 12'], ['암 브레이크 테이크다운', 'd:3 df:3 f:4 f12 > 13 4 12 > 12 4 3 12 12 12'], ['롤링 암 브레이크', 'd:3 df:3 f:4 f12 > 13 4 12 > 4 3 4 34 12'], ['암 스냅', 'd:3 df:3 f:4 f12 > 3 4 3 12']],
+  18: [['스톤 헤드', 'f:2 n:4 f:3 f12'], ['얼티밋 태클 → 펀치', 'f n d df:4 df12 > 2 > 1 > 2 > 1 > 2'], ['힙 스로우', 'f:12 24'], ['더블 페이스 킥', 'f:12 13']],
+  19: [['파일 드라이버', 'db n f12'], ['피라미드 드라이버', 'd df f1'], ['캐터펄트', 'df:3 df24'], ['백 브레이커', 'n:2 d:3 db:3 b:3 b2'], ['보디 슬램', 'f:12 24']],
+  20: [['보디 스매시', 'db:3 db23'], ['보디 슬램', 'f:12 24']],
+  21: [['암록 수플렉스', 'f:12 n:4 df:1 df12'], ['니 수플렉스', 'f:12 24'], ['웨이스트 수플렉스', 'f:12 13']],
+  22: [['웨이닝 문', 'df n df24'], ['보디 슬램', 'f:12 24'], ['헤드록 토스', 'f:12 13']],
+  23: [['헤드록 펀치', 'f:12 24'], ['포어암 드롭', 'f:12 13']],
+  24: [['슬리퍼 → 스트레치 머플러', 'f n d df:4 df12 > 34 34 12 > 3 4 12 34'], ['슬리퍼 → 마운트 펀치', 'f n d df:4 df12 > 34 34 12 > 1 1 12'], ['하프 넬슨 프레스', 'f n d df:4 df12 > 24 12 12'], ['자이언트 스윙', 'f n b db d f1'], ['DDT', 'db:3 n db12']],
+  25: [['힙 스로우', 'f:12 24'], ['보디 슬램', 'f:12 13']],
+  26: [['유도 메치기', 'db:3 db13'], ['시클 배시', 'f:12 24'], ['점핑 보디 슬램', 'f:12 13']],
+  27: [['스톤 헤드', 'f:2 n:4 f:3 f12'], ['힙 스로우', 'f:12 24'], ['더블 스위프', 'f:12 13']],
+  28: [['화이트 마운틴', 'df:3 df23'], ['스네이크 토스', 'f:12 24'], ['암 바', 'f:12 13']],
+  29: [['니킥 연속 잡기', 'f n d df:4 df124 > 3 123 > 1 3 124 > 2 4 1 123'], ['넥 스로우', 'f n d df:4 df124 > 12 12 12'], ['프론트 니킥', 'f:12 24'], ['페이스 크러싱 니', 'f:12 13']],
+  30: [['소드피시 스로우', 'db:3 db13'], ['블루 샤크 클로', 'f:12 24'], ['해머헤드 스로우', 'f:12 13']],
+  31: [['자이언트 스윙', 'f n b db d f1'], ['파일 드라이버', 'f:12 n:4 d df f1'], ['DDT', 'f:12 n:4 db:3 n db12'], ['툼스톤 파일드라이버', 'f:12 n:4 db n f2'], ['점핑 파워 봄', 'f:12 24']],
+};
+function makeCombo(ram, book, throws = {}) {
   const R8 = new Uint8Array(ram), R16 = new Uint16Array(ram), R32 = new Uint32Array(ram), AT = [0x29ef00, 0x2a0960], M = 0x3fffff; // the fighter on screen for 1P and 2P
   const ATT = [0, 16, 32, 128, 256], ANY = 0x5f0, DIR = { db: 0x20, d: 0x40, df: 0x80, b: 0x100, '': 0x200, n: 0x200, f: 0x400, ub: 0x800, u: 0x1000, uf: 0x2000 }, run = [null, null], was = [0, 0], fight = () => R8[0x24356a] === 4 && R8[0x243580] === 8; // scene and its phase: a round is on, not the select screen
   const parse = s => s.split(' ').map(w => { const [a, n] = w.split(':'), v = a.replace(/\d/g, ''), k = [...a.replace(/\D/g, '')]; return { v, b: k.reduce((x, c) => x | ATT[c], 0), c: k.reduce((x, c) => x | 1 << c - 1, 0), n: +n || 2 }; });
@@ -1691,23 +1728,43 @@ function makeCombo(ram, book) {
     }
     return o.length ? o : null;
   }
+  function link(p, want) { // is the follow-up `want` (button masks) on offer now? then the move it leads to
+    const m = R32[AT[p] + 0xa0 >> 2]; if (m >>> 24 !== 0x80 || m & 3) return 0; let a = R32[(m & M) + 12 >> 2] & M;
+    for (let k = 0; k < 200 && !(a & 1) && a < M - 14; k++, a += 14) {
+      const c = R16[a >> 1], q = R16[a + 2 >> 1]; if (c === 0x8000) break; if (q && q < 256 && q !== set(p) + 1) continue;
+      if (c & 0x8000) { let s = 0x10772 + 2 * (c & 0x7fff) + 2 >> 1, i = 0; for (; R16[s]; s++) if (R16[s] > 255) { if (R16[s] >> 8 !== want[i]) break; i++; } if (!R16[s] && i === want.length) return R16[a + 6 >> 1]; } // the order: time, then lever | buttons << 8 ... 0
+      else if (want.length === 1 && c < 0x4000 && !(c & 16) && (c & 15) === want[0]) return R16[a + 6 >> 1];
+    }
+    return 0;
+  }
+  function grab(p, bits) {
+    const l = throws[set(p)]; if (!l) return null; const i = way(p, bits), [name, t] = l[i - 1] || l[0], [a, ...b] = t.split(' > ');
+    const r = run[p] = { q: parse(a), l: b.map(x => x.split(' ').map(w => [...w].reduce((s, c) => s | 1 << c - 1, 0))), n: 0, i: 0, t: 0, id: 0, w: 0, at: 0, to: 0, hits: 0, grab: true }; r.need = 1 + r.l.length; return { p, name: names[set(p)][0], grab: name };
+  }
+  function follow(p, r, bits) { // the opening is out: type the follow-ups
+    const now = move(p); if (now < 300 || r.n >= r.l.length || ++r.w > 1200) { run[p] = null; return bits; }
+    if (now !== r.id) { if (r.to && now === r.to) { r.n++; r.hits++; if (r.n >= r.l.length) { run[p] = null; return 0; } } r.id = now; r.at = 0; r.to = link(p, r.l[r.n]); }
+    if (!r.to) return bits; const b = r.l[r.n], j = r.at++ - 3, k = j % (b.length * 4 + 14); return k >= 0 && k % 4 < 2 && b[k >> 2] ? [1, 2, 3, 4].reduce((s, c) => s | (b[k >> 2] >> c - 1 & 1 ? ATT[c] : 0), 0) : 0;
+  }
+  const names = book, way = (p, bits) => { const f = lever(p, 'f'); return bits & 1 ? 5 : bits & 2 ? 3 : bits & f ? 2 : bits & 12 ? 4 : 1; }; // the lever picks one of five
   function start(p, bits) {
-    const l = book[set(p)]; if (!l) return null; const f = lever(p, 'f'), k = bits & 1 ? 5 : bits & 2 ? 3 : bits & f ? 2 : bits & 12 ? 4 : 1, i = l[k] ? k : 1;
-    run[p] = { q: parse(l[i]), i: 0, t: 0, id: 0, to: null, late: false, hits: 0 }; return { p, name: l[0], i, of: l.length - 1, hits: run[p].q.filter(s => s.b).length };
+    const l = book[set(p)]; if (!l) return null; const k = way(p, bits), i = l[k] ? k : 1;
+    run[p] = { q: parse(l[i]), i: 0, t: 0, id: 0, to: null, late: false, hits: 0 }; run[p].need = run[p].q.filter(s => s.b).length; return { p, name: l[0], i, of: l.length - 1, hits: run[p].q.filter(s => s.b).length };
   }
   return {
-    run, move, set, start, fight, news: null,
+    run, move, set, start, grab, fight, news: null,
     stop() { run[0] = run[1] = null; },
     step(p, bits) { // the player's own bits in, the bits for the game out; call once per frame
-      const ask = bits & 512, edge = ask && !was[p]; was[p] = ask; bits &= ~512;
-      if (!fight()) run[p] = null; else if (edge && !run[p]) this.news = start(p, bits) || this.news;
+      const ask = bits & (512 | 2048), edge = ask & ~was[p]; was[p] = ask; bits &= ~ask;
+      if (!fight()) run[p] = null; else if (edge && !run[p]) this.news = (edge & 512 ? start : grab)(p, bits) || this.news;
       const r = run[p]; if (!r) return bits; const s = r.q[r.i];
+      if (r.grab && !(bits & ANY)) { if (!s) return follow(p, r, bits); if (!r.i && !r.t && move(p) >= 300 && r.w++ < 40) return 0; } // a throw waits until the fighter is free
       if (!s || bits & ANY) { run[p] = null; return bits; } // finished, or the player takes over
       r.t++; if (!s.b) { if (r.t >= s.n) { r.i++; r.t = 0; } return lever(p, s.v); }
       const now = move(p); if (r.t === 1) { r.id = now; r.to = null; r.late = false; }
       if (!r.hits) { // the opening button, repeated until the fighter is free to move
         if (now >= 300 && now !== r.id) { r.hits = 1; r.i++; r.t = 0; return 0; }
-        if (r.t > 90) run[p] = null; const k = r.t % 14; return lever(p, s.v) | (k && k < 4 ? s.b : 0);
+        if (r.t > (r.grab ? 24 : 90)) run[p] = null; const k = r.grab ? r.t : r.t % 14; return lever(p, s.v) | (k && k < 4 ? s.b : 0);
       }
       if (now < 300 || r.t > 120) { run[p] = null; return bits; } // back on guard: the string was broken
       if (now !== r.id) { if (r.late || r.to && r.to.includes(now)) { r.hits++; r.i++; r.t = 0; return 0; } r.t = 1; r.id = now; r.to = null; } // the next hit, or a second part of the same one
@@ -1734,7 +1791,7 @@ function workerMain() {
       if (d.t === 'load') {
         m = null; const roms = await loadRoms(d.file);
         m = makeMachine(roms); if (d.ee && d.ee.length === m.eeprom.length) m.eeprom.set(d.ee);
-        combo = makeCombo(m.ram, COMBOS); skipIntro(); self.postMessage({ t: 'ready' });
+        combo = makeCombo(m.ram, COMBOS, THROWS); skipIntro(); self.postMessage({ t: 'ready' });
       } else if (!m) return;
       else if (d.t === 'reset') { m.reset(); combo.stop(); skipIntro(); self.postMessage({ t: 'ready' }); }
       else if (d.t === 'f') {
@@ -1811,7 +1868,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t), onState(state) 
     sig.onclose = () => { if (p === pc) lose(); };
     inp.onmessage = e => { // only the player bits and the coin bit are accepted
       const d = new Uint16Array(e.data); if (role !== 'host' || d.length !== 3) return;
-      if (seen >= 0 && (d[0] - seen & 0xffff) > 0x8000) return; seen = d[0]; net.p2 = d[1] & 0x7ff; net.coin = d[2] & 1;
+      if (seen >= 0 && (d[0] - seen & 0xffff) > 0x8000) return; seen = d[0]; net.p2 = d[1] & 0xfff; net.coin = d[2] & 1;
     };
     p.onicecandidate = e => { if (p === pc && e.candidate) say('ice', { c: e.candidate.toJSON() }); };
     p.ontrack = e => { try { e.receiver.jitterBufferTarget = 0; } catch {} try { e.receiver.playoutDelayHint = 0; } catch {} h.onTrack(e.track); }; // picture and sound travel as separate streams, or the picture would wait for the slower sound
@@ -1946,7 +2003,7 @@ const unlockedSave = () => Uint8Array.from(atob('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 </script>
 <script>
 'use strict';
-const BUILD = '1225.2150';
+const BUILD = '1225.2257';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -1955,12 +2012,12 @@ const dbGet = k => db('readonly', s => s.get(k)).catch(() => null), dbSet = (k, 
 // ---- controls. [label, player bit or sys bit, P1 key, P2 key, gamepad text]
 const ACT = [['위', 0, 'ArrowUp', 'KeyT', '십자키 / 왼쪽 스틱'], ['아래', 1, 'ArrowDown', 'KeyG', '〃'], ['왼쪽', 2, 'ArrowLeft', 'KeyF', '〃'], ['오른쪽', 3, 'ArrowRight', 'KeyH', '〃'],
   ['왼손 (LP)', 4, 'KeyA', 'KeyU', 'X / □'], ['오른손 (RP)', 5, 'KeyS', 'KeyI', 'Y / △'], ['왼발 (LK)', 7, 'KeyZ', 'KeyJ', 'A / ✕'], ['오른발 (RK)', 8, 'KeyX', 'KeyK', 'B / ○'], ['태그', 6, 'KeyD', 'KeyO', 'RB, RT / R1, R2'],
-  ['콤보', 9, 'KeyC', 'KeyP', 'LB, LT / L1, L2'], ['시작', 10, 'Digit1', 'Digit2', 'Start'], ['코인', 'c', 'Digit5', 'Digit6', 'Back / Select']];
+  ['콤보', 9, 'KeyC', 'KeyP', 'LB / L1'], ['잡기', 11, 'KeyV', 'KeyL', 'LT / L2'], ['시작', 10, 'Digit1', 'Digit2', 'Start'], ['코인', 'c', 'Digit5', 'Digit6', 'Back / Select']];
 let map = store.get('keys'); const defMap = () => [ACT.map(a => a[2]), ACT.map(a => a[3])]; if (!map || map.length !== 2) map = defMap();
-for (const m of map) if (m.length === ACT.length - 1) { const a = ACT[9], c = a[m === map[0] ? 2 : 3]; m.splice(9, 0, map.some(x => x.includes(c)) ? '' : c); } // keys saved before there was a combo button
+for (const m of map) for (const n of [9, 10]) if (m.length === n + 2) { const c = ACT[n][m === map[0] ? 2 : 3]; m.splice(n, 0, map.some(x => x.includes(c)) ? '' : c); } // keys saved before there were combo and throw buttons
 if (map[0].length !== ACT.length) map = defMap();
 const down = new Set(), tapped = new Set(), pulse = { coin: 0, start: 0 }; let testSw = false, fast = false;
-const PAD = [[2, 4], [3, 5], [0, 7], [1, 8], [5, 6], [7, 6], [4, 9], [6, 9], [9, 10], [12, 0], [13, 1], [14, 2], [15, 3]];
+const PAD = [[2, 4], [3, 5], [0, 7], [1, 8], [5, 6], [7, 6], [4, 9], [6, 11], [9, 10], [12, 0], [13, 1], [14, 2], [15, 3]];
 function readInput() {
   const p = [0, 0]; let sys = testSw ? 8 : 0;
   for (let k = 0; k < 2; k++) ACT.forEach((a, i) => { if (down.has(map[k][i]) || tapped.has(map[k][i])) { if (a[1] === 'c') sys |= 1 << k; else p[k] |= 1 << a[1]; } });
@@ -2033,7 +2090,7 @@ const FPS = 59.94; let worker = null, running = false, paused = false, acc = 0, 
 const cv = $('screen'), cx = cv.getContext('2d', { alpha: false });
 function startWorker() {
   if (worker) worker.terminate(); flying = 0;
-  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeCombo, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ';workerMain();'], { type: 'text/javascript' })));
+  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeCombo, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ',THROWS=' + JSON.stringify(THROWS) + ';workerMain();'], { type: 'text/javascript' })));
   worker.onmessage = e => {
     const d = e.data;
     if (d.t === 'f') {
@@ -2047,7 +2104,7 @@ function startWorker() {
   worker.onerror = e => fail(e.message);
 }
 let sayT = 0; function tell(c) { // which combo has just been started
-  $('say').textContent = `${c.p + 1}P ${c.name} · ${c.hits}단 콤보${c.of > 1 ? ` (${c.i}/${c.of})` : ''}`; $('say').hidden = false; clearTimeout(sayT); sayT = setTimeout(() => { $('say').hidden = true; }, 1800);
+  $('say').textContent = `${c.p + 1}P ${c.name} · ` + (c.grab || `${c.hits}단 콤보${c.of > 1 ? ` (${c.i}/${c.of})` : ''}`); $('say').hidden = false; clearTimeout(sayT); sayT = setTimeout(() => { $('say').hidden = true; }, 1800);
 }
 function fail(m) { running = false; $('paused').hidden = true; $('start').hidden = false; $('msg').className = 'bad'; $('msg').textContent = '실행하지 못했습니다. ' + m; ui(); }
 async function boot(file, fresh) {
@@ -2179,7 +2236,7 @@ if (GOOGLE_ID && !joining) { $('gBox').hidden = false; drive.load().catch(() => 
 
 // ---- phones and tablets (see src/touch.js)
 let touchOn = store.get('touch') ?? matchMedia('(pointer: coarse)').matches, awake = null;
-const touch = makeTouch($('pad'), $('lever'), $('knob'), [4, 5, 6, 7, 8, 9].map(b => [$('t' + b), b]), () => document.body.classList.contains('turn'), () => net.poke());
+const touch = makeTouch($('pad'), $('lever'), $('knob'), [4, 5, 6, 7, 8, 9, 11].map(b => [$('t' + b), b]), () => document.body.classList.contains('turn'), () => net.poke());
 // Landscape by default: Android locks the screen in full screen; elsewhere the page is drawn sideways while the device is upright
 const sideways = () => touchOn && store.get('turn') !== false; let widened = false;
 function turn() { document.body.classList.toggle('turn', sideways() && (running || guest) && innerHeight > innerWidth); fit(); }
