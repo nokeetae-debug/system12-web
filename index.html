@@ -64,7 +64,7 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
 <body>
 <div id="stage">
   <canvas id="screen" width="512" height="240"></canvas>
-  <video id="remote" playsinline hidden></video>
+  <video id="remote" playsinline muted hidden></video><audio id="remoteA" hidden></audio>
   <div id="paused" class="cover" hidden>일시정지</div>
   <div id="join" class="cover" hidden><div style="width:min(520px,100%)">
     <h1 id="jMsg" role="status">친구에게 접속하는 중입니다…</h1>
@@ -1707,10 +1707,12 @@ function makeSignal(secret, onMsg, onLink) {
   };
 }
 
-function makeNet(h) { // h: { stream(): MediaStream, onStream(s), onState(state) }
+function makeNet(h) { // h: { stream(): MediaStream, onTrack(t), onState(state) }
   const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] }, me = crypto.randomUUID();
   let sg = null, pc = null, sig = null, inp = null, role = '', up = false, seq = 0, seen = -1, sid = '', peer = '', born = 0, early = [], hold = false, fails = 0, joined = 0, stopped = false, tries = 0, heardTry = -1, loop = 0, timer = 0, lost = 0;
-  const net = { p2: 0, coin: 0, get role() { return role; }, get up() { return up; } };
+  let held = 0, fresh = 0;
+  const net = { coin: 0, get p2() { return held; }, set p2(v) { fresh |= v & ~held; held = v; }, takeP2() { const b = held | fresh; fresh = 0; return b; }, // a press shorter than one frame still counts
+    get role() { return role; }, get up() { return up; }, get pc() { return pc; } };
   const say = (k, x) => sg && sg.send({ k, f: me, to: peer, s: sid, ...x });
   function drop() { // forget the current connection, keep the room
     clearInterval(timer); clearTimeout(lost); const was = up, p = pc; pc = null; up = false; net.p2 = net.coin = 0; seen = -1; sid = ''; early = []; if (p) p.close(); return was;
@@ -1726,7 +1728,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onStream(s), onState(state)
       if (seen >= 0 && (d[0] - seen & 0xffff) > 0x8000) return; seen = d[0]; net.p2 = d[1] & 0x7ff; net.coin = d[2] & 1;
     };
     p.onicecandidate = e => { if (p === pc && e.candidate) say('ice', { c: e.candidate.toJSON() }); };
-    p.ontrack = e => { try { e.receiver.jitterBufferTarget = 0; } catch {} try { e.receiver.playoutDelayHint = 0; } catch {} h.onStream(e.streams[0]); };
+    p.ontrack = e => { try { e.receiver.jitterBufferTarget = 0; } catch {} try { e.receiver.playoutDelayHint = 0; } catch {} h.onTrack(e.track); }; // picture and sound travel as separate streams, or the picture would wait for the slower sound
     p.onconnectionstatechange = () => {
       if (p !== pc || !up) return; clearTimeout(lost); const s = p.connectionState;
       if (s !== 'connected') net.p2 = net.coin = 0; // never leave a button stuck
@@ -1739,8 +1741,8 @@ function makeNet(h) { // h: { stream(): MediaStream, onStream(s), onState(state)
     if (pc && peer === who && n === heardTry) return; heardTry = n;
     lose(); peer = who; sid = crypto.randomUUID(); const p = build(), s = h.stream();
     for (const t of s.getTracks()) {
-      const q = p.addTrack(t, s); if (t.kind !== 'video') continue;
-      t.contentHint = 'motion'; const a = q.getParameters(); a.degradationPreference = 'maintain-framerate'; if (a.encodings && a.encodings[0]) { a.encodings[0].maxBitrate = 4e6; a.encodings[0].maxFramerate = 60; } await q.setParameters(a).catch(() => {});
+      const q = p.addTrack(t, new MediaStream([t])); if (t.kind !== 'video') continue;
+      t.contentHint = 'motion'; const a = q.getParameters(); a.degradationPreference = 'maintain-framerate'; if (a.encodings && a.encodings[0]) { a.encodings[0].maxBitrate = 3.5e6; a.encodings[0].maxFramerate = 60; a.encodings[0].priority = a.encodings[0].networkPriority = 'high'; } await q.setParameters(a).catch(() => {});
     }
     await p.setLocalDescription(await p.createOffer()); if (p !== pc) return;
     say('sdp', { d: { type: 'offer', sdp: p.localDescription.sdp.replace(/(a=fmtp:\d+ [^\r\n]*useinbandfec=1)/g, '$1;stereo=1;sprop-stereo=1') } });
@@ -1748,6 +1750,8 @@ function makeNet(h) { // h: { stream(): MediaStream, onStream(s), onState(state)
   // Chrome skips looking up our own public address once it knows the other side's, so the guest gathers first
   const ownAddress = p => new Promise(ok => { setTimeout(ok, 2000); p.addEventListener('icecandidate', e => { if (!e.candidate || e.candidate.type === 'srflx') ok(); }); });
   function flush(p) { hold = false; const q = early.filter(x => x.s === sid); early = []; for (const x of q) p.addIceCandidate(x.c).catch(() => {}); }
+  // Chrome starts a call at 300 kbit/s, which means a blurred picture for the first half minute; begin near the real rate
+  const quick = d => d.replace(/a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\/90000\r\n/g, (l, n) => new RegExp('a=fmtp:' + n + ' ').test(d) ? l : l + 'a=fmtp:' + n + ' x-google-start-bitrate=2500\r\n').replace(/(a=fmtp:\d+ (?:[^\r\n]*(?:profile-level-id|profile-id|level-idx)[^\r\n]*))/g, '$1;x-google-start-bitrate=2500');
   async function onMsg(m) {
     if (m.f === me || (m.to && m.to !== me)) return;
     if (role === 'host' && m.k === 'hi') return answerHello(m.f, m.n);
@@ -1759,7 +1763,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onStream(s), onState(state)
         const e = early; drop(); early = e; peer = m.f; sid = m.s; hold = true; const p = build(), own = ownAddress(p); await p.setRemoteDescription({ type: 'offer', sdp: m.d.sdp.replace(/a=candidate:.*\r\n/g, '') }); await p.setLocalDescription(await p.createAnswer()); if (p !== pc) return; own.then(() => { if (p === pc) flush(p); }); say('sdp', { d: { type: p.localDescription.type, sdp: p.localDescription.sdp } }); return;
       }
     }
-    if (role === 'host' && m.k === 'sdp' && m.s === sid && m.d.type === 'answer' && pc && pc.signalingState === 'have-local-offer') { const p = pc; hold = false; await p.setRemoteDescription(m.d); flush(p); return; }
+    if (role === 'host' && m.k === 'sdp' && m.s === sid && m.d.type === 'answer' && pc && pc.signalingState === 'have-local-offer') { const p = pc; hold = false; await p.setRemoteDescription({ type: 'answer', sdp: quick(m.d.sdp) }); flush(p); return; }
     if (m.k === 'ice') { if (m.s === sid && pc && pc.remoteDescription && !hold) pc.addIceCandidate(m.c).catch(() => {}); else if (early.length < 100) early.push(m); }
   }
   net.stop = () => { if (sg && role === 'host' && up) say('bye'); drop(); clearInterval(loop); const s = sg; sg = null; role = ''; if (s) setTimeout(() => s.close(), 300); };
@@ -1776,7 +1780,11 @@ function makeNet(h) { // h: { stream(): MediaStream, onStream(s), onState(state)
     };
     const g = sg = makeSignal(secret, m => { if (g === sg) onMsg(m).catch(x => console.warn(x)); }, n => { if (n && g === sg) hello(); }); loop = setInterval(hello, 3000);
   };
-  net.sendInputs = read => { clearInterval(timer); timer = setInterval(() => { if (inp.readyState !== 'open' || inp.bufferedAmount > 256) return; const r = read(); inp.send(new Uint16Array([seq = seq + 1 & 0xffff, r.p1, r.sys & 1])); }, 1000 / 60); };
+  let read = null, last = 0; const put = twice => { // 60 times a second, and at once (twice, in case one is lost) when a button changes
+    if (!read || !inp || inp.readyState !== 'open' || inp.bufferedAmount > 256) return; const r = read(), v = r.p1 | (r.sys & 1) << 15; if (twice && v === last) return; last = v;
+    for (let i = twice ? 2 : 1; i--;) inp.send(new Uint16Array([seq = seq + 1 & 0xffff, r.p1, r.sys & 1]));
+  };
+  net.sendInputs = f => { read = f; clearInterval(timer); timer = setInterval(put, 1000 / 60); }; net.poke = () => { if (role === 'guest' && up) put(true); };
   net.info = async () => { const o = { rtt: 0, fps: 0 }; if (pc) for (const s of (await pc.getStats()).values()) { if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime) o.rtt = Math.round(s.currentRoundTripTime * 1000); if (/bound-rtp$/.test(s.type) && s.kind === 'video' && s.framesPerSecond) { o.fps = Math.round(s.framesPerSecond); o.w = s.frameWidth; } } return o; };
   let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (sg && hid && Date.now() - hid > 5000) sg.wake(); });
   addEventListener('pagehide', () => { if (pc) pc.close(); });
@@ -1820,7 +1828,7 @@ function makeDrive(clientId) {
 }
 
 // On-screen lever and buttons. One finger may sit between two neighbouring buttons to press both (throws, tag attacks).
-function makeTouch(pad, lever, knob, buttons, turned) { // buttons: [[element, player bit]]; turned(): the page is drawn rotated 90 degrees clockwise
+function makeTouch(pad, lever, knob, buttons, turned, changed) { // buttons: [[element, player bit]]; turned(): the page is drawn rotated 90 degrees clockwise
   const fingers = new Map(); let held = 0, fresh = 0;
   const mid = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: e.offsetWidth / 2, h: e.offsetHeight / 2 }; };
   const off = (c, x, y) => turned() ? [y - c.y, c.x - x] : [x - c.x, y - c.y];
@@ -1832,7 +1840,7 @@ function makeTouch(pad, lever, knob, buttons, turned) { // buttons: [[element, p
   function buttonBits(x, y) { let b = 0; for (const [e, bit] of buttons) { const c = mid(e), [dx, dy] = off(c, x, y); if (Math.hypot(Math.max(0, Math.abs(dx) - (c.r - c.h)), dy) < c.h * 1.22) b |= 1 << bit; } return b; }
   function update() {
     let b = 0, onLever = false; for (const f of fingers.values()) { if (f.lever) { b |= leverBits(f.x, f.y); onLever = true; } else b |= buttonBits(f.x, f.y); }
-    if (!onLever) knob.style.transform = ''; fresh |= b & ~held; held = b; for (const [e, bit] of buttons) e.classList.toggle('on', !!(b >> bit & 1));
+    if (!onLever) knob.style.transform = ''; fresh |= b & ~held; const news = b !== held; held = b; if (news) changed(); for (const [e, bit] of buttons) e.classList.toggle('on', !!(b >> bit & 1));
   }
   pad.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return; e.preventDefault(); const c = mid(lever), onLever = Math.hypot(e.clientX - c.x, e.clientY - c.y) < c.r * 1.35;
@@ -1851,7 +1859,7 @@ const unlockedSave = () => Uint8Array.from(atob('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 </script>
 <script>
 'use strict';
-const BUILD = '1225.1720';
+const BUILD = '1225.1732';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -1874,7 +1882,7 @@ function readInput() {
     if (g.buttons[8] && g.buttons[8].pressed) sys |= 1 << k;
     const x = g.axes[0] || 0, y = g.axes[1] || 0; if (y < -.5) p[k] |= 1; if (y > .5) p[k] |= 2; if (x < -.5) p[k] |= 4; if (x > .5) p[k] |= 8; k++;
   }
-  if (net.role === 'host') { p[1] |= net.p2; sys |= net.coin; }
+  if (net.role === 'host') { p[1] |= net.takeP2(); sys |= net.coin; }
   if (pulse.coin > 0) { if (pulse.coin-- > 4) sys |= 1; } if (pulse.start > 0) { pulse.start--; p[0] |= 1 << 10; }
   for (let i = 0; i < 2; i++) { if ((p[i] & 3) === 3) p[i] &= ~3; if ((p[i] & 12) === 12) p[i] &= ~12; } // a real lever cannot do both
   return { p1: p[0], p2: p[1], sys };
@@ -1895,9 +1903,9 @@ addEventListener('keydown', e => {
     capture = null; drawKeys(); return;
   }
   if (!(running || guest) || $('keys').open || $('netD').open || e.ctrlKey || e.altKey || e.metaKey) return;
-  if (map[0].includes(e.code) || map[1].includes(e.code)) { e.preventDefault(); down.add(e.code); if (!e.repeat) tapped.add(e.code); }
+  if (map[0].includes(e.code) || map[1].includes(e.code)) { e.preventDefault(); down.add(e.code); if (!e.repeat) { tapped.add(e.code); net.poke(); } }
 }, true);
-addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', () => down.clear());
+addEventListener('keyup', e => { if (down.delete(e.code)) net.poke(); }); addEventListener('blur', () => down.clear());
 
 // ---- sound: ring buffer whose read speed follows the fill level, so it never drifts from the emulated clock
 function ringProc() {
@@ -1929,7 +1937,7 @@ async function initAudio() {
     }
   } catch (x) { console.warn('audio unavailable', x); }
 }
-function setVol() { const v = $('vol').value / 100; if (vol) vol.gain.value = v * v * 5; $('remote').volume = v; } // the board's line level is low; its amplifier made up for it
+function setVol() { const v = $('vol').value / 100; if (vol) vol.gain.value = v * v * 5; $('remoteA').volume = v; } // the board's line level is low; its amplifier made up for it
 
 // ---- emulation loop
 const FPS = 59.94; let worker = null, running = false, paused = false, acc = 0, lastT = 0, flying = 0, seq = 0, avgDt = 16.7, cnt = 0, msSum = 0, cntT = 0, romFile = null;
@@ -1941,7 +1949,7 @@ function startWorker() {
     const d = e.data;
     if (d.t === 'f') {
       flying--; if (cv.width !== d.w || cv.height !== d.h) { cv.width = d.w; cv.height = d.h; }
-      cx.putImageData(new ImageData(new Uint8ClampedArray(d.px.buffer), d.w, d.h), 0, 0); if (net.role === 'host' && net.up) sx.drawImage(cv, 0, 0, sc.width, sc.height); if (!fast) pushAudio(d.l, d.r); cnt += d.n; msSum += d.ms; if (fast && running && !paused && !document.hidden) runFast();
+      cx.putImageData(new ImageData(new Uint8ClampedArray(d.px.buffer), d.w, d.h), 0, 0); if (net.role === 'host' && net.up) { sx.drawImage(cv, 0, 0, sc.width, sc.height); film(); } if (!fast) pushAudio(d.l, d.r); cnt += d.n; msSum += d.ms; if (fast && running && !paused && !document.hidden) runFast();
     } else if (d.t === 'ee') dbSet('eeprom2', d.d).catch(() => {});
     else if (d.t === 'load') { const s = '게임을 준비하는 중입니다… ' + Math.round(d.p * 100) + '%'; $('msg').textContent = $('paused').textContent = s; }
     else if (d.t === 'ready') onReady();
@@ -1977,16 +1985,21 @@ function setPause(v) { paused = v; $('paused').hidden = !v; $('bPause').setAttri
 function ui() { for (const b of ['bCoin', 'bStart', 'bQuit']) $(b).disabled = !running && !guest; $('bNet').disabled = guest || joining; $('bStart').textContent = guest ? '2P 시작' : '1P 시작'; for (const b of ['bPause', 'bFast', 'bTest', 'bReset']) $(b).disabled = !running; for (const b of ['pick', 'resume']) $(b).disabled = false; if (!running && !guest) $('stat').textContent = ''; showPad(); }
 
 // ---- playing with a friend (see src/net.js)
-const sc = document.createElement('canvas'); sc.width = 800; sc.height = 600; const sx = sc.getContext('2d', { alpha: false }); let guest = false, vs = null;
+const sc = document.createElement('canvas'); sc.width = 640; sc.height = 480; const sx = sc.getContext('2d', { alpha: false }); let guest = false, vs = null, reel = null;
+function film() { // hand the finished frame straight to the encoder where the browser can, without waiting for the next screen refresh
+  if (!reel || reel.desiredSize <= 0) return; const f = new VideoFrame(sc, { timestamp: Math.round(performance.now() * 1000) }); reel.write(f).catch(() => f.close());
+}
 const room = (location.hash.match(/^#p=([\w-]{20,})$/) || [])[1], joining = !!room;
 function still() { // shown to the friend while no new frames are coming
-  if (running) { sx.drawImage(cv, 0, 0, 800, 600); return; }
-  sx.fillStyle = '#101214'; sx.fillRect(0, 0, 800, 600); sx.fillStyle = '#e9ebec'; sx.font = '26px "Malgun Gothic",sans-serif'; sx.textAlign = 'center'; sx.fillText('친구가 게임을 준비하고 있습니다', 400, 300);
+  if (running) { sx.drawImage(cv, 0, 0, 640, 480); film(); return; }
+  sx.fillStyle = '#101214'; sx.fillRect(0, 0, 640, 480); sx.fillStyle = '#e9ebec'; sx.font = '22px "Malgun Gothic",sans-serif'; sx.textAlign = 'center'; sx.fillText('친구가 게임을 준비하고 있습니다', 320, 240); film();
 }
 const jSay = (a, b) => { $('jMsg').textContent = a; $('jSub').textContent = b || ''; };
 const net = makeNet({
-  stream() { still(); if (!vs) vs = sc.captureStream(60).getVideoTracks()[0]; return new MediaStream([vs.clone(), ...(tap ? tap.stream.getAudioTracks().map(t => t.clone()) : [])]); },
-  onStream(s) { const v = $('remote'); if (v.srcObject !== s) v.srcObject = s; v.muted = !heard; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); },
+  stream() {
+    if (!vs && window.MediaStreamTrackGenerator && window.VideoFrame) try { vs = new MediaStreamTrackGenerator({ kind: 'video' }); reel = vs.writable.getWriter(); } catch { vs = reel = null; }
+    if (!vs) vs = sc.captureStream(60).getVideoTracks()[0]; setTimeout(still); return new MediaStream([vs.clone(), ...(tap ? tap.stream.getAudioTracks().map(t => t.clone()) : [])]); },
+  onTrack(t) { const v = $(t.kind === 'video' ? 'remote' : 'remoteA'); v.srcObject = new MediaStream([t]); if (t.kind === 'video' || heard) v.play().catch(() => {}); },
   onState(s) {
     const on = net.up;
     if (joining) {
@@ -2005,7 +2018,7 @@ const net = makeNet({
     if (s === 'open') $('netD').close();
   }
 });
-let heard = false; const hear = () => { if (!joining || !guest || heard) return; heard = true; $('sound').hidden = true; const v = $('remote'); v.muted = false; v.play().catch(() => { heard = false; v.muted = true; v.play().catch(() => {}); $('sound').hidden = false; }); };
+let heard = false; const hear = () => { if (!joining || !guest || heard) return; heard = true; $('sound').hidden = true; $('remoteA').play().catch(() => { heard = false; $('sound').hidden = false; }); };
 addEventListener('pointerup', hear); addEventListener('click', hear); addEventListener('keydown', hear);
 const newRoom = () => { const s = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); store.set('room', s); return s; };
 function openRoom() { if (joining || net.role) return; const s = store.get('room') || newRoom(); $('nLink').value = inviteUrl(); $('nMsg').textContent = '연결 서버에 접속하는 중입니다…'; net.host(s); }
@@ -2067,7 +2080,7 @@ if (GOOGLE_ID && !joining) { $('gBox').hidden = false; drive.load().catch(() => 
 
 // ---- phones and tablets (see src/touch.js)
 let touchOn = store.get('touch') ?? matchMedia('(pointer: coarse)').matches, awake = null;
-const touch = makeTouch($('pad'), $('lever'), $('knob'), [4, 5, 6, 7, 8].map(b => [$('t' + b), b]), () => document.body.classList.contains('turn'));
+const touch = makeTouch($('pad'), $('lever'), $('knob'), [4, 5, 6, 7, 8].map(b => [$('t' + b), b]), () => document.body.classList.contains('turn'), () => net.poke());
 // Landscape by default: Android locks the screen in full screen; elsewhere the page is drawn sideways while the device is upright
 const sideways = () => touchOn && store.get('turn') !== false; let widened = false;
 function turn() { document.body.classList.toggle('turn', sideways() && (running || guest) && innerHeight > innerWidth); fit(); }
