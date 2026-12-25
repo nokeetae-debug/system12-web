@@ -48,8 +48,9 @@ dialog p{margin:14px 0 0;font-size:14px}
 #knob{left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:rgba(255,176,46,.75)}
 .tb{width:var(--b);height:var(--b);border-radius:50%;display:grid;place-items:center;background:rgba(20,23,26,.55);border:2px solid rgba(255,255,255,.45);font-weight:700;font-size:calc(var(--b)*.24)}
 .tb.on{background:rgba(255,176,46,.85);color:#1b1200;border-color:#ffb02e}
-#t7,#t8{bottom:var(--d)}#t4,#t5{bottom:calc(var(--d) + var(--b)*1.14)}#t6{bottom:calc(var(--d) + var(--b)*2.36)}
-#t5,#t8,#t6{right:var(--r)}#t4,#t7{right:calc(var(--r) + var(--b)*1.14)}#t6{width:calc(var(--b)*2.14);height:calc(var(--b)*.8);border-radius:var(--b)}
+#t7,#t8{bottom:var(--d)}#t4,#t5{bottom:calc(var(--d) + var(--b)*1.14)}#t6{bottom:calc(var(--d) + var(--b)*2.3)}#t9{bottom:calc(var(--d) + var(--b)*3.22)}
+#t5,#t8,#t6,#t9{right:var(--r)}#t4,#t7{right:calc(var(--r) + var(--b)*1.14)}#t6,#t9{width:calc(var(--b)*2.14);height:calc(var(--b)*.8);border-radius:var(--b)}#t9{border-color:var(--hot);color:var(--hot)}#t9.on{color:#1b1200}
+#say{position:absolute;left:50%;top:17%;transform:translateX(-50%);background:rgba(20,23,26,.8);border:1px solid var(--hot);border-radius:6px;padding:4px 14px;font-weight:700;white-space:nowrap;pointer-events:none}
 #pad .sys{top:max(8px,env(safe-area-inset-top));display:flex;gap:8px}#sysL{left:var(--l)}#sysR{right:var(--r)}
 #pad button{background:rgba(20,23,26,.65);min-height:40px}
 body.touch{height:100dvh;overflow:hidden;overscroll-behavior:none}
@@ -65,16 +66,17 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
 <div id="stage">
   <canvas id="screen" width="512" height="240"></canvas>
   <video id="remote" playsinline muted hidden></video><audio id="remoteA" hidden></audio>
+  <div id="say" role="status" hidden></div>
   <div id="paused" class="cover" hidden>일시정지</div>
   <div id="join" class="cover" hidden><div style="width:min(520px,100%)">
     <h1 id="jMsg" role="status">친구에게 접속하는 중입니다…</h1>
     <p id="jSub">아무것도 누르지 않아도 자동으로 시작됩니다. 롬 파일은 필요 없습니다.</p>
     <button class="main" id="jGo" hidden>다시 접속</button>
-    <p>방향키로 움직이고 A S(손), Z X(발), D(태그)로 조작합니다. 코인은 5, 시작은 1입니다.</p>
+    <p>방향키로 움직이고 A S(손), Z X(발), D(태그), C(콤보)로 조작합니다. 코인은 5, 시작은 1입니다.</p>
   </div></div>
   <div id="pad" hidden>
     <div id="lever"><div id="knob"></div></div>
-    <div id="t6" class="tb">태그</div><div id="t4" class="tb">왼손</div><div id="t5" class="tb">오른손</div><div id="t7" class="tb">왼발</div><div id="t8" class="tb">오른발</div>
+    <div id="t9" class="tb">콤보</div><div id="t6" class="tb">태그</div><div id="t4" class="tb">왼손</div><div id="t5" class="tb">오른손</div><div id="t7" class="tb">왼발</div><div id="t8" class="tb">오른발</div>
     <div id="sysL" class="sys"><button id="tCoin">코인</button><button id="tStart">시작</button></div>
     <div id="sysR" class="sys"><button id="tShare">공유하기</button><button id="tMenu" aria-pressed="false">메뉴</button><button id="tQuit">게임 종료</button></div>
   </div>
@@ -102,6 +104,7 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
   <div class="top"><h2>조작키</h2><button id="kClose">닫기</button></div>
   <table><thead><tr><th>동작</th><th>1P</th><th>2P</th><th>게임패드</th></tr></thead><tbody id="kBody"></tbody></table>
   <p>바꿀 키를 누른 다음 새 키를 누르세요. Esc를 누르면 취소됩니다. 게임패드는 연결된 순서대로 1P, 2P가 됩니다.</p>
+  <p>콤보를 한 번 누르면 지금 캐릭터의 10단 콤보나 연속기가 자동으로 나갑니다. 방향을 누른 채 누르면 다른 콤보가 나갑니다(중립, 앞, 아래, 뒤, 위 순서). 도중에 공격 버튼을 누르면 멈춥니다.</p>
   <p><button id="kDef">기본값으로</button></p>
 </dialog>
 <dialog id="netD">
@@ -1601,7 +1604,7 @@ function makeMachine(roms, opt) {
     c352.update(Math.floor(h8.time() / 192)); frames++;
   }
   reset();
-  return { cpu, gpu, h8, c352, input, eeprom, shared, pad, logs, seen, reset, frame, bank16, main16, get frames() { return frames; }, eeTake() { const d = eeDirty; eeDirty = false; return d; }, state: () => ({ bankSel, dmaoff: (dmaoff >>> 0).toString(16), tekoff: (tekoff >>> 0).toString(16), rc: rc.map(c => ({ ...c })), dpcr, dicr }) };
+  return { cpu, ram, gpu, h8, c352, input, eeprom, shared, pad, logs, seen, reset, frame, bank16, main16, get frames() { return frames; }, eeTake() { const d = eeDirty; eeDirty = false; return d; }, state: () => ({ bankSel, dmaoff: (dmaoff >>> 0).toString(16), tekoff: (tekoff >>> 0).toString(16), rc: rc.map(c => ({ ...c })), dpcr, dicr }) };
 }
 
 // Reads a MAME tektagt zip (File/Blob/ArrayBuffer) in the browser and builds the board's ROM regions.
@@ -1633,9 +1636,91 @@ async function loadRoms(src) {
   return { main, bank, sub, wave };
 }
 
+// One-button combos. Player bit 9 asks for one; makeCombo turns it into the presses a player would make, frame by frame.
+// It watches the fighter in the game's memory (which move set, which way it faces, which move is playing) and looks up in
+// the game's own table what the current move can turn into, so each button is pressed once, in time, and everything stops
+// when the string is broken.
+//
+// Notation: 1 left punch, 2 right punch, 3 left kick, 4 right kick; u d f b lever (f = towards the opponent), n = centre.
+// A step without a button is a lever movement of two frames, or of N frames when written d:N.
+// Per move set: [name, combo with the lever at rest, forward, down, back, up]
+const COMBOS = {
+  0: ['폴', '1 2 3 2 1 2 1 4 2 1', '1 2 3 1 4 2 1 4 2 1', '1 2 3 1 2'],
+  1: ['로우', 'df1 2 2 1 3 3 3 4 3 4', 'df1 3 2 2 3 3 3 4 3 4', 'df1 2 2 1 3 3 d3 4 4 4', 'df1 2 2 1 3 3 d3 3 4 4', 'df1 3 2 2 3 3 d3 3 4 4'],
+  2: ['레이', '1 2 1 34 2 1 4 1 2 3', '1 2 1 34 2 1 4 1 4 4', '1 2 1 34 34 34 1 1 2'],
+  3: ['킹', '1 2 1 1 2 4 4 4 1 3', '1 2 1 1 2 4 4 4 1 1', '1 2 1 1 3 3 4 4 1 3', '1 2 1 1 3 3 4 4 1 1', '1 2 1 1 3 3 4 3 2 12'],
+  4: ['요시미츠', '1 2 1 4 4 4 1 1 1 1', '1 2 1 4 2 2 2 4 1 1', '4 4 2 2 4 4 1 1 1 1', '1 2 1 4 4 4 1 34', '4 4 2 2 4 4 1 34'],
+  5: ['니나', '1 2 1 2 3 3 2 1 2 4', '1 2 1 2 3 3 2 1 4 3', '1 2 1 2 4 3 4 2 4 3', 'df1 2 1 2 3 3 2 1 2 4', 'df1 2 1 2 4 3 4 2 4 3'],
+  6: ['화랑', 'f3 2 2 3 4 3 4 4 4 4 3', 'f4 1 2 3 4 3 4 4 4 4 3'],
+  7: ['샤오유', 'u4 1 2 12 1 3 4 4 4 1', 'u4 1 2 4 4 2 12 1 4 2'],
+  8: ['에디 · 타이거', '4 3 4 2 4 4 34 34 34 db34 uf34'],
+  9: ['진', 'f n f 2 1 2 2 3 4 4 1 2 1', 'f n f 2 1 2 2 3 4 4 3 2 1', 'f n f 2 1 4 4 2 4 3 2 1', 'b2 4 4 4 4 2 14 2 1', '3 2 4 3 14 2 2 1 2'],
+  10: ['줄리아', '2 1 1 2 3 3 3 4 4 1', '2 1 1 2 3 3 2 3 2 1', '2 1 1 2 3 3 2 1 4 3'],
+  11: ['쿠마 · 판다', 'd:20 d1 1 1 2 f1', 'd:20 df:4 df1 2 1 1', '2 1 2', '1 1 1'],
+  12: ['브라이언', 'b3 4 1 2 1 4 2 1 4 2', 'b3 4 1 2 1 4 2 4', 'b3 4 1 2 1 4 3 3'],
+  13: ['헤이하치', 'df3 2 2 4 4 1 4 1 2 4', 'df3 2 2 4 4 1 4 1 2 1', 'df3 2 2 4 4 1 2 1 2 1'],
+  14: ['오거', '1 1 2', '1 2 2', 'uf3 4 3'],
+  16: ['건잭', 'd2 1 1 1 2 1 2 1 12 12', 'd2 1 1 1 2 1 2 1 d12 12', 'uf1 1 4 3 4 1 2 1 12 12', 'uf1 1 4 3 4 1 2 1 d12 12'],
+  17: ['안나', '1 2 1 2 3 3 2 1 2 4', 'df1 2 1 2 3 3 2 1 2 4', 'df3 3 3 1 4 2 3'],
+  18: ['카즈야', 'f n f 2 1 2 2 3 4 4 1 2 1', 'f n f 2 1 2 2 3 4 4 3 2 1', 'f n f 2 1 4 4 2 4 3 2 1'],
+  19: ['잭-2', 'd2 1 1 1 2 1 2 1 12 12', 'd2 1 1 1 2 1 2 1 d12 12', 'uf1 1 4 3 4 1 2 1 12 12', 'uf1 1 4 3 4 1 2 1 d12 12'],
+  20: ['프로토타입 잭', 'd2 1 1 1 2 1 2 1 12 12'],
+  21: ['미셸', '2 1 1 2 3 3 3 4 4 1', '2 1 1 2 3 3 2 3 2 1', '2 1 1 2 3 3 2 1 4 3'],
+  22: ['왕', '2 1 1 2 3 3 3 4 4 1'],
+  23: ['리', 'df1 2 2 1 3 3 3 4 3 4', '1 1 1 1 2 f2 2'],
+  24: ['아머킹', '1 2 1 1 2 4 4 4 1 3'],
+  25: ['간류', 'df2 1 1 1 2 1 2 1 2', '2 1 2 1 2 1 2 1'],
+  26: ['쿠니미츠', '1 2 1 4 4 4 1 2 3 2', 'b1 1 1 1 1 1'],
+  27: ['데빌 · 엔젤', 'f n f 2 1 2 2 3 4 4 1 2 1', '1 2 2', '1 1 2'],
+  28: ['준', 'd:24 n 2 1 1 1 2 1 4 3 34', '1 1 3 1 4 4 4 3', '1 1 3 1 4 4 4 14', 'd:24 n 2 1 1 1 2 14 1 34'],
+  29: ['브루스', '1 2 1 2', '1 2 d4 3', '3 2 1 4', 'f4 3 4', 'b4 3 4'],
+  30: ['백두산', '4 3 4 3 3 3 3 3 4 3', '4 3 3 4 3 3 3 4 3 3'],
+  31: ['로저 · 알렉스', 'db4 1 3 4 1 3 4', 'db4 1 3 4 3 4', 'd34 4 4'],
+};
+function makeCombo(ram, book) {
+  const R8 = new Uint8Array(ram), R16 = new Uint16Array(ram), R32 = new Uint32Array(ram), AT = [0x29ef00, 0x2a0960], M = 0x3fffff; // the fighter on screen for 1P and 2P
+  const ATT = [0, 16, 32, 128, 256], ANY = 0x5f0, DIR = { db: 0x20, d: 0x40, df: 0x80, b: 0x100, '': 0x200, n: 0x200, f: 0x400, ub: 0x800, u: 0x1000, uf: 0x2000 }, run = [null, null], was = [0, 0], fight = () => R8[0x24356a] === 4 && R8[0x243580] === 8; // scene and its phase: a round is on, not the select screen
+  const parse = s => s.split(' ').map(w => { const [a, n] = w.split(':'), v = a.replace(/\d/g, ''), k = [...a.replace(/\D/g, '')]; return { v, b: k.reduce((x, c) => x | ATT[c], 0), c: k.reduce((x, c) => x | 1 << c - 1, 0), n: +n || 2 }; });
+  const move = p => R16[AT[p] + 0xf0 >> 1], set = p => R16[AT[p] + 0x10 >> 1];
+  function lever(p, v) { let x = 0; const left = R8[AT[p] + 0x11d9]; for (const c of v) x |= c === 'u' ? 1 : c === 'd' ? 2 : c === 'n' ? 0 : (c === 'f') === !left ? 8 : 4; return x; }
+  function next(p, s) { // the moves that step s can lead to from the current one, null if the table has none. 14 bytes a line: command, condition, -, move, ...
+    const m = R32[AT[p] + 0xa0 >> 2]; if (m >>> 24 !== 0x80 || m & 3) return null; const o = []; let a = R32[(m & M) + 12 >> 2] & M;
+    for (let k = 0; k < 200 && !(a & 1) && a < M - 14; k++, a += 14) {
+      const c = R16[a >> 1], q = R16[a + 2 >> 1]; if (c === 0x8000) break;
+      if (c < 0x4000 && !(c & 16) && (c & 15) === s.c && (!q || q === set(p) + 1) && !R16[a + 4 >> 1] && (!(c & 0x3fe0) || c & DIR[s.v])) o.push(R16[a + 6 >> 1]);
+    }
+    return o.length ? o : null;
+  }
+  function start(p, bits) {
+    const l = book[set(p)]; if (!l) return null; const f = lever(p, 'f'), k = bits & 1 ? 5 : bits & 2 ? 3 : bits & f ? 2 : bits & 12 ? 4 : 1, i = l[k] ? k : 1;
+    run[p] = { q: parse(l[i]), i: 0, t: 0, id: 0, to: null, late: false, hits: 0 }; return { p, name: l[0], i, of: l.length - 1, hits: run[p].q.filter(s => s.b).length };
+  }
+  return {
+    run, move, set, start, fight, news: null,
+    stop() { run[0] = run[1] = null; },
+    step(p, bits) { // the player's own bits in, the bits for the game out; call once per frame
+      const ask = bits & 512, edge = ask && !was[p]; was[p] = ask; bits &= ~512;
+      if (!fight()) run[p] = null; else if (edge && !run[p]) this.news = start(p, bits) || this.news;
+      const r = run[p]; if (!r) return bits; const s = r.q[r.i];
+      if (!s || bits & ANY) { run[p] = null; return bits; } // finished, or the player takes over
+      r.t++; if (!s.b) { if (r.t >= s.n) { r.i++; r.t = 0; } return lever(p, s.v); }
+      const now = move(p); if (r.t === 1) { r.id = now; r.to = null; r.late = false; }
+      if (!r.hits) { // the opening button, repeated until the fighter is free to move
+        if (now >= 300 && now !== r.id) { r.hits = 1; r.i++; r.t = 0; return 0; }
+        if (r.t > 90) run[p] = null; const k = r.t % 14; return lever(p, s.v) | (k && k < 4 ? s.b : 0);
+      }
+      if (now < 300 || r.t > 120) { run[p] = null; return bits; } // back on guard: the string was broken
+      if (now !== r.id) { if (r.late || r.to && r.to.includes(now)) { r.hits++; r.i++; r.t = 0; return 0; } r.t = 1; r.id = now; r.to = null; } // the next hit, or a second part of the same one
+      if (r.t === 2) r.to = next(p, s);
+      if (!r.to && r.t === 46) r.late = true; // not in the table: try it late
+      const from = r.late ? 46 : 2; return r.to || r.late ? lever(p, s.v) | (r.t >= from && r.t < from + 3 ? s.b : 0) : 0;
+    },
+  };
+}
+
 // Runs the machine off the main thread. Started from a Blob, so the page also works from file://.
 function workerMain() {
-  let m = null, eeAge = 0;
+  let m = null, eeAge = 0, combo = null;
   function skipIntro() { // power-on test and opening movie, unseen: two coins and start as soon as the board takes them
     const END = 1612; for (let i = 0; i < END; i++) {
       m.input.p2 = 0; m.input.sys = i >= 1400 && i < 1408 || i >= 1420 && i < 1428 ? 1 : 0; m.input.p1 = i > 1440 && i < 1596 && i % 30 < 6 ? 1024 : 0; m.frame();
@@ -1649,15 +1734,15 @@ function workerMain() {
       if (d.t === 'load') {
         m = null; const roms = await loadRoms(d.file);
         m = makeMachine(roms); if (d.ee && d.ee.length === m.eeprom.length) m.eeprom.set(d.ee);
-        skipIntro(); self.postMessage({ t: 'ready' });
+        combo = makeCombo(m.ram, COMBOS); skipIntro(); self.postMessage({ t: 'ready' });
       } else if (!m) return;
-      else if (d.t === 'reset') { m.reset(); skipIntro(); self.postMessage({ t: 'ready' }); }
+      else if (d.t === 'reset') { m.reset(); combo.stop(); skipIntro(); self.postMessage({ t: 'ready' }); }
       else if (d.t === 'f') {
-        const t0 = performance.now(); m.input.p1 = d.p1; m.input.p2 = d.p2; m.input.sys = d.sys;
-        for (let i = 0; i < d.n; i++) m.frame();
+        const t0 = performance.now(); m.input.sys = d.sys;
+        for (let i = 0; i < d.n; i++) { m.input.p1 = combo.step(0, d.p1); m.input.p2 = combo.step(1, d.p2); m.frame(); }
         if (m.eeTake()) eeAge = 1; else if (eeAge && ++eeAge > 30) { eeAge = 0; self.postMessage({ t: 'ee', d: m.eeprom.slice() }); }
         const f = m.gpu.frame(), a = m.c352.take();
-        self.postMessage({ t: 'f', n: d.n, id: d.id, w: f.w, h: f.h, px: f.px, l: a.l, r: a.r, ms: performance.now() - t0 }, [f.px.buffer, a.l.buffer, a.r.buffer]);
+        self.postMessage({ t: 'f', n: d.n, id: d.id, w: f.w, h: f.h, px: f.px, l: a.l, r: a.r, say: combo.news, ms: performance.now() - t0 }, [f.px.buffer, a.l.buffer, a.r.buffer]); combo.news = null;
       }
     } catch (x) { m = null; self.postMessage({ t: 'err', m: x.message, s: String(x.stack) }); }
   };
@@ -1861,7 +1946,7 @@ const unlockedSave = () => Uint8Array.from(atob('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 </script>
 <script>
 'use strict';
-const BUILD = '1225.1747';
+const BUILD = '1225.2150';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -1870,10 +1955,12 @@ const dbGet = k => db('readonly', s => s.get(k)).catch(() => null), dbSet = (k, 
 // ---- controls. [label, player bit or sys bit, P1 key, P2 key, gamepad text]
 const ACT = [['위', 0, 'ArrowUp', 'KeyT', '십자키 / 왼쪽 스틱'], ['아래', 1, 'ArrowDown', 'KeyG', '〃'], ['왼쪽', 2, 'ArrowLeft', 'KeyF', '〃'], ['오른쪽', 3, 'ArrowRight', 'KeyH', '〃'],
   ['왼손 (LP)', 4, 'KeyA', 'KeyU', 'X / □'], ['오른손 (RP)', 5, 'KeyS', 'KeyI', 'Y / △'], ['왼발 (LK)', 7, 'KeyZ', 'KeyJ', 'A / ✕'], ['오른발 (RK)', 8, 'KeyX', 'KeyK', 'B / ○'], ['태그', 6, 'KeyD', 'KeyO', 'RB, RT / R1, R2'],
-  ['시작', 10, 'Digit1', 'Digit2', 'Start'], ['코인', 'c', 'Digit5', 'Digit6', 'Back / Select']];
-let map = store.get('keys'); const defMap = () => [ACT.map(a => a[2]), ACT.map(a => a[3])]; if (!map || map.length !== 2 || map[0].length !== ACT.length) map = defMap();
+  ['콤보', 9, 'KeyC', 'KeyP', 'LB, LT / L1, L2'], ['시작', 10, 'Digit1', 'Digit2', 'Start'], ['코인', 'c', 'Digit5', 'Digit6', 'Back / Select']];
+let map = store.get('keys'); const defMap = () => [ACT.map(a => a[2]), ACT.map(a => a[3])]; if (!map || map.length !== 2) map = defMap();
+for (const m of map) if (m.length === ACT.length - 1) { const a = ACT[9], c = a[m === map[0] ? 2 : 3]; m.splice(9, 0, map.some(x => x.includes(c)) ? '' : c); } // keys saved before there was a combo button
+if (map[0].length !== ACT.length) map = defMap();
 const down = new Set(), tapped = new Set(), pulse = { coin: 0, start: 0 }; let testSw = false, fast = false;
-const PAD = [[2, 4], [3, 5], [0, 7], [1, 8], [5, 6], [7, 6], [9, 10], [12, 0], [13, 1], [14, 2], [15, 3]];
+const PAD = [[2, 4], [3, 5], [0, 7], [1, 8], [5, 6], [7, 6], [4, 9], [6, 9], [9, 10], [12, 0], [13, 1], [14, 2], [15, 3]];
 function readInput() {
   const p = [0, 0]; let sys = testSw ? 8 : 0;
   for (let k = 0; k < 2; k++) ACT.forEach((a, i) => { if (down.has(map[k][i]) || tapped.has(map[k][i])) { if (a[1] === 'c') sys |= 1 << k; else p[k] |= 1 << a[1]; } });
@@ -1946,18 +2033,21 @@ const FPS = 59.94; let worker = null, running = false, paused = false, acc = 0, 
 const cv = $('screen'), cx = cv.getContext('2d', { alpha: false });
 function startWorker() {
   if (worker) worker.terminate(); flying = 0;
-  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, loadRoms, workerMain].join('\n') + '\nworkerMain();'], { type: 'text/javascript' })));
+  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeCombo, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ';workerMain();'], { type: 'text/javascript' })));
   worker.onmessage = e => {
     const d = e.data;
     if (d.t === 'f') {
       flying--; if (cv.width !== d.w || cv.height !== d.h) { cv.width = d.w; cv.height = d.h; }
-      cx.putImageData(new ImageData(new Uint8ClampedArray(d.px.buffer), d.w, d.h), 0, 0); if (net.role === 'host' && net.up) { sx.drawImage(cv, 0, 0, sc.width, sc.height); film(); } if (!fast) pushAudio(d.l, d.r); cnt += d.n; msSum += d.ms; if (fast && running && !paused && !document.hidden) runFast();
+      cx.putImageData(new ImageData(new Uint8ClampedArray(d.px.buffer), d.w, d.h), 0, 0); if (net.role === 'host' && net.up) { sx.drawImage(cv, 0, 0, sc.width, sc.height); film(); } if (d.say) tell(d.say); if (!fast) pushAudio(d.l, d.r); cnt += d.n; msSum += d.ms; if (fast && running && !paused && !document.hidden) runFast();
     } else if (d.t === 'ee') dbSet('eeprom2', d.d).catch(() => {});
     else if (d.t === 'load') { const s = '게임을 준비하는 중입니다… ' + Math.round(d.p * 100) + '%'; $('msg').textContent = $('paused').textContent = s; }
     else if (d.t === 'ready') onReady();
     else if (d.t === 'err') { console.error(d.s); fail(d.m); }
   };
   worker.onerror = e => fail(e.message);
+}
+let sayT = 0; function tell(c) { // which combo has just been started
+  $('say').textContent = `${c.p + 1}P ${c.name} · ${c.hits}단 콤보${c.of > 1 ? ` (${c.i}/${c.of})` : ''}`; $('say').hidden = false; clearTimeout(sayT); sayT = setTimeout(() => { $('say').hidden = true; }, 1800);
 }
 function fail(m) { running = false; $('paused').hidden = true; $('start').hidden = false; $('msg').className = 'bad'; $('msg').textContent = '실행하지 못했습니다. ' + m; ui(); }
 async function boot(file, fresh) {
@@ -2089,7 +2179,7 @@ if (GOOGLE_ID && !joining) { $('gBox').hidden = false; drive.load().catch(() => 
 
 // ---- phones and tablets (see src/touch.js)
 let touchOn = store.get('touch') ?? matchMedia('(pointer: coarse)').matches, awake = null;
-const touch = makeTouch($('pad'), $('lever'), $('knob'), [4, 5, 6, 7, 8].map(b => [$('t' + b), b]), () => document.body.classList.contains('turn'), () => net.poke());
+const touch = makeTouch($('pad'), $('lever'), $('knob'), [4, 5, 6, 7, 8, 9].map(b => [$('t' + b), b]), () => document.body.classList.contains('turn'), () => net.poke());
 // Landscape by default: Android locks the screen in full screen; elsewhere the page is drawn sideways while the device is upright
 const sideways = () => touchOn && store.get('turn') !== false; let widened = false;
 function turn() { document.body.classList.toggle('turn', sideways() && (running || guest) && innerHeight > innerWidth); fit(); }
