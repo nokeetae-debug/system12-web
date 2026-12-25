@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta property="og:title" content="철권 태그 토너먼트"><meta property="og:description" content="링크를 열면 바로 2P로 접속됩니다.">
 <title>System 12 웹 에뮬레이터</title>
 <style>
 :root{--bg:#101214;--panel:#1a1d20;--line:#343a40;--text:#e9ebec;--dim:#a2a9af;--hot:#ffb02e;--bad:#ff8676}
@@ -57,7 +58,7 @@ body.touch #bar button{min-height:40px}
 body.touch:not(.play) #stage{display:block;overflow:auto;-webkit-overflow-scrolling:touch}body.touch:not(.play) :is(#screen,#remote){display:none}body.touch:not(.play) #start,body.touch:not(.play) #join{position:static;margin:auto;min-height:100%}body.touch:not(.play) #bar button:disabled,body.touch:not(.play) #bar label{display:none}
 body.turn{position:fixed;left:100vw;top:0;width:100dvh;height:100dvw!important;transform-origin:0 0;transform:rotate(90deg)}body.turn dialog{inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);width:min(620px,92vh);max-width:none;max-height:92vw}
 body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inset-bottom));--d:max(18px,env(safe-area-inset-left))}
-@media (orientation:portrait){body.touch.play:not(.turn) #stage{align-items:start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 48px)}body:not(.turn) #pad{--b:clamp(60px,16vw,104px);--d:max(9vh,env(safe-area-inset-bottom))}}
+@media (orientation:portrait){body.touch.play:not(.turn) #stage{align-items:start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 48px)}body:not(.turn) #pad button{padding:5px 7px;font-size:13px}body:not(.turn) #pad .sys{gap:5px}body:not(.turn) #pad{--b:clamp(60px,16vw,104px);--d:max(9vh,env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -75,7 +76,7 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
     <div id="lever"><div id="knob"></div></div>
     <div id="t6" class="tb">태그</div><div id="t4" class="tb">왼손</div><div id="t5" class="tb">오른손</div><div id="t7" class="tb">왼발</div><div id="t8" class="tb">오른발</div>
     <div id="sysL" class="sys"><button id="tCoin">코인</button><button id="tStart">시작</button></div>
-    <div id="sysR" class="sys"><button id="tShare">공유하기</button><button id="tMenu" aria-pressed="false">메뉴</button></div>
+    <div id="sysR" class="sys"><button id="tShare">공유하기</button><button id="tMenu" aria-pressed="false">메뉴</button><button id="tQuit">게임 종료</button></div>
   </div>
   <button id="sound" class="main" hidden>눌러서 소리 켜기</button>
   <div id="start" class="cover"><div>
@@ -92,7 +93,7 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
   <button id="bCoin">코인 넣기</button><button id="bStart">1P 시작</button>
   <button id="bPause" aria-pressed="false">일시정지</button><button id="bFast" aria-pressed="false">빨리 감기</button><button id="bFull">전체 화면</button>
   <button id="bNet" aria-pressed="false">친구 초대</button><button id="bShare" hidden>공유하기</button><button id="bTouch" aria-pressed="false">화면 버튼</button><button id="bTurn" aria-pressed="false" hidden>가로 고정</button><button id="bKeys">조작키</button><button id="bSharp" aria-pressed="false">선명한 픽셀</button>
-  <button id="bTest" aria-pressed="false">테스트 메뉴</button><button id="bReset">재시작</button>
+  <button id="bTest" aria-pressed="false">테스트 메뉴</button><button id="bReset">재시작</button><button id="bQuit">게임 종료</button>
   <label>음량<input type="range" id="vol" min="0" max="100" value="70"></label>
   <span id="cloud" role="status"></span>
   <span id="stat"></span>
@@ -1633,15 +1634,22 @@ async function loadRoms(src) {
 // Runs the machine off the main thread. Started from a Blob, so the page also works from file://.
 function workerMain() {
   let m = null, eeAge = 0;
+  function skipIntro() { // power-on test and opening movie, unseen: two coins and start as soon as the board takes them
+    const END = 1612; for (let i = 0; i < END; i++) {
+      m.input.p2 = 0; m.input.sys = i >= 1400 && i < 1408 || i >= 1420 && i < 1428 ? 1 : 0; m.input.p1 = i > 1440 && i < 1596 && i % 30 < 6 ? 1024 : 0; m.frame();
+      if (i % 20 === 0) { m.c352.take(); self.postMessage({ t: 'load', p: i / END }); }
+    }
+    m.input.p1 = m.input.sys = 0; m.c352.take();
+  }
   self.onmessage = async e => {
     const d = e.data;
     try {
       if (d.t === 'load') {
         m = null; const roms = await loadRoms(d.file);
         m = makeMachine(roms); if (d.ee && d.ee.length === m.eeprom.length) m.eeprom.set(d.ee);
-        self.postMessage({ t: 'ready' });
+        skipIntro(); self.postMessage({ t: 'ready' });
       } else if (!m) return;
-      else if (d.t === 'reset') m.reset();
+      else if (d.t === 'reset') { m.reset(); skipIntro(); self.postMessage({ t: 'ready' }); }
       else if (d.t === 'f') {
         const t0 = performance.now(); m.input.p1 = d.p1; m.input.p2 = d.p2; m.input.sys = d.sys;
         for (let i = 0; i < d.n; i++) m.frame();
@@ -1933,20 +1941,21 @@ function startWorker() {
       flying--; if (cv.width !== d.w || cv.height !== d.h) { cv.width = d.w; cv.height = d.h; }
       cx.putImageData(new ImageData(new Uint8ClampedArray(d.px.buffer), d.w, d.h), 0, 0); if (net.role === 'host' && net.up) sx.drawImage(cv, 0, 0, sc.width, sc.height); if (!fast) pushAudio(d.l, d.r); cnt += d.n; msSum += d.ms; if (fast && running && !paused && !document.hidden) runFast();
     } else if (d.t === 'ee') dbSet('eeprom2', d.d).catch(() => {});
+    else if (d.t === 'load') { const s = '게임을 준비하는 중입니다… ' + Math.round(d.p * 100) + '%'; $('msg').textContent = $('paused').textContent = s; }
     else if (d.t === 'ready') onReady();
     else if (d.t === 'err') { console.error(d.s); fail(d.m); }
   };
   worker.onerror = e => fail(e.message);
 }
-function fail(m) { running = false; $('start').hidden = false; $('msg').className = 'bad'; $('msg').textContent = '실행하지 못했습니다. ' + m; ui(); }
+function fail(m) { running = false; $('paused').hidden = true; $('start').hidden = false; $('msg').className = 'bad'; $('msg').textContent = '실행하지 못했습니다. ' + m; ui(); }
 async function boot(file, fresh) {
   initAudio(); romFile = fresh ? file : null; $('msg').className = ''; $('msg').textContent = '롬을 읽는 중입니다…'; for (const b of ['pick', 'resume']) $(b).disabled = true;
   startWorker(); worker.postMessage({ t: 'load', file, ee: await dbGet('eeprom2') || unlockedSave() }); // the older 'eeprom' entry stays untouched
 }
 async function onReady() {
-  $('msg').textContent = ''; $('start').hidden = true; paused = false; running = true; acc = 0; lastT = 0; ui();
+  $('msg').textContent = ''; $('start').hidden = $('paused').hidden = true; $('paused').textContent = '일시정지'; paused = false; running = true; acc = 0; lastT = 0; ui();
   if (romFile && $('keep').checked) try { await dbSet('rom', romFile); $('saved').hidden = false; } catch (x) { console.warn('ROM not stored', x); }
-  if (romFile && toDrive) saveToDrive(romFile);
+  if (romFile && toDrive) saveToDrive(romFile); romFile = null;
   if (store.get('room')) openRoom(); // the same invite link works every time the game is on
 }
 function runFast() { while (flying < 2) { flying++; worker.postMessage({ t: 'f', n: 4, id: ++seq, ...readInput() }); } } // also re-armed by each reply
@@ -1963,7 +1972,7 @@ requestAnimationFrame(tick);
 function fit() { const s = $('stage'), w = Math.min(s.clientWidth, s.clientHeight * 4 / 3); cv.style.width = w + 'px'; cv.style.height = w * 3 / 4 + 'px'; $('remote').style.width = cv.style.width; $('remote').style.height = cv.style.height; }
 new ResizeObserver(fit).observe($('stage')); fit();
 function setPause(v) { paused = v; $('paused').hidden = !v; $('bPause').setAttribute('aria-pressed', v); if (ac) v ? ac.suspend() : ac.resume(); cntT = 0; down.clear(); }
-function ui() { for (const b of ['bCoin', 'bStart']) $(b).disabled = !running && !guest; $('bNet').disabled = guest || joining; $('bStart').textContent = guest ? '2P 시작' : '1P 시작'; for (const b of ['bPause', 'bFast', 'bTest', 'bReset']) $(b).disabled = !running; for (const b of ['pick', 'resume']) $(b).disabled = false; if (!running && !guest) $('stat').textContent = ''; showPad(); }
+function ui() { for (const b of ['bCoin', 'bStart', 'bQuit']) $(b).disabled = !running && !guest; $('bNet').disabled = guest || joining; $('bStart').textContent = guest ? '2P 시작' : '1P 시작'; for (const b of ['bPause', 'bFast', 'bTest', 'bReset']) $(b).disabled = !running; for (const b of ['pick', 'resume']) $(b).disabled = false; if (!running && !guest) $('stat').textContent = ''; showPad(); }
 
 // ---- playing with a friend (see src/net.js)
 const sc = document.createElement('canvas'); sc.width = 800; sc.height = 600; const sx = sc.getContext('2d', { alpha: false }); let guest = false, vs = null;
@@ -2040,7 +2049,8 @@ const touch = makeTouch($('pad'), $('lever'), $('knob'), [4, 5, 6, 7, 8].map(b =
 // Landscape by default: Android locks the screen in full screen; elsewhere the page is drawn sideways while the device is upright
 const sideways = () => touchOn && store.get('turn') !== false; let widened = false;
 function turn() { document.body.classList.toggle('turn', sideways() && (running || guest) && innerHeight > innerWidth); fit(); }
-async function wide() {
+async function wide(ev) {
+  if (ev && ev.target.closest('button')) return; // going full screen would use up the tap that the share sheet needs
   const e = document.documentElement; if (widened || !sideways() || document.fullscreenElement || !e.requestFullscreen || !screen.orientation || !screen.orientation.lock) return;
   try { await e.requestFullscreen({ navigationUI: 'hide' }); widened = true; await screen.orientation.lock('landscape'); } catch {}
 }
@@ -2073,7 +2083,14 @@ click('bFull', async () => {
 });
 click('bSharp', () => { const v = cv.classList.toggle('sharp'); $('bSharp').setAttribute('aria-pressed', v); store.set('sharp', v); });
 click('bTest', () => { testSw = !testSw; $('bTest').setAttribute('aria-pressed', testSw); });
-click('bReset', () => { testSw = false; $('bTest').setAttribute('aria-pressed', false); if (paused) setPause(false); worker.postMessage({ t: 'reset' }); });
+click('bReset', () => { testSw = false; $('bTest').setAttribute('aria-pressed', false); if (paused) setPause(false); running = false; ui(); $('paused').textContent = '게임을 준비하는 중입니다…'; $('paused').hidden = false; worker.postMessage({ t: 'reset' }); });
+function quit() {
+  if (awake) awake.then(w => w && w.release()); const d = document; if (d.fullscreenElement) d.exitFullscreen().catch(() => {}); widened = false; net.stop();
+  if (joining) { guest = false; $('remote').hidden = $('sound').hidden = true; $('join').hidden = $('jGo').hidden = false; jSay('게임을 종료했습니다', '다시 하려면 아래 버튼을 누르세요.'); ui(); return; }
+  if (worker) worker.terminate(); worker = null; if (paused) setPause(false); running = fast = testSw = false; for (const b of ['bFast', 'bTest', 'bNet']) $(b).setAttribute('aria-pressed', false);
+  $('bNet').textContent = '친구 초대'; $('nEnd').hidden = true; $('msg').textContent = ''; $('start').hidden = false; ui();
+}
+for (const b of ['tQuit', 'bQuit']) { let t = 0; const calm = () => { clearTimeout(t); t = 0; $(b).textContent = '게임 종료'; $(b).setAttribute('aria-pressed', false); }; $(b).onclick = () => { $(b).blur(); if (t) { calm(); quit(); } else { $(b).textContent = '한 번 더'; $(b).setAttribute('aria-pressed', true); t = setTimeout(calm, 3000); } }; } // two taps, so a slip in a fight does not end it
 let wasPaused = false; click('bKeys', () => { wasPaused = paused; if (running && !paused) setPause(true); capture = null; drawKeys(); $('keys').showModal(); });
 click('kClose', () => $('keys').close()); $('keys').onclose = () => { capture = null; if (running && !wasPaused) setPause(false); };
 click('kDef', () => { map = defMap(); store.set('keys', map); capture = null; drawKeys(); });
