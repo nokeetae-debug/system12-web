@@ -28,7 +28,7 @@ p{margin:0 0 16px;color:var(--dim)}
 #drop{border:2px dashed var(--line);border-radius:10px;padding:26px 20px;text-align:center}
 #drop.over{border-color:var(--hot)}#drop p{margin:12px 0 0}
 #keepL{display:flex;gap:8px;align-items:center;margin-top:14px}
-#gBox{margin-bottom:16px}#cloud{font-size:13px;color:var(--hot)}:16px;display:flex;gap:8px;flex-wrap:wrap}
+#gBox{margin-bottom:16px}#cloud{font-size:13px;color:var(--hot)}#saved{margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap}
 #msg{min-height:26px;margin-top:12px;color:var(--hot)}#msg.bad{color:var(--bad)}
 #paused{background:rgba(0,0,0,.6);font-size:22px;font-weight:700}
 #bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
@@ -55,7 +55,9 @@ body.touch{height:100dvh;overflow:hidden;overscroll-behavior:none}
 body.touch.play #bar{display:none}body.touch.play.menu #bar{display:flex;position:fixed;z-index:3;left:0;right:0;bottom:0;background:var(--bg);padding-bottom:max(8px,env(safe-area-inset-bottom))}
 body.touch #bar button{min-height:40px}
 body.touch:not(.play) #stage{display:block;overflow:auto;-webkit-overflow-scrolling:touch}body.touch:not(.play) :is(#screen,#remote){display:none}body.touch:not(.play) #start,body.touch:not(.play) #join{position:static;margin:auto;min-height:100%}body.touch:not(.play) #bar button:disabled,body.touch:not(.play) #bar label{display:none}
-@media (orientation:portrait){body.touch.play #stage{align-items:start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 48px)}#pad{--b:clamp(60px,16vw,104px);--d:max(9vh,env(safe-area-inset-bottom))}}
+body.turn{position:fixed;left:100vw;top:0;width:100dvh;height:100dvw!important;transform-origin:0 0;transform:rotate(90deg)}body.turn dialog{inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);width:min(620px,92vh);max-width:none;max-height:92vw}
+body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inset-bottom));--d:max(18px,env(safe-area-inset-left))}
+@media (orientation:portrait){body.touch.play:not(.turn) #stage{align-items:start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 48px)}body:not(.turn) #pad{--b:clamp(60px,16vw,104px);--d:max(9vh,env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -73,7 +75,7 @@ body.touch:not(.play) #stage{display:block;overflow:auto;-webkit-overflow-scroll
     <div id="lever"><div id="knob"></div></div>
     <div id="t6" class="tb">태그</div><div id="t4" class="tb">왼손</div><div id="t5" class="tb">오른손</div><div id="t7" class="tb">왼발</div><div id="t8" class="tb">오른발</div>
     <div id="sysL" class="sys"><button id="tCoin">코인</button><button id="tStart">시작</button></div>
-    <div id="sysR" class="sys"><button id="tMenu" aria-pressed="false">메뉴</button></div>
+    <div id="sysR" class="sys"><button id="tShare">공유하기</button><button id="tMenu" aria-pressed="false">메뉴</button></div>
   </div>
   <button id="sound" class="main" hidden>눌러서 소리 켜기</button>
   <div id="start" class="cover"><div>
@@ -89,7 +91,7 @@ body.touch:not(.play) #stage{display:block;overflow:auto;-webkit-overflow-scroll
 <div id="bar">
   <button id="bCoin">코인 넣기</button><button id="bStart">1P 시작</button>
   <button id="bPause" aria-pressed="false">일시정지</button><button id="bFast" aria-pressed="false">빨리 감기</button><button id="bFull">전체 화면</button>
-  <button id="bNet" aria-pressed="false">친구 초대</button><button id="bTouch" aria-pressed="false">화면 버튼</button><button id="bKeys">조작키</button><button id="bSharp" aria-pressed="false">선명한 픽셀</button>
+  <button id="bNet" aria-pressed="false">친구 초대</button><button id="bShare" hidden>공유하기</button><button id="bTouch" aria-pressed="false">화면 버튼</button><button id="bTurn" aria-pressed="false" hidden>가로 고정</button><button id="bKeys">조작키</button><button id="bSharp" aria-pressed="false">선명한 픽셀</button>
   <button id="bTest" aria-pressed="false">테스트 메뉴</button><button id="bReset">재시작</button>
   <label>음량<input type="range" id="vol" min="0" max="100" value="70"></label>
   <span id="cloud" role="status"></span>
@@ -104,7 +106,7 @@ body.touch:not(.play) #stage{display:block;overflow:auto;-webkit-overflow-scroll
 <dialog id="netD">
   <div class="top"><h2>친구 초대</h2><button id="nClose">닫기</button></div>
   <p class="step">이 링크를 친구에게 보내세요. 친구가 열면 바로 2P로 접속됩니다.</p><textarea id="nLink" readonly aria-label="초대 링크" style="height:52px"></textarea>
-  <div class="row"><button class="main" id="nCopy">링크 복사</button><span id="nMsg" role="status"></span></div>
+  <div class="row"><button class="main" id="nShare" hidden>공유하기</button><button class="main" id="nCopy">링크 복사</button><span id="nMsg" role="status"></span></div>
   <p>링크는 계속 같은 것을 쓰면 됩니다. 다음에도 내가 게임을 켜 두면 친구가 같은 링크로 들어옵니다. 게임하는 동안 이 창을 가리거나 최소화하면 친구 화면도 멈춥니다. 연결되면 서로의 IP 주소가 상대에게 전달됩니다.</p>
   <div class="row"><button id="nEnd" hidden>친구 내보내기</button><button id="nNew">링크 새로 만들기</button></div>
 </dialog>
@@ -1671,7 +1673,7 @@ function makeSignal(secret, onMsg, onLink) {
     } catch {} // not ours
   }
   function connect(i, wait) {
-    if (dead) return; const w = new WebSocket(URLS[i], 'mqtt'); let buf = new Uint8Array(0), ping = 0; w.binaryType = 'arraybuffer'; w.ok = false; socks[i] = w;
+    if (dead) return; const w = new WebSocket(URLS[i], 'mqtt'); let buf = new Uint8Array(0), ping = 0; w.binaryType = 'arraybuffer'; w.ok = false; w.halt = () => { clearInterval(ping); w.ok = false; w.onclose = w.onmessage = w.onopen = null; w.close(); }; socks[i] = w;
     w.onopen = () => w.send(pkt(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('s12' + crypto.randomUUID().slice(0, 18))]));
     w.onmessage = e => {
       const n = new Uint8Array(e.data), j = new Uint8Array(buf.length + n.length); j.set(buf); j.set(n, buf.length); buf = j;
@@ -1691,7 +1693,8 @@ function makeSignal(secret, onMsg, onLink) {
       await ready; m.id = crypto.randomUUID(); const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(m)))), h = str(topic), b = new Uint8Array(h.length + 12 + c.length);
       b.set(h); b.set(iv, h.length); b.set(c, h.length + 12); const o = pkt(0x30, b); for (const w of socks) if (w && w.ok && w.readyState === 1) w.send(o);
     },
-    alive, close() { dead = true; for (const w of socks) if (w) w.close(); }
+    alive, wake() { socks.forEach((w, i) => { w.halt(); connect(i, 1000); }); }, // a phone that slept leaves sockets that look open but are dead
+    close() { dead = true; for (const w of socks) if (w) w.close(); }
   };
 }
 
@@ -1766,6 +1769,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onStream(s), onState(state)
   };
   net.sendInputs = read => { clearInterval(timer); timer = setInterval(() => { if (inp.readyState !== 'open' || inp.bufferedAmount > 256) return; const r = read(); inp.send(new Uint16Array([seq = seq + 1 & 0xffff, r.p1, r.sys & 1])); }, 1000 / 60); };
   net.info = async () => { const o = { rtt: 0, fps: 0 }; if (pc) for (const s of (await pc.getStats()).values()) { if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime) o.rtt = Math.round(s.currentRoundTripTime * 1000); if (/bound-rtp$/.test(s.type) && s.kind === 'video' && s.framesPerSecond) { o.fps = Math.round(s.framesPerSecond); o.w = s.frameWidth; } } return o; };
+  let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (sg && hid && Date.now() - hid > 5000) sg.wake(); });
   addEventListener('pagehide', () => { if (pc) pc.close(); });
   return net;
 }
@@ -1807,15 +1811,16 @@ function makeDrive(clientId) {
 }
 
 // On-screen lever and buttons. One finger may sit between two neighbouring buttons to press both (throws, tag attacks).
-function makeTouch(pad, lever, knob, buttons) { // buttons: [[element, player bit]]
+function makeTouch(pad, lever, knob, buttons, turned) { // buttons: [[element, player bit]]; turned(): the page is drawn rotated 90 degrees clockwise
   const fingers = new Map(); let held = 0, fresh = 0;
-  const mid = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2, h: r.height / 2 }; };
+  const mid = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: e.offsetWidth / 2, h: e.offsetHeight / 2 }; };
+  const off = (c, x, y) => turned() ? [y - c.y, c.x - x] : [x - c.x, y - c.y];
   function leverBits(x, y) {
-    const c = mid(lever), dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy), k = Math.min(1, c.r * .6 / (d || 1));
+    const c = mid(lever), [dx, dy] = off(c, x, y), d = Math.hypot(dx, dy), k = Math.min(1, c.r * .6 / (d || 1));
     knob.style.transform = `translate(${dx * k}px,${dy * k}px)`; if (d < c.r * .22) return 0;
     const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) & 7; return [8, 10, 2, 6, 4, 5, 1, 9][a]; // up 1, down 2, left 4, right 8
   }
-  function buttonBits(x, y) { let b = 0; for (const [e, bit] of buttons) { const c = mid(e); if (Math.hypot(Math.max(0, Math.abs(x - c.x) - (c.r - c.h)), y - c.y) < c.h * 1.22) b |= 1 << bit; } return b; }
+  function buttonBits(x, y) { let b = 0; for (const [e, bit] of buttons) { const c = mid(e), [dx, dy] = off(c, x, y); if (Math.hypot(Math.max(0, Math.abs(dx) - (c.r - c.h)), dy) < c.h * 1.22) b |= 1 << bit; } return b; }
   function update() {
     let b = 0, onLever = false; for (const f of fingers.values()) { if (f.lever) { b |= leverBits(f.x, f.y); onLever = true; } else b |= buttonBits(f.x, f.y); }
     if (!onLever) knob.style.transform = ''; fresh |= b & ~held; held = b; for (const [e, bit] of buttons) e.classList.toggle('on', !!(b >> bit & 1));
@@ -1830,6 +1835,9 @@ function makeTouch(pad, lever, knob, buttons) { // buttons: [[element, player bi
   pad.addEventListener('contextmenu', e => e.preventDefault());
   return { read() { const b = held | fresh; fresh = 0; return b; }, clear() { fingers.clear(); update(); fresh = 0; } };
 }
+
+// Battery memory (AT28C16, 2048 bytes) with every fighter opened; used until this browser has a save of its own
+const unlockedSave = () => Uint8Array.from(atob('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADIyOjIwOjA1LCBKVU4gMQBURUczAAAAAAAAAAAAAAAAkBkAASIGJVUCAgEBAQEAAAAAAAIBAQMDAgABAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAwMDAAwADAAMAADAAMAAxIGBgYAcABwAHAAQwBDAEMAQAAAQMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAyv/83mkZfv345HVKc0BBsYKLuP731SrTIMXaRFWqU6Ahpj9EVapToCGmPz0y++iJrmcEFWoTYOFm//zup0RVqlOgIaY/PC3iaxh5Xtc0BRqDkNEag5DRFm8s3VKbCCnOByS1irOAgYafHI3D0BFWr2wdkttIaQ5HZPXK88DBxt9czQIMPTL76ImuZwYfnA1CS3hZvreU5Xpj8LF2T4y9sntoCS7nhJXqk+Bh5n98bSKrWLmeF3RFWsPQEWLrmPneV7SFnA1CS3hZvreV6pPgYeZ/fG0iq1i5nhd0RVrD0BFWr2wdkttIaQ5HZPbPDD0y++iJr2wdkttIaQ5HZPXK88DBxt9czQILOBl+eV7XNAUag5DRFm8s3VKbCCnOByS1irOAhJXqk+Bh5n98bSKrWLmeF6RnNDZFjABNght7UAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKaT4GHmhenWeV7XNDV6aAkv7vMBXdIbiNmubB2U6NVvdUpzQHGmRFWtZkq8++iJrpdk+uN0SsxM0BFWr5x9d1SqWQyG7aIr2D7J7qdKgNBZCCnOB1QVbyzkfco8bifE1VozBRqL2H677J0SW/hJc0BKfbz2HZLbSJluLN1c2Yj+Q1CR1l9MgovD0Fwi+Nk+N0TF31zZS7r1I7BxNj+sYuulSrvt65j53ocUahNuKiLyDUJLeIkenA1RmE3HOBl+d4QFH5wdpHzCGX53VNWaCCnfYj2BzQILOEneXM0UfK612Dkelw6lOiPD2Y0KfXI7KPlOjL3G8QqF76xd0kvojsf5+SgKdk+MveLbTYKhLjdBkNEWb1w9NxR8h/H/Pzwt4pt4XtdMlDxudUpzQHGmRFXD3Z5cElvI6b4nye7B4aeWPC3ia0jZQ1Cse6+tsHE2D3zdV7ShKh7s65j53ocUahN9hd6cY/Cxdn/soiv22IPlyOmOxxTVL+y8t9aB20hpDv2Ox+SV8ABJuJn+9wSFnxyubny788DBxt9d1zRV6+2iK9g7K91S58k3FGX654mye8EVvbJ7aA9TpDVS8gozAAEOUJTlvwBFWsPQG5ToifguMwABBiztpDVS4KpToCG4sHNAgtmMvbJ7gqZAQYf2HI3CyxaPzQJV/0pzQEF2gbbA9wZiNxQPaQVFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANAQUJABOEmfUs1Fpj+ns5AGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='), c => c.charCodeAt(0));
 
 </script>
 <script>
@@ -1924,7 +1932,7 @@ function startWorker() {
     if (d.t === 'f') {
       flying--; if (cv.width !== d.w || cv.height !== d.h) { cv.width = d.w; cv.height = d.h; }
       cx.putImageData(new ImageData(new Uint8ClampedArray(d.px.buffer), d.w, d.h), 0, 0); if (net.role === 'host' && net.up) sx.drawImage(cv, 0, 0, sc.width, sc.height); if (!fast) pushAudio(d.l, d.r); cnt += d.n; msSum += d.ms; if (fast && running && !paused && !document.hidden) runFast();
-    } else if (d.t === 'ee') dbSet('eeprom', d.d).catch(() => {});
+    } else if (d.t === 'ee') dbSet('eeprom2', d.d).catch(() => {});
     else if (d.t === 'ready') onReady();
     else if (d.t === 'err') { console.error(d.s); fail(d.m); }
   };
@@ -1933,7 +1941,7 @@ function startWorker() {
 function fail(m) { running = false; $('start').hidden = false; $('msg').className = 'bad'; $('msg').textContent = '실행하지 못했습니다. ' + m; ui(); }
 async function boot(file, fresh) {
   initAudio(); romFile = fresh ? file : null; $('msg').className = ''; $('msg').textContent = '롬을 읽는 중입니다…'; for (const b of ['pick', 'resume']) $(b).disabled = true;
-  startWorker(); worker.postMessage({ t: 'load', file, ee: await dbGet('eeprom') });
+  startWorker(); worker.postMessage({ t: 'load', file, ee: await dbGet('eeprom2') || unlockedSave() }); // the older 'eeprom' entry stays untouched
 }
 async function onReady() {
   $('msg').textContent = ''; $('start').hidden = true; paused = false; running = true; acc = 0; lastT = 0; ui();
@@ -1991,10 +1999,16 @@ addEventListener('pointerup', hear); addEventListener('click', hear); addEventLi
 const newRoom = () => { const s = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); store.set('room', s); return s; };
 function openRoom() { if (joining || net.role) return; const s = store.get('room') || newRoom(); $('nLink').value = location.href.split('#')[0] + '#p=' + s; $('nMsg').textContent = '연결 서버에 접속하는 중입니다…'; net.host(s); }
 async function copyLink() { $('nLink').select(); try { await navigator.clipboard.writeText($('nLink').value); } catch { document.execCommand('copy'); } $('nCopy').textContent = '복사했습니다'; setTimeout(() => { $('nCopy').textContent = '링크 복사'; }, 1500); }
+async function share() { // the phone's own share sheet; the invite window where there is none
+  initAudio(); openRoom(); menu(false);
+  if (navigator.share) try { await navigator.share({ title: '철권 태그 토너먼트', text: '링크를 열면 바로 2P로 접속됩니다.', url: $('nLink').value }); return; } catch (x) { if (x.name === 'AbortError') return; }
+  if (!$('netD').open) { $('netD').showModal(); $('netD').scrollTop = 0; }
+}
+$('nShare').hidden = !navigator.share; for (const b of ['nShare', 'bShare', 'tShare']) $(b).onclick = share;
 addEventListener('hashchange', () => location.reload());
 $('nCopy').onclick = copyLink; $('nClose').onclick = () => $('netD').close(); $('nEnd').onclick = () => { net.kick(); $('netD').close(); };
 $('nNew').onclick = () => { net.stop(); newRoom(); $('bNet').textContent = '친구 초대'; $('nEnd').hidden = true; openRoom(); };
-$('bNet').onclick = () => { $('bNet').blur(); initAudio(); openRoom(); $('netD').showModal(); };
+$('bNet').onclick = () => { $('bNet').blur(); initAudio(); openRoom(); { $('netD').showModal(); $('netD').scrollTop = 0; } };
 $('jGo').onclick = () => { $('jGo').hidden = true; jSay('친구에게 접속하는 중입니다…'); net.join(room); };
 if (joining) { $('start').hidden = true; $('join').hidden = false; net.join(room); }
 setInterval(async () => { if (guest) { const i = await net.info(); if (guest) $('stat').textContent = `왕복 지연 ${i.rtt}ms · 초당 ${i.fps}장`; } else if (net.up && (!running || paused)) still(); }, 1000);
@@ -2022,10 +2036,18 @@ if (GOOGLE_ID && !joining) { $('gBox').hidden = false; drive.load().catch(() => 
 
 // ---- phones and tablets (see src/touch.js)
 let touchOn = store.get('touch') ?? matchMedia('(pointer: coarse)').matches, awake = null;
-const touch = makeTouch($('pad'), $('lever'), $('knob'), [4, 5, 6, 7, 8].map(b => [$('t' + b), b]));
+const touch = makeTouch($('pad'), $('lever'), $('knob'), [4, 5, 6, 7, 8].map(b => [$('t' + b), b]), () => document.body.classList.contains('turn'));
+// Landscape by default: Android locks the screen in full screen; elsewhere the page is drawn sideways while the device is upright
+const sideways = () => touchOn && store.get('turn') !== false; let widened = false;
+function turn() { document.body.classList.toggle('turn', sideways() && (running || guest) && innerHeight > innerWidth); fit(); }
+async function wide() {
+  const e = document.documentElement; if (widened || !sideways() || document.fullscreenElement || !e.requestFullscreen || !screen.orientation || !screen.orientation.lock) return;
+  try { await e.requestFullscreen({ navigationUI: 'hide' }); widened = true; await screen.orientation.lock('landscape'); } catch {}
+}
+addEventListener('resize', turn); $('pad').addEventListener('pointerup', wide);
 function showPad() {
   const play = running || guest; document.body.classList.toggle('touch', touchOn); document.body.classList.toggle('play', play); $('pad').hidden = !(touchOn && play); $('bTouch').setAttribute('aria-pressed', touchOn);
-  if (!touchOn || !play) menu(false); if ($('pad').hidden) touch.clear(); fit();
+  if (!touchOn || !play) menu(false); if ($('pad').hidden) touch.clear(); $('tShare').hidden = joining; $('bShare').hidden = !touchOn || joining; $('bTurn').hidden = !touchOn; $('bTurn').setAttribute('aria-pressed', sideways()); turn();
   if (play && !awake && navigator.wakeLock) { awake = navigator.wakeLock.request('screen').catch(() => null); awake.then(w => { if (w) w.onrelease = () => { awake = null; }; else awake = null; }); }
 }
 function menu(v) { document.body.classList.toggle('menu', v); $('tMenu').setAttribute('aria-pressed', v); }
@@ -2037,16 +2059,17 @@ for (const t of ['touchend', 'click']) addEventListener(t, () => { if (ac && !pa
 // ---- buttons
 const click = (id, f) => $(id).onclick = e => { f(e); if (e.detail) $(id).blur(); };
 click('bGoogle', fromDrive); click('pick', () => $('file').click()); $('file').onchange = e => { if (e.target.files[0]) boot(e.target.files[0], true); e.target.value = ''; };
-click('resume', async () => { const f = await dbGet('rom'); if (f) boot(f, false); else fail('저장된 롬을 찾지 못했습니다. 파일을 다시 선택하세요.'); });
+click('resume', async () => { wide(); const f = await dbGet('rom'); if (f) boot(f, false); else fail('저장된 롬을 찾지 못했습니다. 파일을 다시 선택하세요.'); });
 click('forget', async () => { await dbDel('rom').catch(() => {}); $('saved').hidden = true; });
 addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); }); addEventListener('dragleave', () => $('drop').classList.remove('over'));
 addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); const f = e.dataTransfer.files[0]; if (f && !running && !guest && $('join').hidden) boot(f, true); });
 click('bCoin', () => { pulse.coin = 10; }); click('bStart', () => { pulse.start = 6; }); click('bPause', () => setPause(!paused));
 click('bFast', () => { fast = !fast; acc = 0; $('bFast').setAttribute('aria-pressed', fast); });
 click('bTouch', () => { touchOn = !touchOn; store.set('touch', touchOn); showPad(); });
+click('bTurn', () => { const v = !sideways(); store.set('turn', v); widened = false; if (v) wide(); else try { screen.orientation.unlock(); } catch {} showPad(); });
 click('bFull', async () => {
   const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
-  try { await (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (touchOn) await screen.orientation.lock('landscape'); } catch {} menu(false);
+  try { await (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (sideways()) await screen.orientation.lock('landscape'); } catch {} menu(false);
 });
 click('bSharp', () => { const v = cv.classList.toggle('sharp'); $('bSharp').setAttribute('aria-pressed', v); store.set('sharp', v); });
 click('bTest', () => { testSw = !testSw; $('bTest').setAttribute('aria-pressed', testSw); });
