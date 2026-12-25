@@ -86,7 +86,7 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
     <div id="gBox" hidden><button class="main" id="bGoogle">구글로 로그인해서 시작</button></div>
     <div id="drop"><button class="main" id="pick">롬 파일 선택</button><p>또는 여기로 끌어다 놓기</p><input type="file" id="file" accept=".zip,application/zip" hidden></div>
     <label id="keepL"><input type="checkbox" id="keep" checked>이 브라우저에 롬을 저장해 다음부터 바로 시작</label>
-    <div id="msg" role="status"></div>
+    <div id="msg" role="status"></div><small id="ver" style="color:var(--dim)"></small>
   </div></div>
 </div>
 <div id="bar">
@@ -107,7 +107,8 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
 <dialog id="netD">
   <div class="top"><h2>친구 초대</h2><button id="nClose">닫기</button></div>
   <p class="step">이 링크를 친구에게 보내세요. 친구가 열면 바로 2P로 접속됩니다.</p><textarea id="nLink" readonly aria-label="초대 링크" style="height:52px"></textarea>
-  <div class="row"><button class="main" id="nShare" hidden>공유하기</button><button class="main" id="nCopy">링크 복사</button><span id="nMsg" role="status"></span></div>
+  <p id="nWhy" class="bad" role="status" hidden></p>
+  <div class="row"><button class="main" id="nShare" hidden>공유하기</button><button class="main" id="nOpen" hidden>크롬으로 열기</button><button id="nSms">문자로 보내기</button><button id="nMail">메일로 보내기</button><button class="main" id="nCopy">링크 복사</button><span id="nMsg" role="status"></span></div>
   <p>링크는 계속 같은 것을 쓰면 됩니다. 다음에도 내가 게임을 켜 두면 친구가 같은 링크로 들어옵니다. 게임하는 동안 이 창을 가리거나 최소화하면 친구 화면도 멈춥니다. 연결되면 서로의 IP 주소가 상대에게 전달됩니다.</p>
   <div class="row"><button id="nEnd" hidden>친구 내보내기</button><button id="nNew">링크 새로 만들기</button></div>
 </dialog>
@@ -1850,6 +1851,7 @@ const unlockedSave = () => Uint8Array.from(atob('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 </script>
 <script>
 'use strict';
+const BUILD = '1225.1720';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -2006,18 +2008,38 @@ const net = makeNet({
 let heard = false; const hear = () => { if (!joining || !guest || heard) return; heard = true; $('sound').hidden = true; const v = $('remote'); v.muted = false; v.play().catch(() => { heard = false; v.muted = true; v.play().catch(() => {}); $('sound').hidden = false; }); };
 addEventListener('pointerup', hear); addEventListener('click', hear); addEventListener('keydown', hear);
 const newRoom = () => { const s = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); store.set('room', s); return s; };
-function openRoom() { if (joining || net.role) return; const s = store.get('room') || newRoom(); $('nLink').value = location.href.split('#')[0] + '#p=' + s; $('nMsg').textContent = '연결 서버에 접속하는 중입니다…'; net.host(s); }
+function openRoom() { if (joining || net.role) return; const s = store.get('room') || newRoom(); $('nLink').value = inviteUrl(); $('nMsg').textContent = '연결 서버에 접속하는 중입니다…'; net.host(s); }
 async function copyLink() { $('nLink').select(); try { await navigator.clipboard.writeText($('nLink').value); } catch { document.execCommand('copy'); } $('nCopy').textContent = '복사했습니다'; setTimeout(() => { $('nCopy').textContent = '링크 복사'; }, 1500); }
+const INVITE = '철권 태그 토너먼트 한 판 하자! 링크를 열면 바로 2P로 접속됩니다.', UA = navigator.userAgent, phone = /Android|iPhone|iPad/.test(UA) || /Mac/.test(UA) && navigator.maxTouchPoints > 1;
+const inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|BAND\/|; wv\)/i.test(UA); // browsers built into other apps have no share sheet
+const inviteUrl = () => location.href.split('#')[0].split('?')[0] + '#p=' + (store.get('room') || newRoom());
+function invite(why) { $('nWhy').textContent = why || ''; $('nWhy').hidden = !why; if (!$('netD').open) $('netD').showModal(); $('netD').scrollTop = 0; }
 async function share() { // the phone's own share sheet; the invite window where there is none
+  let p = null, why = '';
+  try { if (navigator.share) p = navigator.share({ title: '철권 태그 토너먼트', text: INVITE, url: inviteUrl() }); } catch (x) { p = Promise.reject(x); } // first of all, while the tap still counts
   initAudio(); openRoom(); menu(false);
-  if (navigator.share) try { await navigator.share({ title: '철권 태그 토너먼트', text: '링크를 열면 바로 2P로 접속됩니다.', url: $('nLink').value }); return; } catch (x) { if (x.name === 'AbortError') return; }
-  if (!$('netD').open) { $('netD').showModal(); $('netD').scrollTop = 0; }
+  if (p) try { await p; return; } catch (x) { if (x.name === 'AbortError') return; why = x.name === 'InvalidStateError' ? '앞서 연 공유 창이 아직 끝나지 않았습니다. 페이지를 새로고침한 뒤 다시 눌러 주세요.' : `공유 창을 열지 못했습니다 (${x.name}). 아래 공유하기를 다시 눌러 주세요.`; }
+  else if (phone) why = inApp ? '지금은 다른 앱 안에서 열려 있어 공유 창을 쓸 수 없습니다. 크롬이나 사파리에서 열어 주세요.' : '이 브라우저는 공유 창을 지원하지 않습니다. 크롬이나 사파리에서 열어 주세요.';
+  invite(why);
 }
+$('nOpen').hidden = !(/Android/.test(UA) && !navigator.share); $('nOpen').onclick = () => { const l = location.href.split('#')[0]; location.href = /KAKAOTALK/i.test(UA) ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(l) : 'intent://' + l.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'; };
+$('nSms').hidden = !phone; $('nSms').onclick = () => { location.href = 'sms:?&body=' + encodeURIComponent(INVITE + '\n' + inviteUrl()); };
+$('nMail').onclick = () => { location.href = 'mailto:?subject=' + encodeURIComponent('철권 태그 토너먼트 초대') + '&body=' + encodeURIComponent(INVITE + '\n' + inviteUrl()); };
+// A phone can bring back an old copy of the page for days, so look for a newer one whenever nothing is running
+$('ver').textContent = '버전 ' + BUILD;
+async function renew() {
+  if (location.protocol !== 'https:' || document.hidden || worker || guest || $('msg').textContent) return;
+  try {
+    const t = await (await fetch(location.pathname, { cache: 'reload' })).text(), v = (t.match(/const BUILD = '([\d.]+)'/) || [])[1];
+    if (!v || v === BUILD || sessionStorage.getItem('s12.renew') === v || worker || guest || $('msg').textContent) return; sessionStorage.setItem('s12.renew', v); location.reload();
+  } catch {}
+}
+addEventListener('pageshow', renew); document.addEventListener('visibilitychange', renew);
 $('nShare').hidden = !navigator.share; for (const b of ['nShare', 'bShare', 'tShare']) $(b).onclick = share;
 addEventListener('hashchange', () => location.reload());
 $('nCopy').onclick = copyLink; $('nClose').onclick = () => $('netD').close(); $('nEnd').onclick = () => { net.kick(); $('netD').close(); };
 $('nNew').onclick = () => { net.stop(); newRoom(); $('bNet').textContent = '친구 초대'; $('nEnd').hidden = true; openRoom(); };
-$('bNet').onclick = () => { $('bNet').blur(); initAudio(); openRoom(); { $('netD').showModal(); $('netD').scrollTop = 0; } };
+$('bNet').onclick = () => { $('bNet').blur(); if (phone && !net.up) { share(); return; } initAudio(); openRoom(); invite(); };
 $('jGo').onclick = () => { $('jGo').hidden = true; jSay('친구에게 접속하는 중입니다…'); net.join(room); };
 if (joining) { $('start').hidden = true; $('join').hidden = false; net.join(room); }
 setInterval(async () => { if (guest) { const i = await net.info(); if (guest) $('stat').textContent = `왕복 지연 ${i.rtt}ms · 초당 ${i.fps}장`; } else if (net.up && (!running || paused)) still(); }, 1000);
@@ -2057,7 +2079,7 @@ async function wide(ev) {
 addEventListener('resize', turn); $('pad').addEventListener('pointerup', wide);
 function showPad() {
   const play = running || guest; document.body.classList.toggle('touch', touchOn); document.body.classList.toggle('play', play); $('pad').hidden = !(touchOn && play); $('bTouch').setAttribute('aria-pressed', touchOn);
-  if (!touchOn || !play) menu(false); if ($('pad').hidden) touch.clear(); $('tShare').hidden = joining; $('bShare').hidden = !touchOn || joining; $('bTurn').hidden = !touchOn; $('bTurn').setAttribute('aria-pressed', sideways()); turn();
+  if (!touchOn || !play) menu(false); if ($('pad').hidden) touch.clear(); $('tShare').hidden = joining; $('bShare').hidden = joining; $('bTurn').hidden = !touchOn; $('bTurn').setAttribute('aria-pressed', sideways()); turn();
   if (play && !awake && navigator.wakeLock) { awake = navigator.wakeLock.request('screen').catch(() => null); awake.then(w => { if (w) w.onrelease = () => { awake = null; }; else awake = null; }); }
 }
 function menu(v) { document.body.classList.toggle('menu', v); $('tMenu').setAttribute('aria-pressed', v); }
