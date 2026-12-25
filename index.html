@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>System 12 웹 에뮬레이터</title>
 <style>
 :root{--bg:#101214;--panel:#1a1d20;--line:#343a40;--text:#e9ebec;--dim:#a2a9af;--hot:#ffb02e;--bad:#ff8676}
@@ -41,6 +41,21 @@ table{width:100%;border-collapse:collapse}th,td{padding:3px 8px;text-align:left;
 td button{min-width:96px}td button.wait{border-color:var(--hot);color:var(--hot)}
 dialog p{margin:14px 0 0;font-size:14px}
 :fullscreen #bar{display:none}
+#pad{position:absolute;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--b:clamp(56px,11vmin,88px);--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--d:max(18px,env(safe-area-inset-bottom))}
+#pad div{position:absolute}
+#lever{left:var(--l);bottom:var(--d);width:calc(var(--b)*2.35);height:calc(var(--b)*2.35);border-radius:50%;background:rgba(20,23,26,.5);border:2px solid rgba(255,255,255,.35)}
+#knob{left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:rgba(255,176,46,.75)}
+.tb{width:var(--b);height:var(--b);border-radius:50%;display:grid;place-items:center;background:rgba(20,23,26,.55);border:2px solid rgba(255,255,255,.45);font-weight:700;font-size:calc(var(--b)*.24)}
+.tb.on{background:rgba(255,176,46,.85);color:#1b1200;border-color:#ffb02e}
+#t7,#t8{bottom:var(--d)}#t4,#t5{bottom:calc(var(--d) + var(--b)*1.14)}#t6{bottom:calc(var(--d) + var(--b)*2.36)}
+#t5,#t8,#t6{right:var(--r)}#t4,#t7{right:calc(var(--r) + var(--b)*1.14)}#t6{width:calc(var(--b)*2.14);height:calc(var(--b)*.8);border-radius:var(--b)}
+#pad .sys{top:max(8px,env(safe-area-inset-top));display:flex;gap:8px}#sysL{left:var(--l)}#sysR{right:var(--r)}
+#pad button{background:rgba(20,23,26,.65);min-height:40px}
+body.touch{height:100dvh;overflow:hidden;overscroll-behavior:none}
+body.touch.play #bar{display:none}body.touch.play.menu #bar{display:flex;position:fixed;z-index:3;left:0;right:0;bottom:0;background:var(--bg);padding-bottom:max(8px,env(safe-area-inset-bottom))}
+body.touch #bar button{min-height:40px}
+body.touch:not(.play) #stage{display:block;overflow:auto;-webkit-overflow-scrolling:touch}body.touch:not(.play) :is(#screen,#remote){display:none}body.touch:not(.play) #start,body.touch:not(.play) #join{position:static;margin:auto;min-height:100%}body.touch:not(.play) #bar button:disabled,body.touch:not(.play) #bar label{display:none}
+@media (orientation:portrait){body.touch.play #stage{align-items:start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 48px)}#pad{--b:clamp(60px,16vw,104px);--d:max(9vh,env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -54,13 +69,19 @@ dialog p{margin:14px 0 0;font-size:14px}
     <button class="main" id="jGo" hidden>다시 접속</button>
     <p>방향키로 움직이고 A S(손), Z X(발), D(태그)로 조작합니다. 코인은 5, 시작은 1입니다.</p>
   </div></div>
+  <div id="pad" hidden>
+    <div id="lever"><div id="knob"></div></div>
+    <div id="t6" class="tb">태그</div><div id="t4" class="tb">왼손</div><div id="t5" class="tb">오른손</div><div id="t7" class="tb">왼발</div><div id="t8" class="tb">오른발</div>
+    <div id="sysL" class="sys"><button id="tCoin">코인</button><button id="tStart">시작</button></div>
+    <div id="sysR" class="sys"><button id="tMenu" aria-pressed="false">메뉴</button></div>
+  </div>
   <button id="sound" class="main" hidden>눌러서 소리 켜기</button>
   <div id="start" class="cover"><div>
     <h1>철권 태그 토너먼트 웹 에뮬레이터</h1>
     <p>가지고 있는 <b>tektagt.zip</b>을 선택하세요. 롬은 이 컴퓨터에서만 읽습니다. 구글로 로그인했을 때만 내 드라이브에 저장하고, 그 밖에는 어디에도 전송하지 않습니다.</p>
     <div id="saved" hidden><button class="main" id="resume">저장된 롬으로 시작</button><button id="forget">저장된 롬 지우기</button></div>
     <div id="gBox" hidden><button class="main" id="bGoogle">구글로 로그인해서 시작</button></div>
-    <div id="drop"><button class="main" id="pick">롬 파일 선택</button><p>또는 여기로 끌어다 놓기</p><input type="file" id="file" accept=".zip" hidden></div>
+    <div id="drop"><button class="main" id="pick">롬 파일 선택</button><p>또는 여기로 끌어다 놓기</p><input type="file" id="file" accept=".zip,application/zip" hidden></div>
     <label id="keepL"><input type="checkbox" id="keep" checked>이 브라우저에 롬을 저장해 다음부터 바로 시작</label>
     <div id="msg" role="status"></div>
   </div></div>
@@ -68,7 +89,7 @@ dialog p{margin:14px 0 0;font-size:14px}
 <div id="bar">
   <button id="bCoin">코인 넣기</button><button id="bStart">1P 시작</button>
   <button id="bPause" aria-pressed="false">일시정지</button><button id="bFast" aria-pressed="false">빨리 감기</button><button id="bFull">전체 화면</button>
-  <button id="bNet" aria-pressed="false">친구 초대</button><button id="bKeys">조작키</button><button id="bSharp" aria-pressed="false">선명한 픽셀</button>
+  <button id="bNet" aria-pressed="false">친구 초대</button><button id="bTouch" aria-pressed="false">화면 버튼</button><button id="bKeys">조작키</button><button id="bSharp" aria-pressed="false">선명한 픽셀</button>
   <button id="bTest" aria-pressed="false">테스트 메뉴</button><button id="bReset">재시작</button>
   <label>음량<input type="range" id="vol" min="0" max="100" value="70"></label>
   <span id="cloud" role="status"></span>
@@ -1785,6 +1806,31 @@ function makeDrive(clientId) {
   };
 }
 
+// On-screen lever and buttons. One finger may sit between two neighbouring buttons to press both (throws, tag attacks).
+function makeTouch(pad, lever, knob, buttons) { // buttons: [[element, player bit]]
+  const fingers = new Map(); let held = 0, fresh = 0;
+  const mid = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2, h: r.height / 2 }; };
+  function leverBits(x, y) {
+    const c = mid(lever), dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy), k = Math.min(1, c.r * .6 / (d || 1));
+    knob.style.transform = `translate(${dx * k}px,${dy * k}px)`; if (d < c.r * .22) return 0;
+    const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) & 7; return [8, 10, 2, 6, 4, 5, 1, 9][a]; // up 1, down 2, left 4, right 8
+  }
+  function buttonBits(x, y) { let b = 0; for (const [e, bit] of buttons) { const c = mid(e); if (Math.hypot(Math.max(0, Math.abs(x - c.x) - (c.r - c.h)), y - c.y) < c.h * 1.22) b |= 1 << bit; } return b; }
+  function update() {
+    let b = 0, onLever = false; for (const f of fingers.values()) { if (f.lever) { b |= leverBits(f.x, f.y); onLever = true; } else b |= buttonBits(f.x, f.y); }
+    if (!onLever) knob.style.transform = ''; fresh |= b & ~held; held = b; for (const [e, bit] of buttons) e.classList.toggle('on', !!(b >> bit & 1));
+  }
+  pad.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return; e.preventDefault(); const c = mid(lever), onLever = Math.hypot(e.clientX - c.x, e.clientY - c.y) < c.r * 1.35;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, lever: onLever }); try { pad.setPointerCapture(e.pointerId); } catch {} update();
+  });
+  pad.addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if (!f) return; f.x = e.clientX; f.y = e.clientY; update(); });
+  const up = e => { if (fingers.delete(e.pointerId)) update(); }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, up);
+  for (const t of ['touchstart', 'touchmove']) pad.addEventListener(t, e => { if (!e.target.closest('button')) e.preventDefault(); }, { passive: false });
+  pad.addEventListener('contextmenu', e => e.preventDefault());
+  return { read() { const b = held | fresh; fresh = 0; return b; }, clear() { fingers.clear(); update(); fresh = 0; } };
+}
+
 </script>
 <script>
 'use strict';
@@ -1803,7 +1849,7 @@ const PAD = [[2, 4], [3, 5], [0, 7], [1, 8], [5, 6], [7, 6], [9, 10], [12, 0], [
 function readInput() {
   const p = [0, 0]; let sys = testSw ? 8 : 0;
   for (let k = 0; k < 2; k++) ACT.forEach((a, i) => { if (down.has(map[k][i]) || tapped.has(map[k][i])) { if (a[1] === 'c') sys |= 1 << k; else p[k] |= 1 << a[1]; } });
-  tapped.clear(); let k = 0;
+  tapped.clear(); if (touchOn) p[0] |= touch.read(); let k = 0;
   for (const g of navigator.getGamepads ? navigator.getGamepads() : []) {
     if (!g || !g.connected || k > 1) continue;
     for (const [b, bit] of PAD) if (g.buttons[b] && g.buttons[b].pressed) p[k] |= 1 << bit;
@@ -1909,7 +1955,7 @@ requestAnimationFrame(tick);
 function fit() { const s = $('stage'), w = Math.min(s.clientWidth, s.clientHeight * 4 / 3); cv.style.width = w + 'px'; cv.style.height = w * 3 / 4 + 'px'; $('remote').style.width = cv.style.width; $('remote').style.height = cv.style.height; }
 new ResizeObserver(fit).observe($('stage')); fit();
 function setPause(v) { paused = v; $('paused').hidden = !v; $('bPause').setAttribute('aria-pressed', v); if (ac) v ? ac.suspend() : ac.resume(); cntT = 0; down.clear(); }
-function ui() { for (const b of ['bCoin', 'bStart']) $(b).disabled = !running && !guest; $('bNet').disabled = guest || joining; $('bStart').textContent = guest ? '2P 시작' : '1P 시작'; for (const b of ['bPause', 'bFast', 'bTest', 'bReset']) $(b).disabled = !running; for (const b of ['pick', 'resume']) $(b).disabled = false; if (!running && !guest) $('stat').textContent = ''; }
+function ui() { for (const b of ['bCoin', 'bStart']) $(b).disabled = !running && !guest; $('bNet').disabled = guest || joining; $('bStart').textContent = guest ? '2P 시작' : '1P 시작'; for (const b of ['bPause', 'bFast', 'bTest', 'bReset']) $(b).disabled = !running; for (const b of ['pick', 'resume']) $(b).disabled = false; if (!running && !guest) $('stat').textContent = ''; showPad(); }
 
 // ---- playing with a friend (see src/net.js)
 const sc = document.createElement('canvas'); sc.width = 800; sc.height = 600; const sx = sc.getContext('2d', { alpha: false }); let guest = false, vs = null;
@@ -1941,7 +1987,7 @@ const net = makeNet({
   }
 });
 let heard = false; const hear = () => { if (!joining || !guest || heard) return; heard = true; $('sound').hidden = true; const v = $('remote'); v.muted = false; v.play().catch(() => { heard = false; v.muted = true; v.play().catch(() => {}); $('sound').hidden = false; }); };
-addEventListener('pointerdown', hear); addEventListener('keydown', hear);
+addEventListener('pointerup', hear); addEventListener('click', hear); addEventListener('keydown', hear);
 const newRoom = () => { const s = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); store.set('room', s); return s; };
 function openRoom() { if (joining || net.role) return; const s = store.get('room') || newRoom(); $('nLink').value = location.href.split('#')[0] + '#p=' + s; $('nMsg').textContent = '연결 서버에 접속하는 중입니다…'; net.host(s); }
 async function copyLink() { $('nLink').select(); try { await navigator.clipboard.writeText($('nLink').value); } catch { document.execCommand('copy'); } $('nCopy').textContent = '복사했습니다'; setTimeout(() => { $('nCopy').textContent = '링크 복사'; }, 1500); }
@@ -1950,7 +1996,7 @@ $('nCopy').onclick = copyLink; $('nClose').onclick = () => $('netD').close(); $(
 $('nNew').onclick = () => { net.stop(); newRoom(); $('bNet').textContent = '친구 초대'; $('nEnd').hidden = true; openRoom(); };
 $('bNet').onclick = () => { $('bNet').blur(); initAudio(); openRoom(); $('netD').showModal(); };
 $('jGo').onclick = () => { $('jGo').hidden = true; jSay('친구에게 접속하는 중입니다…'); net.join(room); };
-if (joining) { $('start').hidden = true; $('join').hidden = false; if (matchMedia('(hover: none) and (pointer: coarse)').matches) $('jSub').textContent = '휴대전화에는 조작 버튼이 없습니다. 키보드나 게임패드가 있는 PC에서 이 링크를 열어 주세요.'; net.join(room); }
+if (joining) { $('start').hidden = true; $('join').hidden = false; net.join(room); }
 setInterval(async () => { if (guest) { const i = await net.info(); if (guest) $('stat').textContent = `왕복 지연 ${i.rtt}ms · 초당 ${i.fps}장`; } else if (net.up && (!running || paused)) still(); }, 1000);
 
 // ---- the ROM in the player's own Google Drive (see src/drive.js)
@@ -1974,6 +2020,20 @@ async function saveToDrive(file) { // runs once the zip has proved to be a worki
 addEventListener('beforeunload', e => { if (uploading) e.preventDefault(); });
 if (GOOGLE_ID && !joining) { $('gBox').hidden = false; drive.load().catch(() => {}); }
 
+// ---- phones and tablets (see src/touch.js)
+let touchOn = store.get('touch') ?? matchMedia('(pointer: coarse)').matches, awake = null;
+const touch = makeTouch($('pad'), $('lever'), $('knob'), [4, 5, 6, 7, 8].map(b => [$('t' + b), b]));
+function showPad() {
+  const play = running || guest; document.body.classList.toggle('touch', touchOn); document.body.classList.toggle('play', play); $('pad').hidden = !(touchOn && play); $('bTouch').setAttribute('aria-pressed', touchOn);
+  if (!touchOn || !play) menu(false); if ($('pad').hidden) touch.clear(); fit();
+  if (play && !awake && navigator.wakeLock) { awake = navigator.wakeLock.request('screen').catch(() => null); awake.then(w => { if (w) w.onrelease = () => { awake = null; }; else awake = null; }); }
+}
+function menu(v) { document.body.classList.toggle('menu', v); $('tMenu').setAttribute('aria-pressed', v); }
+$('tMenu').onclick = () => menu(!document.body.classList.contains('menu')); $('tCoin').onclick = () => { pulse.coin = 10; }; $('tStart').onclick = () => { pulse.start = 6; };
+$('screen').addEventListener('click', () => menu(false)); $('pad').addEventListener('pointerdown', e => { if (!e.target.closest('button')) menu(false); });
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // iPad: sound even with the silent switch on
+for (const t of ['touchend', 'click']) addEventListener(t, () => { if (ac && !paused && ac.state !== 'running') ac.resume(); });
+
 // ---- buttons
 const click = (id, f) => $(id).onclick = e => { f(e); if (e.detail) $(id).blur(); };
 click('bGoogle', fromDrive); click('pick', () => $('file').click()); $('file').onchange = e => { if (e.target.files[0]) boot(e.target.files[0], true); e.target.value = ''; };
@@ -1983,7 +2043,11 @@ addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add(
 addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); const f = e.dataTransfer.files[0]; if (f && !running && !guest && $('join').hidden) boot(f, true); });
 click('bCoin', () => { pulse.coin = 10; }); click('bStart', () => { pulse.start = 6; }); click('bPause', () => setPause(!paused));
 click('bFast', () => { fast = !fast; acc = 0; $('bFast').setAttribute('aria-pressed', fast); });
-click('bFull', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); });
+click('bTouch', () => { touchOn = !touchOn; store.set('touch', touchOn); showPad(); });
+click('bFull', async () => {
+  const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+  try { await (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (touchOn) await screen.orientation.lock('landscape'); } catch {} menu(false);
+});
 click('bSharp', () => { const v = cv.classList.toggle('sharp'); $('bSharp').setAttribute('aria-pressed', v); store.set('sharp', v); });
 click('bTest', () => { testSw = !testSw; $('bTest').setAttribute('aria-pressed', testSw); });
 click('bReset', () => { testSw = false; $('bTest').setAttribute('aria-pressed', false); if (paused) setPause(false); worker.postMessage({ t: 'reset' }); });
@@ -1992,7 +2056,7 @@ click('kClose', () => $('keys').close()); $('keys').onclose = () => { capture = 
 click('kDef', () => { map = defMap(); store.set('keys', map); capture = null; drawKeys(); });
 $('vol').oninput = () => { setVol(); store.set('vol', $('vol').value); }; $('vol').onchange = () => $('vol').blur();
 if (store.get('vol') !== null) $('vol').value = store.get('vol'); if (store.get('sharp')) $('bSharp').click();
-document.addEventListener('visibilitychange', () => { down.clear(); lastT = 0; cntT = 0; if (ac && running && !paused) document.hidden ? ac.suspend() : ac.resume(); });
+document.addEventListener('visibilitychange', () => { down.clear(); lastT = 0; cntT = 0; if (!document.hidden) showPad(); if (ac && running && !paused) document.hidden ? ac.suspend() : ac.resume(); });
 dbGet('rom').then(f => { if (f) $('saved').hidden = false; }); ui(); setVol();
 </script>
 <!-- 하드웨어 동작은 MAME(BSD-3-Clause)의 namcos12, psx, h8, c352 드라이버 소스를 참고해 새로 구현했습니다. 롬은 포함하지 않습니다. -->
