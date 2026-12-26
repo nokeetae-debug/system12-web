@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta property="og:title" content="철권 태그 토너먼트"><meta property="og:description" content="링크를 열면 바로 2P로 접속됩니다.">
-<title>오락실 · 철권 태그</title>
+<meta property="og:title" content="오락실 2P 초대"><meta property="og:description" content="링크를 열면 바로 2P로 접속됩니다.">
+<title>오락실</title>
 <style>
 :root{--bg:#101214;--panel:#1a1d20;--line:#343a40;--text:#e9ebec;--dim:#a2a9af;--hot:#ffb02e;--bad:#ff8676}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -49,6 +49,7 @@ dialog p{margin:14px 0 0;font-size:14px}
 .tb.on{background:rgba(255,176,46,.85);color:#1b1200;border-color:#ffb02e}
 #t7,#t8{bottom:var(--d)}#t4,#t5{bottom:calc(var(--d) + var(--b)*1.14)}#t6{bottom:calc(var(--d) + var(--b)*2.3)}#t9,#t11{bottom:calc(var(--d) + var(--b)*3.22)}
 #t5,#t8,#t6,#t9{right:var(--r)}#t4,#t7{right:calc(var(--r) + var(--b)*1.14)}#t6{width:calc(var(--b)*2.14)}#t9,#t11{width:calc(var(--b)*1.03);border-color:var(--hot);color:var(--hot)}#t11{right:calc(var(--r) + var(--b)*1.11)}#t6,#t9,#t11{height:calc(var(--b)*.8);border-radius:var(--b)}#t9.on,#t11.on{color:#1b1200}
+body.dnd :is(#t6,#t12,#t13){width:calc(var(--b)*1.03)}.tb.pill{border-color:var(--hot);color:var(--hot);height:calc(var(--b)*.8);border-radius:var(--b)}.tb.pill.on{color:#1b1200}#t12{bottom:calc(var(--d) + var(--b)*2.3);right:calc(var(--r) + var(--b)*1.11);font-size:calc(var(--b)*.2)}#t13{bottom:calc(var(--d) + var(--b)*3.22);right:calc(var(--r) + var(--b)*2.22)}
 #say{position:absolute;left:50%;top:17%;transform:translateX(-50%);background:rgba(20,23,26,.8);border:1px solid var(--hot);border-radius:6px;padding:4px 14px;font-weight:700;white-space:nowrap;pointer-events:none}
 #pad .sys{top:max(8px,env(safe-area-inset-top));display:flex;gap:8px}#sysL{left:var(--l)}#sysR{right:var(--r)}
 #pad button{background:rgba(20,23,26,.65);min-height:40px}
@@ -102,11 +103,11 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
     <h1 id="jMsg" role="status">친구에게 접속하는 중입니다…</h1>
     <p id="jSub">아무것도 누르지 않아도 자동으로 시작됩니다. 롬 파일은 필요 없습니다.</p>
     <button class="main" id="jGo" hidden>다시 접속</button>
-    <p>방향키로 움직이고 A S(손), Z X(발), D(태그), C(콤보), V(잡기)로 조작합니다. 코인은 5, 시작은 1입니다.</p>
+    <p id="jHint"></p>
   </div></div>
   <div id="pad" hidden>
     <div id="lever"><div id="knob"></div></div>
-    <div id="t11" class="tb">잡기</div><div id="t9" class="tb">콤보</div><div id="t6" class="tb">태그</div><div id="t4" class="tb">왼손</div><div id="t5" class="tb">오른손</div><div id="t7" class="tb">왼발</div><div id="t8" class="tb">오른발</div>
+    <div id="t13" class="tb pill"></div><div id="t11" class="tb pill"></div><div id="t9" class="tb pill"></div><div id="t12" class="tb pill"></div><div id="t6" class="tb"></div><div id="t4" class="tb"></div><div id="t5" class="tb"></div><div id="t7" class="tb"></div><div id="t8" class="tb"></div>
     <div id="sysL" class="sys"><button id="tCoin">코인</button><button id="tStart">시작</button></div>
     <div id="sysR" class="sys"><button id="tShare">공유하기</button><button id="tMenu" aria-pressed="false">메뉴</button><button id="tQuit">게임 종료</button></div>
   </div>
@@ -123,16 +124,17 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
   <span id="stat"></span>
 </div>
 <dialog id="keys">
-  <div class="top"><h2>조작키</h2><button id="kClose">닫기</button></div>
+  <div class="top"><h2>조작키 · <span id="kGame"></span></h2><button id="kClose">닫기</button></div>
   <table><thead><tr><th>동작</th><th>1P</th><th>2P</th><th>게임패드</th></tr></thead><tbody id="kBody"></tbody></table>
   <p>바꿀 키를 누른 다음 새 키를 누르세요. Esc를 누르면 취소됩니다. 게임패드는 연결된 순서대로 1P, 2P가 됩니다.</p>
-  <p>콤보를 한 번 누르면 지금 캐릭터의 10단 콤보나 연속기가 자동으로 나갑니다. 방향을 누른 채 누르면 다른 콤보가 나갑니다(중립, 앞, 아래, 뒤, 위 순서). 잡기도 같은 방식입니다. 상대에게 붙어서 누르면 잡기가 나가고, 킹처럼 연속 잡기가 있는 캐릭터는 끝까지 이어집니다. 도중에 공격 버튼을 누르면 멈춥니다.</p>
+  <p id="kHelp"></p>
   <p><button id="kDef">기본값으로</button></p>
 </dialog>
 <dialog id="desk">
   <div class="top"><h2>교환소</h2><button id="dClose">닫기</button></div>
-  <p class="step" id="dWhy">기계에 넣을 게임 롬(tektagt.zip)을 고르세요.</p>
-  <div id="saved" class="row" hidden><span>이 브라우저에 롬이 저장되어 있습니다.</span><button id="forget">저장된 롬 지우기</button></div>
+  <div class="row" id="dGames"></div>
+  <p class="step" id="dWhy"></p>
+  <div id="saved" class="row" hidden><span>이 브라우저에 이 게임의 롬이 저장되어 있습니다.</span><button id="forget">저장된 롬 지우기</button></div>
   <div id="gBox" hidden><button class="main" id="bGoogle">구글로 로그인해서 시작</button></div>
   <div id="drop"><button class="main" id="pick">롬 파일 선택</button><p>또는 여기로 끌어다 놓기</p><input type="file" id="file" accept=".zip,application/zip" hidden></div>
   <label id="keepL"><input type="checkbox" id="keep" checked>이 브라우저에 롬을 저장해 다음부터 바로 시작</label>
@@ -1639,7 +1641,479 @@ function makeMachine(roms, opt) {
   return { cpu, ram, gpu, h8, c352, input, eeprom, shared, pad, logs, seen, reset, frame, bank16, main16, get frames() { return frames; }, eeTake() { const d = eeDirty; eeDirty = false; return d; }, state: () => ({ bankSel, dmaoff: (dmaoff >>> 0).toString(16), tekoff: (tekoff >>> 0).toString(16), rc: rc.map(c => ({ ...c })), dpcr, dicr }) };
 }
 
-// Reads a MAME tektagt zip (File/Blob/ArrayBuffer) in the browser and builds the board's ROM regions.
+// Motorola 68000. Every opcode becomes a small closure the first time it is met.
+// bus: { r8, r16, w8, w16 } for data; op16(address) for instruction words, which CPS2 boards decrypt separately; ack() on interrupts.
+function makeM68K(bus, op16) {
+  const { r8, r16, w8, w16 } = bus, R = new Int32Array(16), T = new Array(65536);
+  let pc = 0, fN = 0, fZ = 1, fV = 0, fC = 0, fX = 0, S = 1, I = 7, other = 0, cyc = 0, stopped = false, irq = 0, look = true; // N: fN < 0, Z: fZ === 0
+  const r32 = a => r16(a) << 16 | r16(a + 2), w32 = (a, v) => { w16(a, v >>> 16); w16(a + 2, v & 0xffff); };
+  const f16 = () => { const v = op16(pc); pc += 2; return v; }, f32 = () => { const h = f16(); return h << 16 | f16(); }, x16 = v => v << 16 >> 16;
+  const o32 = a => op16(a) << 16 | op16(a + 2), OPREAD = { 1: a => a & 1 ? op16(a & -2) & 255 : op16(a) >> 8, 2: op16, 4: o32 }; // PC-relative operands and the reset vector come from program space, too
+  const READ = { 1: r8, 2: r16, 4: r32 }, WRITE = { 1: w8, 2: w16, 4: w32 }, SH = { 1: 24, 2: 16, 4: 0 };
+  const push32 = v => { R[15] -= 4; w32(R[15], v); }, push16 = v => { R[15] -= 2; w16(R[15], v); }, pop16 = () => { const v = r16(R[15]); R[15] += 2; return v; }, pop32 = () => { const v = r32(R[15]); R[15] += 4; return v; };
+  const getCCR = () => (fX ? 16 : 0) | (fN < 0 ? 8 : 0) | (fZ === 0 ? 4 : 0) | (fV ? 2 : 0) | (fC ? 1 : 0), setCCR = v => { fX = v >> 4 & 1; fN = v & 8 ? -1 : 0; fZ = v & 4 ? 0 : 1; fV = v >> 1 & 1; fC = v & 1; };
+  const getSR = () => S << 13 | I << 8 | getCCR(), setSR = v => { setCCR(v); I = v >> 8 & 7; const s = v >> 13 & 1; if (s !== S) { const t = R[15]; R[15] = other; other = t; S = s; } look = true; };
+  function trap(n, c, at = pc) { const sr = getSR(); setSR(sr & 0x7ff | 0x2000); push32(at); push16(sr); pc = r32(n * 4); cyc += c; }
+  const COND = [() => true, () => false, () => !fC && fZ !== 0, () => fC || fZ === 0, () => !fC, () => !!fC, () => fZ !== 0, () => fZ === 0, () => !fV, () => !!fV, () => fN >= 0, () => fN < 0, () => (fN < 0) === !!fV, () => (fN < 0) !== !!fV, () => fZ !== 0 && (fN < 0) === !!fV, () => fZ === 0 || (fN < 0) !== !!fV];
+  // ---- addressing
+  const index = b => { const x = f16(), v = R[x >> 12]; return (x & 0x800 ? v : v << 16 >> 16) + (x << 24 >> 24) + b | 0; };
+  function addr(m, r, s) {
+    const a = 8 + r, st = s === 1 && r === 7 ? 2 : s;
+    switch (m) {
+      case 2: return () => R[a]; case 3: return () => { const v = R[a]; R[a] = v + st; return v; }; case 4: return () => R[a] -= st;
+      case 5: return () => { const d = f16() << 16 >> 16; return R[a] + d | 0; }; case 6: return () => index(R[a]);
+    }
+    return [() => f16() << 16 >> 16, f32, () => { const p = pc; return p + (f16() << 16 >> 16) | 0; }, () => index(pc)][r];
+  }
+  const EC = [0, 0, 4, 4, 6, 8, 10], EX = [8, 12, 8, 10, 4], ec = (m, r, s) => m < 2 ? 0 : (m < 7 ? EC[m] : EX[r]) + (s === 4 ? 4 : 0);
+  function get(m, r, s) { // value reader; bytes and words come zero-extended
+    if (m < 2) { const n = m * 8 + r; return s === 4 ? () => R[n] : s === 2 ? () => R[n] & 0xffff : () => R[n] & 255; }
+    if (m === 7 && r === 4) return s === 4 ? f32 : s === 2 ? f16 : () => f16() & 255;
+    const a = addr(m, r, s), q = (m === 7 && r > 1 ? OPREAD : READ)[s]; return () => q(a());
+  }
+  const setD = s => s === 4 ? (r, v) => { R[r] = v; } : s === 2 ? (r, v) => { R[r] = R[r] & ~0xffff | v & 0xffff; } : (r, v) => { R[r] = R[r] & ~255 | v & 255; };
+  function rmw(m, r, s, f, cr, cm) { // read, change, write back
+    if (m === 0) { const p = setD(s), g = get(0, r, s); return () => { p(r, f(g())); cyc += cr; }; }
+    const a = addr(m, r, s), q = READ[s], w = WRITE[s], c = cm + ec(m, r, s); return () => { const e = a(); w(e, f(q(e))); cyc += c; };
+  }
+  // ---- arithmetic on values shifted to the top of 32 bits
+  const nz = sh => v => { fN = fZ = v << sh; fV = fC = 0; return v; };
+  const ADD = (sh, x) => (d, s) => { const a = d << sh, b = s << sh, r = a + b + (x && fX ? 1 << sh : 0) | 0; fV = ((a ^ r) & (b ^ r)) >>> 31; fC = fX = ((a & b) | ((a | b) & ~r)) >>> 31; fN = r; fZ = x ? fZ | r : r; return sh ? r >>> sh : r; };
+  const SUB = (sh, x, cmp) => (d, s) => { const a = d << sh, b = s << sh, r = a - b - (x && fX ? 1 << sh : 0) | 0; fV = ((a ^ b) & (a ^ r)) >>> 31; fC = ((b & ~a) | ((b | ~a) & r)) >>> 31; if (!cmp) fX = fC; fN = r; fZ = x ? fZ | r : r; return sh ? r >>> sh : r; };
+  const fns = {}; for (const s of [1, 2, 4]) { const sh = SH[s], n = nz(sh); fns[s] = { nz: n, add: ADD(sh), sub: SUB(sh), addx: ADD(sh, true), subx: SUB(sh, true), cmp: SUB(sh, false, true), or: (d, v) => n(d | v), and: (d, v) => n(d & v), eor: (d, v) => n(d ^ v) }; }
+  function abcd(d, s) { let r = (d & 15) + (s & 15) + fX, c = 0; if (r > 9) r += 6; r += (d & 0xf0) + (s & 0xf0); if (r > 0x9f) { r += 0x60; c = 1; } fC = fX = c; r &= 255; fN = r << 24; fZ |= r; return r; }
+  function sbcd(d, s) { let r = (d & 15) - (s & 15) - fX, c = 0; if (r < 0) r -= 6; r += (d & 0xf0) - (s & 0xf0); if (r < 0) { r -= 0x60; c = 1; } fC = fX = c; r &= 255; fN = r << 24; fZ |= r; return r; }
+  function shift(kind, left, s, v, n) { // 0 arithmetic, 1 logical, 2 through X, 3 rotate; v is zero-extended (or int32)
+    const bits = s * 8, top = 2 ** (bits - 1); v = s === 4 ? v >>> 0 : v; let c = 0; fV = 0;
+    if (n === 0) { c = kind === 2 ? fX : 0; }
+    else if (kind === 3) { const k = n % bits; if (k) v = left ? (v * 2 ** k) % 2 ** bits + Math.floor(v / 2 ** (bits - k)) : Math.floor(v / 2 ** k) + (v % 2 ** k) * 2 ** (bits - k); c = left ? v % 2 : v >= top ? 1 : 0; }
+    else if (kind === 2) { for (let i = 0; i < n; i++) { if (left) { c = v >= top ? 1 : 0; v = (v * 2) % 2 ** bits + fX; } else { c = v % 2; v = Math.floor(v / 2) + (fX ? top : 0); } fX = c; } }
+    else if (left) { const sg = v >= top; for (let i = 0; i < n; i++) { c = v >= top ? 1 : 0; v = (v * 2) % 2 ** bits; if (kind === 0 && v >= top !== sg) fV = 1; if (v === 0 && i < n - 1) { c = 0; if (n > bits) break; } } fX = c; }
+    else { const sg = kind === 0 && v >= top; for (let i = 0; i < n; i++) { c = v % 2; v = Math.floor(v / 2) + (sg ? top : 0); } fX = c; }
+    fC = c; fN = fZ = v << SH[s]; return s === 4 ? v | 0 : v;
+  }
+  const bad = op => () => { pc -= 2; trap(op >> 12 === 10 ? 10 : op >> 12 === 15 ? 11 : 4, 34); };
+  const priv = f => () => { if (!S) { pc -= 2; trap(8, 34); } else f(); };
+  function ok(m, r, set) { // which addressing modes an instruction takes: 'd' data, 'm' memory, 'a' alterable, 'c' control
+    if (m === 1) return set.includes('A'); if (m === 0) return !/[mc]/.test(set); if (m === 7 && r > 4) return false; if (/a/.test(set) && m === 7 && r > 1) return false; if (/c/.test(set) && (m === 3 || m === 4 || m === 7 && r === 4)) return false; return true;
+  }
+  function decode(op) {
+    const m = op >> 3 & 7, r = op & 7, q = op >> 9 & 7, o = op >> 6 & 7, s = [1, 2, 4][op >> 6 & 3], F = fns[s], I2 = s === 4;
+    switch (op >> 12) {
+      case 0: {
+        if (op & 0x100 && m === 1) { // MOVEP
+          const l = op & 0x40, w = op & 0x80; return () => { let a = R[8 + r] + x16(f16()); if (w) { const v = R[q]; if (l) { w8(a, v >>> 24); w8(a + 2, v >> 16 & 255); a += 4; } w8(a, v >> 8 & 255); w8(a + 2, v & 255); } else { let v = 0; for (let i = 0; i < (l ? 4 : 2); i++, a += 2) v = v << 8 | r8(a); if (l) R[q] = v; else R[q] = R[q] & ~0xffff | v; } cyc += l ? 24 : 16; };
+        }
+        if (op & 0x100 || q === 4) { // bit operations
+          const st = !(op & 0x100), k = op >> 6 & 3, num = st ? f16 : () => R[q]; if (!ok(m, r, k ? 'a' : 'd')) break; const x = st ? 4 : 0;
+          const f = (v, b) => { fZ = v & b; return k === 1 ? v ^ b : k === 2 ? v & ~b : v | b; };
+          if (m === 0) return () => { const b = 1 << (num() & 31); if (k) R[r] = f(R[r], b); else fZ = R[r] & b; cyc += (k === 2 ? 10 : k ? 8 : 6) + x; };
+          if (!k) { const g = get(m, r, 1), c = 4 + x + ec(m, r, 1); return () => { const b = 1 << (num() & 7); fZ = g() & b; cyc += c; }; }
+          const a = addr(m, r, 1), c = 8 + x + ec(m, r, 1); return () => { const b = 1 << (num() & 7), e = a(); w8(e, f(r8(e), b)); cyc += c; };
+        }
+        if (!s || q === 7) break; const im = get(7, 4, s);
+        if (m === 7 && r === 4) { if (q > 5 || (q !== 0 && q !== 1 && q !== 5) || s === 4) break; const f = q === 0 ? (a, b) => a | b : q === 1 ? (a, b) => a & b : (a, b) => a ^ b; return s === 1 ? () => { setCCR(f(getCCR(), im())); cyc += 20; } : priv(() => { setSR(f(getSR(), im()) & 0xa71f); cyc += 20; }); }
+        if (!ok(m, r, 'a')) break;
+        if (q === 6) { const g = get(m, r, s), c = m ? (I2 ? 12 : 8) + ec(m, r, s) : I2 ? 14 : 8; return () => { const v = im(); F.cmp(g(), v); cyc += c; }; }
+        const f = [F.or, F.and, F.sub, F.add, 0, F.eor][q]; let v = 0; const go = rmw(m, r, s, d => f(d, v), I2 ? 16 : 8, I2 ? 20 : 12); return () => { v = im(); go(); };
+      }
+      case 1: case 2: case 3: {
+        const z = [0, 1, 4, 2][op >> 12], dm = o, g = get(m, r, z), c = 4 + ec(m, r, z); if (!ok(m, r, z === 1 ? 'd' : 'dA')) break;
+        if (dm === 1) { if (z === 1) break; return z === 2 ? () => { R[8 + q] = g() << 16 >> 16; cyc += c; } : () => { R[8 + q] = g(); cyc += c; }; }
+        const sh = SH[z]; if (dm === 0) { if (z === 4) return () => { fN = fZ = R[q] = g(); fV = fC = 0; cyc += c; }; const mask = z === 1 ? 255 : 0xffff; return () => { const v = g(); R[q] = R[q] & ~mask | v; fN = fZ = v << sh; fV = fC = 0; cyc += c; }; }
+        if (dm === 7 && q > 1) break; const a = addr(dm, q, z), w = WRITE[z], cc = c + ec(dm, q, z) - (dm === 4 ? 2 : 0); return () => { const v = g(); w(a(), v); fN = fZ = v << sh; fV = fC = 0; cyc += cc; };
+      }
+      case 4: return misc(op, m, r, q, s, F, I2) || bad(op);
+      case 5: {
+        const n = q || 8, cc = COND[op >> 8 & 15];
+        if (!s) {
+          if (m === 1) return () => { const at = pc, d = x16(f16()); if (cc()) { cyc += 12; return; } const v = R[r] - 1 & 0xffff; R[r] = R[r] & ~0xffff | v; if (v !== 0xffff) { pc = at + d; cyc += 10; } else cyc += 14; };
+          if (!ok(m, r, 'a')) break; if (m === 0) return () => { const t = cc(); R[r] = R[r] & ~255 | (t ? 255 : 0); cyc += t ? 6 : 4; }; const a = addr(m, r, 1), c = 8 + ec(m, r, 1); return () => { w8(a(), cc() ? 255 : 0); cyc += c; };
+        }
+        if (m === 1) { if (s === 1) break; const d = op & 0x100 ? -n : n; return () => { R[8 + r] += d; cyc += 8; }; } if (!ok(m, r, 'a')) break;
+        const f = op & 0x100 ? F.sub : F.add; return rmw(m, r, s, d => f(d, n), I2 ? 8 : 4, I2 ? 12 : 8);
+      }
+      case 6: {
+        const d = op << 24 >> 24, c = op >> 8 & 15, cc = COND[c]; if (c === 1) return d ? () => { push32(pc); pc += d; cyc += 18; } : () => { const at = pc, w = x16(f16()); push32(pc); pc = at + w; cyc += 18; };
+        return d ? () => { if (cc()) { pc += d; cyc += 10; } else cyc += 8; } : () => { const at = pc, w = x16(f16()); if (cc()) { pc = at + w; cyc += 10; } else cyc += 12; };
+      }
+      case 7: { if (op & 0x100) break; const v = op << 24 >> 24; return () => { fN = fZ = R[q] = v; fV = fC = 0; cyc += 4; }; }
+      case 8: case 12: {
+        const and = op >> 12 === 12;
+        if (!s) { // MULU MULS DIVU DIVS
+          if (!ok(m, r, 'd')) break; const g = get(m, r, 2), c = ec(m, r, 2), sg = op & 0x100;
+          if (and) return sg ? () => { const v = g() << 16 >> 16, x = v ^ v << 1; let n = 0; for (let b = x & 0xffff; b; b &= b - 1) n++; fN = fZ = R[q] = Math.imul(v, R[q] << 16 >> 16); fV = fC = 0; cyc += 38 + 2 * n + c; } : () => { const v = g(); let n = 0; for (let b = v; b; b &= b - 1) n++; fN = fZ = R[q] = Math.imul(v, R[q] & 0xffff); fV = fC = 0; cyc += 38 + 2 * n + c; };
+          return () => {
+            const v = sg ? g() << 16 >> 16 : g(); if (!v) { fC = 0; trap(5, 38 + c); return; } const a = sg ? R[q] : R[q] >>> 0, d = Math.trunc(a / v), e = a - d * v; fC = 0; cyc += (sg ? 150 : 130) + c;
+            if (sg ? d > 32767 || d < -32768 : d > 65535) { fV = 1; fN = -1; fZ = 1; return; } fV = 0; fN = fZ = d << 16; R[q] = e << 16 | d & 0xffff;
+          };
+        }
+        if (op & 0x100 && m < 2) {
+          if (s === 1) { const f = and ? abcd : sbcd; return m ? () => { const v = r8(R[8 + r] -= r === 7 ? 2 : 1), a = R[8 + q] -= q === 7 ? 2 : 1; w8(a, f(r8(a), v)); cyc += 18; } : () => { R[q] = R[q] & ~255 | f(R[q] & 255, R[r] & 255); cyc += 6; }; }
+          if (!and) break; const k = op >> 3 & 31, a = k === 9 ? 8 + q : q, b = k === 8 ? r : 8 + r; if (k !== 8 && k !== 9 && k !== 17) break; return () => { const t = R[a]; R[a] = R[b]; R[b] = t; cyc += 6; };
+        }
+        return alu(op, m, r, q, s, and ? F.and : F.or, 'd') || bad(op);
+      }
+      case 9: case 13: {
+        const add = op >> 12 === 13; if (!s) { const z = op & 0x100 ? 4 : 2; if (!ok(m, r, 'dA')) break; const g = get(m, r, z), c = ec(m, r, z) + (z === 4 && m > 1 && !(m === 7 && r === 4) ? 6 : 8); return z === 4 ? add ? () => { const v = g(); R[8 + q] += v; cyc += c; } : () => { const v = g(); R[8 + q] -= v; cyc += c; } : add ? () => { const v = g() << 16 >> 16; R[8 + q] += v; cyc += c; } : () => { const v = g() << 16 >> 16; R[8 + q] -= v; cyc += c; }; }
+        if (op & 0x100 && m < 2) { const f = add ? F.addx : F.subx, g = READ[s], w = WRITE[s], p = setD(s), a = get(0, q, s), b = get(0, r, s); return m ? () => { const v = g(R[8 + r] -= s === 1 && r === 7 ? 2 : s), e = R[8 + q] -= s === 1 && q === 7 ? 2 : s; w(e, f(g(e), v)); cyc += I2 ? 30 : 18; } : () => { p(q, f(a(), b())); cyc += I2 ? 8 : 4; }; }
+        return alu(op, m, r, q, s, add ? F.add : F.sub, 'dA') || bad(op);
+      }
+      case 11: {
+        if (!s) { const z = op & 0x100 ? 4 : 2; if (!ok(m, r, 'dA')) break; const g = get(m, r, z), c = 6 + ec(m, r, z), f = fns[4].cmp; return z === 4 ? () => { const v = g(); f(R[8 + q], v); cyc += c; } : () => { const v = g() << 16 >> 16; f(R[8 + q], v); cyc += c; }; }
+        if (op & 0x100) {
+          if (m === 1) { const g = READ[s]; return () => { const a = R[8 + r]; R[8 + r] += s === 1 && r === 7 ? 2 : s; const v = g(a), b = R[8 + q]; R[8 + q] += s === 1 && q === 7 ? 2 : s; F.cmp(g(b), v); cyc += I2 ? 20 : 12; }; }
+          if (!ok(m, r, 'a')) break; const g = get(0, q, s); return rmw(m, r, s, d => F.eor(d, g()), I2 ? 8 : 4, I2 ? 12 : 8);
+        }
+        if (!ok(m, r, 'dA')) break; const g = get(m, r, s), d = get(0, q, s), c = (I2 ? 6 : 4) + ec(m, r, s); return () => { const v = g(); F.cmp(d(), v); cyc += c; };
+      }
+      case 14: {
+        const left = !!(op & 0x100); if (!s) { if (op & 0x800 || m < 2 || !ok(m, r, 'a')) break; return rmw(m, r, 2, v => shift(q & 3, left, 2, v, 1), 0, 8); }
+        const k = op >> 3 & 3, g = get(0, r, s), p = setD(s), b = I2 ? 8 : 6, n = q || 8; return op & 32 ? () => { const t = R[q] & 63; p(r, shift(k, left, s, g(), t)); cyc += b + 2 * t; } : () => { p(r, shift(k, left, s, g(), n)); cyc += b + 2 * n; };
+      }
+    }
+    return bad(op);
+  }
+  function alu(op, m, r, q, s, f, set) { // OR AND ADD SUB between a data register and memory
+    const p = setD(s), d = get(0, q, s), l = s === 4;
+    if (op & 0x100) return ok(m, r, 'ma') && rmw(m, r, s, v => f(v, d()), 0, l ? 12 : 8);
+    if (!ok(m, r, set)) return null; const g = get(m, r, s), c = (l ? m < 2 || m === 7 && r === 4 ? 8 : 6 : 4) + ec(m, r, s); return () => { const v = g(); p(q, f(d(), v)); cyc += c; };
+  }
+  function misc(op, m, r, q, s, F, l) {
+    const JC = m < 7 ? [0, 0, 0, 0, 0, 2, 6][m] : [2, 4, 2, 6][r];
+    if ((op & 0x1c0) === 0x1c0) { if (!ok(m, r, 'c')) return null; const a = addr(m, r, 4), c = [0, 0, 4, 0, 0, 8, 12][m] || [8, 12, 8, 12][r]; return () => { R[8 + q] = a(); cyc += c; }; } // LEA
+    if ((op & 0x1c0) === 0x180) { if (!ok(m, r, 'd')) return null; const g = get(m, r, 2), c = 10 + ec(m, r, 2); return () => { const v = g() << 16 >> 16, d = R[q] << 16 >> 16; cyc += c; if (d < 0 || d > v) { fN = d < 0 ? -1 : 0; trap(6, 30); } }; } // CHK
+    if (op & 0x100) return null;
+    switch (q) {
+      case 0: if (s) return ok(m, r, 'a') && rmw(m, r, s, v => F.subx(0, v), l ? 6 : 4, l ? 12 : 8); return ok(m, r, 'a') && (m ? rmw(m, r, 2, getSR, 0, 8) : () => { R[r] = R[r] & ~0xffff | getSR(); cyc += 6; });
+      case 1: return s && ok(m, r, 'a') ? rmw(m, r, s, () => F.nz(0), l ? 6 : 4, l ? 12 : 8) : null;
+      case 2: if (s) return ok(m, r, 'a') && rmw(m, r, s, v => F.sub(0, v), l ? 6 : 4, l ? 12 : 8); { if (!ok(m, r, 'd')) return null; const g = get(m, r, 2), c = 12 + ec(m, r, 2); return () => { setCCR(g()); cyc += c; }; }
+      case 3: if (s) return ok(m, r, 'a') && rmw(m, r, s, v => F.nz(l ? ~v : ~v & (s === 1 ? 255 : 0xffff)), l ? 6 : 4, l ? 12 : 8); { if (!ok(m, r, 'd')) return null; const g = get(m, r, 2), c = 12 + ec(m, r, 2); return priv(() => { setSR(g()); cyc += c; }); }
+      case 4: {
+        if (s === 1) return ok(m, r, 'a') && rmw(m, r, 1, v => sbcd(0, v), 6, 8);
+        if (s === 2) { if (m === 0) return () => { const v = R[r]; fN = fZ = R[r] = v << 16 | v >>> 16; fV = fC = 0; cyc += 4; }; if (!ok(m, r, 'c')) return null; const a = addr(m, r, 4), c = 12 + ([0, 0, 0, 0, 0, 4, 8][m] || [4, 8, 4, 8][r] * (m === 7)); return () => { push32(a()); cyc += c; }; }
+        const z = op & 0x40 ? 4 : 2; if (m === 0) return z === 2 ? () => { const v = R[r] << 24 >> 24; R[r] = R[r] & ~0xffff | v & 0xffff; fN = fZ = v; fV = fC = 0; cyc += 4; } : () => { fN = fZ = R[r] = R[r] << 16 >> 16; fV = fC = 0; cyc += 4; };
+        const w = WRITE[z], c = 4 + ec(m, r, 2); if (m === 4) return () => { const k = f16(); let a = R[8 + r], n = 0; for (let i = 0; i < 16; i++) if (k >> i & 1) { a -= z; w(a, z === 4 ? R[15 - i] : R[15 - i] & 0xffff); n++; } R[8 + r] = a; cyc += 8 + n * z * 2; };
+        if (!ok(m, r, 'ca')) return null; const e = addr(m, r, z); return () => { const k = f16(); let a = e(), n = 0; for (let i = 0; i < 16; i++) if (k >> i & 1) { w(a, z === 4 ? R[i] : R[i] & 0xffff); a += z; n++; } cyc += c + n * z * 2; };
+      }
+      case 5: if (s) { if (!ok(m, r, 'a')) return null; const g = get(m, r, s), c = 4 + ec(m, r, s); return () => { F.nz(g()); cyc += c; }; } if (op === 0x4afc) return null; return ok(m, r, 'a') && rmw(m, r, 1, v => { fns[1].nz(v); return v | 128; }, 4, 10);
+      case 6: {
+        if (s === 1 || s === 2) return null; const z = op & 0x40 ? 4 : 2, g = (m === 7 && r > 1 ? OPREAD : READ)[z], c = 8 + ec(m, r, 2);
+        const load = (a, k) => { let n = 0; for (let i = 0; i < 16; i++) if (k >> i & 1) { R[i] = z === 4 ? g(a) : g(a) << 16 >> 16; a += z; n++; } cyc += c + n * z * 2; return a; };
+        if (m === 3) return () => { const k = f16(), a = load(R[8 + r], k); R[8 + r] = a; }; if (m === 0 || !ok(m, r, 'c')) return null; const e = addr(m, r, z); return () => { const k = f16(); load(e(), k); };
+      }
+      case 7: {
+        if (s === 4 || !s) { if (!ok(m, r, 'c')) return null; const a = addr(m, r, 4), j = s === 0 || op & 0x40; return op & 0x40 ? () => { pc = a(); cyc += 8 + JC; } : () => { const e = a(); push32(pc); pc = e; cyc += 16 + JC; }; }
+        if (s !== 2) return null; const n = op & 15; if (m < 2) return () => trap(32 + n, 34);
+        if (m === 2) return () => { const d = x16(f16()); push32(R[8 + r]); R[8 + r] = R[15]; R[15] += d; cyc += 16; }; if (m === 3) return () => { R[15] = R[8 + r]; R[8 + r] = pop32(); cyc += 12; };
+        if (m === 4) return priv(() => { other = R[8 + r]; cyc += 4; }); if (m === 5) return priv(() => { R[8 + r] = other; cyc += 4; });
+        switch (op) {
+          case 0x4e70: return priv(() => { cyc += 132; }); case 0x4e71: return () => { cyc += 4; }; case 0x4e72: return priv(() => { setSR(f16() & 0xa71f); stopped = true; cyc += 4; });
+          case 0x4e73: return priv(() => { const sr = pop16(), p = pop32(); setSR(sr & 0xa71f); pc = p; cyc += 20; }); case 0x4e75: return () => { pc = pop32(); cyc += 16; };
+          case 0x4e76: return () => { cyc += 4; if (fV) trap(7, 30); }; case 0x4e77: return () => { setCCR(pop16()); pc = pop32(); cyc += 20; };
+        }
+      }
+    }
+    return null;
+  }
+  return {
+    R, get pc() { return pc; }, get sr() { return getSR(); }, get cyc() { return cyc; }, set cyc(v) { cyc = v; },
+    reset() { R.fill(0); S = 1; I = 7; other = irq = cyc = 0; stopped = false; setCCR(0); R[15] = o32(0); pc = o32(4); look = true; },
+    raise(bits) { irq |= bits; look = true; },
+    run(end) {
+      while (cyc < end) {
+        if (look) { look = false; if (irq > I || irq === 7) { const l = irq; irq = 0; stopped = false; trap(24 + l, 44); I = l; bus.ack(); } }
+        if (stopped) { cyc = end; return; }
+        const op = op16(pc); pc += 2; (T[op] || (T[op] = decode(op)))();
+      }
+    }
+  };
+}
+
+// Zilog Z80, as far as the QSound driver program needs it (all documented instructions, no I/O ports).
+function makeZ80(rd, wr) {
+  const r = new Uint8Array(8), alt = new Uint8Array(8); // B C D E H L F A; F sits at 6, where (HL) is in the opcode table
+  let ix = 0, iy = 0, sp = 0, pc = 0, im = 0, iff = 0, iff2 = 0, ir = 0, halt = false, irq = false, cyc = 0, held = 0;
+  const S = 128, Z = 64, H = 16, P = 4, N = 2, C = 1, SZP = new Uint8Array(256), SZ = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) { let p = i; p ^= p >> 4; p ^= p >> 2; p ^= p >> 1; SZ[i] = (i & S) | (i ? 0 : Z); SZP[i] = SZ[i] | (p & 1 ? 0 : P); }
+  const f8 = () => { const v = rd(pc); pc = pc + 1 & 0xffff; return v; }, f16 = () => { const l = f8(); return l | f8() << 8; }, s8 = v => v << 24 >> 24;
+  const r16 = a => rd(a) | rd(a + 1 & 0xffff) << 8, w16 = (a, v) => { wr(a, v & 255); wr(a + 1 & 0xffff, v >> 8); };
+  const push = v => { sp = sp - 2 & 0xffff; w16(sp, v); }, pop = () => { const v = r16(sp); sp = sp + 2 & 0xffff; return v; };
+  const HL = () => r[4] << 8 | r[5], BC = () => r[0] << 8 | r[1], DE = () => r[2] << 8 | r[3], set = (i, v) => { r[i] = v >> 8; r[i + 1] = v; };
+  const cond = y => { const f = r[6]; return ((y >> 1 === 0 ? f & Z : y >> 1 === 1 ? f & C : y >> 1 === 2 ? f & P : f & S) !== 0) === !!(y & 1); };
+  function alu(k, v) {
+    const a = r[7], c = r[6] & 1; let t;
+    switch (k) {
+      case 0: case 1: t = a + v + (k ? c : 0); r[6] = SZ[t & 255] | (a ^ v ^ t) & H | ((a ^ t) & (v ^ t) & 128) >> 5 | t >> 8 & 1; r[7] = t; return;
+      case 2: case 3: case 7: t = a - v - (k === 3 ? c : 0); r[6] = SZ[t & 255] | (a ^ v ^ t) & H | ((a ^ v) & (a ^ t) & 128) >> 5 | N | t >> 8 & 1; if (k !== 7) r[7] = t; return;
+      case 4: r[7] = a & v; r[6] = SZP[r[7]] | H; return; case 5: r[7] = a ^ v; r[6] = SZP[r[7]]; return; case 6: r[7] = a | v; r[6] = SZP[r[7]]; return;
+    }
+  }
+  const inc = v => { const t = v + 1 & 255; r[6] = r[6] & C | SZ[t] | ((t & 15) === 0 ? H : 0) | (t === 128 ? P : 0); return t; }, dec = v => { const t = v - 1 & 255; r[6] = r[6] & C | SZ[t] | ((t & 15) === 15 ? H : 0) | (t === 127 ? P : 0) | N; return t; };
+  function rot(y, v) {
+    let c, t; switch (y) { case 0: c = v >> 7; t = v << 1 | c; break; case 1: c = v & 1; t = v >> 1 | c << 7; break; case 2: c = v >> 7; t = v << 1 | r[6] & 1; break; case 3: c = v & 1; t = v >> 1 | (r[6] & 1) << 7; break; case 4: c = v >> 7; t = v << 1; break; case 5: c = v & 1; t = v >> 1 | v & 128; break; case 6: c = v >> 7; t = v << 1 | 1; break; default: c = v & 1; t = v >> 1; }
+    t &= 255; r[6] = SZP[t] | c; return t;
+  }
+  const add16 = (a, b) => { const t = a + b; r[6] = r[6] & (S | Z | P) | (a ^ b ^ t) >> 8 & H | t >> 16 & 1; return t & 0xffff; };
+  function step(px) { // px: 0 plain, 1 IX, 2 IY
+    const op = f8(), x = op >> 6, y = op >> 3 & 7, z = op & 7; let v, a;
+    const hl = px === 0 ? HL() : px === 1 ? ix : iy, setHL = v => { if (px === 0) { r[4] = v >> 8; r[5] = v; } else if (px === 1) ix = v & 0xffff; else iy = v & 0xffff; };
+    const mem = () => { if (px === 0) return hl; cyc += 8; return hl + s8(f8()) & 0xffff; };
+    const get = i => i === 6 ? rd(mem()) : px && (i === 4 || i === 5) ? i === 4 ? hl >> 8 : hl & 255 : r[i], put = (i, v) => { if (i === 6) wr(mem(), v); else if (px && i === 4) setHL(hl & 255 | v << 8); else if (px && i === 5) setHL(hl & 0xff00 | v); else r[i] = v; };
+    const rp = i => i === 0 ? BC() : i === 1 ? DE() : i === 2 ? hl : sp, setRP = (i, v) => { if (i < 2) set(i * 2, v); else if (i === 2) setHL(v); else sp = v & 0xffff; };
+    switch (x) {
+      case 1: if (op === 0x76) { halt = true; cyc += 4; return; } if (y === 6) { a = mem(); wr(a, r[z]); cyc += 7; } else if (z === 6) { r[y] = rd(mem()); cyc += 7; } else { put(y, get(z)); cyc += 4; } return;
+      case 2: alu(y, get(z)); cyc += z === 6 ? 7 : 4; return;
+      case 0: switch (z) {
+        case 0: if (y === 0) { cyc += 4; return; } if (y === 1) { for (const i of [6, 7]) { v = r[i]; r[i] = alt[i]; alt[i] = v; } cyc += 4; return; } v = s8(f8()); if (y === 2) { r[0]--; if (r[0]) { pc = pc + v & 0xffff; cyc += 13; } else cyc += 8; return; } if (y === 3 || cond(y - 4)) { pc = pc + v & 0xffff; cyc += 12; } else cyc += 7; return;
+        case 1: if (y & 1) { setHL(add16(hl, rp(y >> 1))); cyc += 11; } else { setRP(y >> 1, f16()); cyc += 10; } return;
+        case 2: switch (y) { case 0: wr(BC(), r[7]); cyc += 7; return; case 1: r[7] = rd(BC()); cyc += 7; return; case 2: wr(DE(), r[7]); cyc += 7; return; case 3: r[7] = rd(DE()); cyc += 7; return; case 4: w16(f16(), hl); cyc += 16; return; case 5: setHL(r16(f16())); cyc += 16; return; case 6: wr(f16(), r[7]); cyc += 13; return; default: r[7] = rd(f16()); cyc += 13; return; }
+        case 3: setRP(y >> 1, rp(y >> 1) + (y & 1 ? -1 : 1)); cyc += 6; return;
+        case 4: case 5: if (y === 6) { a = mem(); wr(a, z === 4 ? inc(rd(a)) : dec(rd(a))); cyc += 11; } else { put(y, z === 4 ? inc(get(y)) : dec(get(y))); cyc += 4; } return;
+        case 6: if (y === 6) { a = mem(); wr(a, f8()); cyc += px ? 7 : 10; } else { put(y, f8()); cyc += 7; } return;
+        default: cyc += 4; { const A = r[7], F = r[6]; switch (y) {
+          case 0: r[7] = A << 1 | A >> 7; r[6] = F & (S | Z | P) | A >> 7; return; case 1: r[7] = A >> 1 | A << 7; r[6] = F & (S | Z | P) | A & 1; return; case 2: r[7] = A << 1 | F & 1; r[6] = F & (S | Z | P) | A >> 7; return; case 3: r[7] = A >> 1 | (F & 1) << 7; r[6] = F & (S | Z | P) | A & 1; return;
+          case 4: { let d = 0, c = F & 1; if (F & H || (A & 15) > 9) d = 6; if (c || A > 0x99) { d |= 0x60; c = 1; } const t = F & N ? A - d : A + d; r[7] = t; r[6] = SZP[t & 255] | (A ^ t) & H | F & N | c; return; }
+          case 5: r[7] = ~A; r[6] = F | H | N; return; case 6: r[6] = F & (S | Z | P) | C; return; default: r[6] = F & (S | Z | P) | (F & 1 ? H : C);
+        } } return;
+      }
+    }
+    switch (z) {
+      case 0: if (cond(y)) { pc = pop(); cyc += 11; } else cyc += 5; return;
+      case 1: if (!(y & 1)) { v = pop(); if (y === 6) { r[7] = v >> 8; r[6] = v; } else setRP(y >> 1, v); cyc += 10; return; } if (y === 1) { pc = pop(); cyc += 10; } else if (y === 3) { for (let i = 0; i < 6; i++) { v = r[i]; r[i] = alt[i]; alt[i] = v; } cyc += 4; } else if (y === 5) { pc = hl; cyc += 4; } else { sp = hl; cyc += 6; } return;
+      case 2: v = f16(); if (cond(y)) pc = v; cyc += 10; return;
+      case 3: switch (y) {
+        case 0: pc = f16(); cyc += 10; return;
+        case 1: { let d = 0; if (px) { d = hl + s8(f8()) & 0xffff; cyc += 8; } const o = f8(), oy = o >> 3 & 7, i = o & 7, m = px || i === 6, e = px ? d : hl; v = m ? rd(e) : r[i]; cyc += m ? 15 : 8; if (o >> 6 === 1) { r[6] = r[6] & C | H | (v >> oy & 1 ? oy === 7 ? S : 0 : Z | P); if (m) cyc -= 3; return; } v = o >> 6 === 0 ? rot(oy, v) : o >> 6 === 2 ? v & ~(1 << oy) : v | 1 << oy; if (m) wr(e, v); if (i !== 6) r[i] = v; return; }
+        case 2: f8(); cyc += 11; return; case 3: f8(); r[7] = 255; cyc += 11; return;
+        case 4: v = r16(sp); w16(sp, hl); setHL(v); cyc += 19; return; case 5: v = HL(); set(4, DE()); set(2, v); cyc += 4; return; case 6: iff = iff2 = 0; cyc += 4; return; default: iff = iff2 = 1; held = 1; cyc += 4; return;
+      }
+      case 4: v = f16(); if (cond(y)) { push(pc); pc = v; cyc += 17; } else cyc += 10; return;
+      case 5: if (!(y & 1)) { push(y === 6 ? r[7] << 8 | r[6] : rp(y >> 1)); cyc += 11; return; } if (y === 1) { v = f16(); push(pc); pc = v; cyc += 17; return; } if (y === 5) { ed(); return; } cyc += 4; step(y === 3 ? 1 : 2); return;
+      case 6: alu(y, f8()); cyc += 7; return;
+      default: push(pc); pc = y * 8; cyc += 11;
+    }
+  }
+  function ed() {
+    const op = f8(), x = op >> 6, y = op >> 3 & 7, z = op & 7; let v, t; cyc += 8;
+    if (x === 1) switch (z) {
+      case 0: if (y !== 6) r[y] = 255; r[6] = r[6] & C | SZP[255]; cyc += 4; return; case 1: cyc += 4; return;
+      case 2: { const a = HL(), b = [BC(), DE(), a, sp][y >> 1], c = r[6] & 1; t = y & 1 ? a + b + c : a - b - c; const w = t & 0xffff; r[6] = w >> 8 & S | (w ? 0 : Z) | (a ^ b ^ t) >> 8 & H | (y & 1 ? (a ^ t) & (b ^ t) : (a ^ b) & (a ^ t)) >> 13 & P | (y & 1 ? 0 : N) | t >> 16 & 1; set(4, w); cyc += 7; return; }
+      case 3: v = f16(); cyc += 12; if (y & 1) { t = r16(v); if (y === 7) sp = t; else set(y - 1, t); } else w16(v, y === 6 ? sp : [BC(), DE(), HL()][y >> 1]); return;
+      case 4: v = r[7]; r[7] = 0; alu(2, v); return; case 5: pc = pop(); iff = iff2; cyc += 6; return; case 6: im = [0, 0, 1, 2][y & 3]; return;
+      default: switch (y) { case 0: cyc++; return; case 1: cyc++; return; case 2: r[7] = ir; r[6] = r[6] & C | SZ[ir] | (iff2 ? P : 0); cyc++; return; case 3: ir = ir + 7 & 127; r[7] = ir; r[6] = r[6] & C | SZ[ir] | (iff2 ? P : 0); cyc++; return;
+        case 4: v = rd(HL()); wr(HL(), v >> 4 | (r[7] & 15) << 4); r[7] = r[7] & 0xf0 | v & 15; r[6] = r[6] & C | SZP[r[7]]; cyc += 10; return; case 5: v = rd(HL()); wr(HL(), v << 4 & 255 | r[7] & 15); r[7] = r[7] & 0xf0 | v >> 4; r[6] = r[6] & C | SZP[r[7]]; cyc += 10; return; } return;
+    }
+    if (x === 2 && z < 2 && y > 3) { // block move and compare
+      const d = y & 1 ? -1 : 1; v = rd(HL()); cyc += 8; const n = BC() - 1 & 0xffff;
+      if (z === 0) { wr(DE(), v); set(2, DE() + d); r[6] = r[6] & (S | Z | C) | (n ? P : 0); } else { t = r[7] - v & 255; r[6] = r[6] & C | SZ[t] | (r[7] ^ v ^ t) & H | (n ? P : 0) | N; }
+      set(4, HL() + d); set(0, n); if (y > 5 && n && !(z && t === 0)) { pc = pc - 2 & 0xffff; cyc += 5; }
+    }
+  }
+  return {
+    get cyc() { return cyc; }, set cyc(v) { cyc = v; }, get pc() { return pc; },
+    reset() { pc = im = iff = iff2 = ir = 0; sp = 0xffff; halt = irq = false; },
+    irq() { irq = true; },
+    run(end) {
+      while (cyc < end) {
+        if (irq && iff && !held) { irq = halt = false; iff = iff2 = 0; push(pc); pc = im === 2 ? r16(0xff) : 0x38; cyc += 13; }
+        held = 0; if (halt) { cyc = Math.max(cyc, end); return; } step(0);
+      }
+    }
+  };
+}
+
+// Capcom CPS2 board, as used by Dungeons & Dragons: Shadow over Mystara.
+// The cipher follows MAME's cps2crypt.cpp (BSD-3-Clause; Paul Leaman, Andreas Naive, Nicola Salmoria, Charles MacDonald).
+function cps2Decrypt(rom, keyFile) { // rom: Uint16Array of 68000 words; returns the words as the CPU sees them when it fetches instructions
+  // each box: 64 two-bit entries packed as hex, input bits > output bits
+  const BOX = '8215bcc959daeb59a077534096eaed2d3456>36 3a65910eed089ecf4bf75946b7daede001247>27 371a72fe44e88401e91264817ed59820012367>01 bc869bd6adb11d08644479e2f26f035f013567>45 f237c48ddc7fbbe98642f4b93d4a994301236>16 9bd4128bf4a119bda21e666c4e9d2b3224567>57 48548ad057ae1fba5373db509a592ced123457>03 6cf29517d3910333dfc26a6d4445d19f013467>24 0c71220b4ea1300e349f4b4f2480cdff01567>05 ee83a3b81e51489636e3b7819e8dd85d23467>67 36d96a24e12872036909794371830c20023456>14 406bf6455c7186cbd3369ba1cfa78371012357>23 551db398f46ece294c6b7e29206373d3123457>04 3048fdc9a7021af053ecc884c4714fa1012356>13 49472b0339ebb4013e8a582465ec9f53024567>26 4a4ca5b84f8eb06f5d95cbb37030a6e0013467>57 223c54b42988a36344afc83958c5ad5703457>67 5c843250da8a2df5ddaaa44979cfa75312346>35 1aff96469724e90825020ee430e2d67d124567>14 d3b7b5f6ec1830f4e046348af9d0c4b2023567>02 733734dc54ee7a2ea6d37658c38056610246>46 ccb9752ec96fb921e425262e78fc5342134567>03 06b19a5c9e613497fa1594ec3b2a9b16013457>17 8982d2b3fe97a0a9ef50c2b7511d09e2123567>25 66edad348c7058b956da8ef200f391e72346>35 bf132513774eab4938182180dd2f1ae001357>02 a1e30d9bedccb6089a0943e6ba7326c7012357>16 9b8d749245694f59f16560abb2af83a5024567>47 256f594842e8fab432ed2497542f5d7101367>03 96c78a11548168bfa9edf44309cbbd68012456>47 e6b3850b74a6b689c1c5f21d099b1c6d023457>12 2ca6f52c1b12be23d86f4c5bc8bde0d6234567>56'.split(' ').map(t => {
+    const [a, out] = t.split('>'), ins = [...a.slice(32)].map(Number), IN = new Uint8Array(256), OUT = new Uint8Array(64);
+    for (let i = 0; i < 256; i++) ins.forEach((b, k) => { IN[i] |= (i >> b & 1) << k; });
+    for (let i = 0; i < 64; i++) { const v = parseInt(a[i >> 1], 16) >> (i & 1) * 2 & 3; OUT[i] = (v & 1) << +out[0] | (v >> 1) << +out[1]; } return { IN, OUT };
+  });
+  const K1 = [33, 58, 49, 36, 0, 31, 22, 30, 3, 16, 5, 53, 10, 41, 23, 19, 27, 39, 43, 6, 34, 12, 61, 21, 48, 13, 32, 35, 6, 42, 43, 14, 21, 41, 52, 25, 18, 47, 46, 37, 57, 53, 20, 8, 55, 54, 59, 60, 27, 33, 35, 18, 8, 15, 63, 1, 50, 44, 16, 46, 5, 4, 45, 51, 38, 25, 13, 11, 62, 29, 48, 2, 59, 61, 62, 56, 51, 57, 54, 9, 24, 63, 22, 7, 26, 42, 45, 40, 23, 14, 2, 31, 52, 28, 44, 17];
+  const K2 = [34, 9, 32, 24, 44, 54, 38, 61, 47, 13, 28, 7, 29, 58, 18, 1, 20, 60, 15, 6, 11, 43, 39, 19, 63, 23, 16, 62, 54, 40, 31, 3, 56, 61, 17, 25, 47, 38, 55, 57, 5, 4, 15, 42, 22, 7, 2, 19, 46, 37, 29, 39, 12, 30, 49, 57, 31, 41, 26, 27, 24, 36, 11, 63, 33, 16, 56, 62, 48, 60, 59, 32, 12, 30, 53, 48, 10, 0, 50, 35, 3, 59, 14, 49, 51, 45, 44, 2, 21, 33, 55, 52, 23, 28, 8, 26];
+  const SUBK = [5, 10, 14, 9, 4, 0, 15, 6, 1, 8, 3, 2, 12, 7, 13, 11, 5, 12, 7, 2, 13, 11, 9, 14, 4, 1, 6, 10, 8, 0, 15, 3, 4, 10, 2, 0, 6, 9, 12, 1, 11, 7, 15, 8, 13, 5, 14, 3, 14, 11, 12, 7, 4, 5, 2, 10, 1, 15, 0, 9, 8, 6, 13, 3];
+  const A1 = [10, 4, 6, 7, 2, 13, 15, 14], B1 = [0, 1, 3, 5, 8, 9, 11, 12], A2 = [6, 0, 2, 13, 1, 4, 14, 7], B2 = [3, 5, 9, 10, 8, 15, 12, 11];
+  const spread = (bits, k) => { const t = new Uint32Array(4); for (let i = 0; i < 96; i++) t[i / 24 | 0] |= (k[bits[i] >> 5] >>> (bits[i] & 31) & 1) << i % 24; return t; };
+  const dup = (k, i, list) => { for (const [b, s] of list) k[i] ^= (k[i] >>> b & 1) << s; };
+  // the bit shuffles before and after the rounds, as tables
+  const pick = b => { const t = new Uint8Array(65536); for (let i = 0; i < 65536; i++) { let v = 0; for (let k = 0; k < 8; k++) v |= (i >> b[k] & 1) << k; t[i] = v; } return t; }, place = b => { const t = new Uint16Array(256); for (let i = 0; i < 256; i++) for (let k = 0; k < 8; k++) t[i] |= (i >> k & 1) << b[k]; return t; };
+  const make = (A, B, first) => {
+    const pA = pick(A), pB = pick(B), qA = place(A), qB = place(B), X = BOX.slice(first, first + 16), F = [0, 1, 2, 3].map(() => new Uint8Array(256));
+    return { key(k) { for (let n = 0; n < 4; n++) { const t = F[n]; t.fill(0); for (let b = 0; b < 4; b++) { const { IN, OUT } = X[n * 4 + b], s = k[n] >>> b * 6 & 63; for (let i = 0; i < 256; i++) t[i] |= OUT[IN[i] ^ s]; } } },
+      run(v) { let l = pB[v], r = pA[v]; l ^= F[0][r]; r ^= F[1][l]; l ^= F[2][r]; r ^= F[3][l]; return qA[l] | qB[r]; } };
+  };
+  const word = new Uint16Array(10); for (let b = 0; b < 160; b++) { const n = (317 - b) % 160; if (keyFile[n >> 3] >> ((n ^ 7) & 7) & 1) word[b >> 4] |= 0x8000 >> (b & 15); }
+  const master = [(word[0] << 16 | word[1]) >>> 0, (word[2] << 16 | word[3]) >>> 0], end = Math.min(rom.length, (((~word[9] & 0x3ff) << 14 | 0x3fff) + 1) / 2 + 1), out = rom.slice();
+  const one = make(A1, B1, 0), two = make(A2, B2, 16), k1 = spread(K1, master); dup(k1, 0, [[1, 4], [2, 5], [8, 11]]); dup(k1, 1, [[0, 5], [8, 11]]); dup(k1, 2, [[1, 5], [8, 11]]); one.key(k1);
+  const sub = new Uint32Array(2);
+  for (let i = 0; i < 65536; i++) {
+    const seed = one.run(i); sub[0] = sub[1] = 0; for (let n = 0; n < 64; n++) sub[n >> 5] |= (seed >> SUBK[n] & 1) << (n & 31); sub[0] ^= master[0]; sub[1] ^= master[1];
+    const k = spread(K2, sub); dup(k, 0, [[0, 5], [6, 11]]); dup(k, 1, [[0, 5], [1, 4]]); dup(k, 2, [[2, 5], [3, 4], [7, 11]]); dup(k, 3, [[1, 5]]); two.key(k);
+    for (let a = i; a < end; a += 65536) out[a] = two.run(rom[a]);
+  }
+  return out;
+}
+
+// ---- picture: three tile layers and sprites, 384 x 224
+function makeCps2Video(gfx, vram, objs, port, A, B) {
+  const W = 384, HGT = 224, px = new Uint32Array(W * HGT), idx = new Uint16Array(W * HGT), pri = new Uint8Array(W * HGT), pal = new Uint32Array(0xc00).fill(0xff000000), obj = new Uint16Array(4096); let priCtrl = 0, next = 0;
+  const base = (n, size) => (A[n] * 256 & ~(size - 1) & 0x3ffff) >> 1, vr = i => i < 0x18000 ? vram[i] : 0;
+  function palette() {
+    const b = base(5, 0x400), ctrl = B[0x18]; let p = b;
+    for (let page = 0; page < 6; page++) { if (ctrl >> page & 1) for (let i = 0; i < 512; i++) { const c = vr(p++), l = (15 + (c >> 12 << 1)) * 17 / 45; pal[page * 512 + i] = 0xff000000 | (c & 15) * l << 16 | (c >> 4 & 15) * l << 8 | (c >> 8 & 15) * l; } else if (p !== b) p += 512; }
+  }
+  function layer(n, y, mark) { // one line of a tile layer; n: 1 = 8x8, 2 = 16x16, 3 = 32x32 tiles
+    const sh = n + 2, map = base(n, 0x4000), o = y * W, sy = y + 16 + A[7 + n * 2 - 2] & (64 << sh) - 1; let sx = A[6 + n * 2 - 2] + 64;
+    if (n === 2 && A[17] & 1) sx += vr(base(4, 0x800) + (y + 16 + A[16] & 0x3ff));
+    const size = 1 << sh, row = sy >> sh, fine = sy & size - 1, words = size >> 3, wm = (64 << sh) - 1, low = n === 1 ? 31 : n === 2 ? 15 : 7, lb = 6 - n, rowBits = (row & low) + ((row & ~low) << 6), bank = 0x20000 << 4, page = n << 5;
+    let x = -((sx &= wm) & size - 1), col = sx >> sh;
+    const stride = n === 1 ? 2 : words, tile = n === 1 ? 16 : size * words;
+    for (; x < W; x += size, col = col + 1 & 63) {
+      const a = map + (rowBits + (col << lb)) * 2, code = vr(a), at = vr(a + 1); if (n === 3 && code > 0x3fff) continue; const fy = at & 0x40 ? size - 1 - fine : fine, fx = at & 0x20, c = ((at & 31) + page) << 4; let g = bank + code * tile + fy * stride + (n === 1 ? col & 1 : 0);
+      for (let w = 0; w < words; w++) {
+        let v = ~gfx[g + (fx ? words - 1 - w : w)]; if (v === 0) continue; let d = o + x + w * 8, X = x + w * 8;
+        for (let i = 0; i < 8; i++, X++, d++) { const p = fx ? v >>> 28 - i * 4 & 15 : v >>> i * 4 & 15; if (p && X >= 0 && X < W) { idx[d] = c | 15 - p; pri[d] |= mark; } }
+      }
+    }
+  }
+  function sprites(y0, y1, masks) {
+    let last = 0; while (last < 4096 && obj[last + 1] < 0x8000 && obj[last + 3] < 0xff00) last += 4;
+    const ox = port[4], oy = port[5];
+    for (let i = last - 4; i >= 0; i -= 4) {
+      let x = obj[i], y = obj[i + 1]; const at = obj[i + 3], mask = masks[x >> 13], code = obj[i + 2] + ((y & 0x6000) << 3), nx = (at >> 8 & 15) + 1, ny = (at >> 12) + 1, fx = at & 32, fy = at & 64, c = (at & 31) << 4;
+      if (!(at & 128)) { x -= ox; y -= oy; }
+      for (let r = 0; r < ny; r++) {
+        let sy = (y + r * 16 + 16 & 0x3ff) - 16; if (sy > 1000) sy -= 1024; if (sy >= y1 || sy <= y0 - 16) continue; const tr = fy ? ny - 1 - r : r;
+        for (let q = 0; q < nx; q++) {
+          let sx = (x + q * 16 + 64 & 0x3ff) - 64; if (sx >= W || sx <= -16) continue; const t = fx || fy ? code + (fx ? nx - 1 - q : q) + tr * 16 : (code & ~15) + (code + q & 15) + tr * 16; if (t >= 0x30000) continue;
+          for (let l = Math.max(0, y0 - sy), e = Math.min(16, y1 - sy); l < e; l++) {
+            const g = t * 32 + (fy ? 15 - l : l) * 2;
+            for (let w = 0; w < 2; w++) { const v = ~gfx[g + (fx ? 1 - w : w)]; if (v === 0) continue; let X = sx + w * 8, d = (sy + l) * W + X; for (let k = 0; k < 8; k++, X++, d++) { const p = fx ? v >>> 28 - k * 4 & 15 : v >>> k * 4 & 15; if (p && X >= 0 && X < W) { const m = pri[d]; if (m < 8) { if (!(mask >> m & 1)) idx[d] = c | 15 - p; pri[d] = 31; } } } }
+          }
+        }
+      }
+    }
+  }
+  function upTo(y1) { // draw the lines above y1 with the registers as they are now
+    y1 = Math.min(y1, HGT); const y0 = next; if (y1 <= y0) return; next = y1; idx.fill(0xbff, y0 * W, y1 * W); pri.fill(0, y0 * W, y1 * W);
+    const lc = B[0x13], vc = A[17]; let l = [lc >> 6 & 3, lc >> 8 & 3, lc >> 10 & 3, lc >> 12 & 3], p = l.map(n => priCtrl >> 4 * n & 15); // take out the slot that names the sprites
+    if (!l[0]) { l[0] = l[1]; l[1] = 0; p[0] = p[1]; } if (!l[1]) { l[1] = l[2]; l[2] = 0; p[1] = p[2]; } if (!l[2]) { l[2] = l[3]; p[2] = p[3]; }
+    let m0 = 0xaa, m1 = 0xcc; if (p[0] > p[1]) m0 &= ~0x88; if (p[0] > p[2]) m0 &= ~0xa0; if (p[1] > p[2]) m1 &= ~0xc0;
+    const masks = [0xff]; for (let i = 1; i < 8; i++) masks[i] = i <= p[0] && i <= p[1] && i <= p[2] ? 0xfe : (i <= p[0] ? m0 : 0) | (i <= p[1] ? m1 : 0) | (i <= p[2] ? 0xf0 : 0);
+    for (let k = 0; k < 3; k++) { const n = l[k]; if (!n || !(lc & 1 << n) || n > 1 && !(vc & (n === 2 ? 4 : 8))) continue; for (let y = y0; y < y1; y++) layer(n, y, 1 << k); }
+    sprites(y0, y1, masks); for (let i = y0 * W; i < y1 * W; i++) px[i] = pal[idx[i]];
+  }
+  return { palette, upTo, start() { next = 0; }, latch(bank) { priCtrl = port[2]; obj.set(objs[bank]); }, frame: () => ({ w: W, h: HGT, px: px.slice() }) };
+}
+
+// ---- QSound: 16 sample voices with panning and one echo line, 24 kHz
+function makeQSound(rom) {
+  const RATE = 60e6 / 2 / 1248, V = Array.from({ length: 16 }, () => ({ bank: 0x8000, addr: 0, phase: 0, rate: 0, loop: 0, end: 0, vol: 0, echo: 0, l: 1, r: 1 })), line = new Float64Array(1024); let latch = 0, feed = 0, len = 6, at = 0, was = 0, L = [], Q = [], pl = 0, pq = 0, frac = 0;
+  const pan = (v, p) => { p = Math.max(0, Math.min(32, p - 0x110)); v.r = Math.sqrt(p / 32); v.l = Math.sqrt(1 - p / 32); }, s16 = d => d << 16 >> 16; for (const v of V) pan(v, 0x120);
+  return {
+    write(o, d) {
+      if (o === 0) { latch = latch & 255 | d << 8; return; } if (o === 1) { latch = latch & 0xff00 | d; return; }
+      if (d < 0x80) { const v = V[d >> 3]; switch (d & 7) { case 0: V[(d >> 3) + 1 & 15].bank = latch; break; case 1: v.addr = s16(latch); break; case 2: v.rate = latch; break; case 3: v.phase = latch; break; case 4: v.loop = s16(latch); break; case 5: v.end = s16(latch); break; case 6: v.vol = s16(latch); } }
+      else if (d < 0x90) pan(V[d - 0x80], latch); else if (d >= 0xba && d < 0xca) V[d - 0xba].echo = s16(latch); else if (d === 0x93) feed = s16(latch); else if (d === 0xd9) len = Math.max(1, Math.min(1024, s16(latch) - 0x554));
+    },
+    run(n) {
+      for (let i = 0; i < n; i++) {
+        let l = 0, r = 0, e = 0;
+        for (const v of V) {
+          if (v.vol) { const s = rom[(v.bank & 0x7f) << 16 | v.addr & 0xffff], o = v.vol * (s << 24 >> 24) / 64; l += o * v.l; r += o * v.r; e += o * v.echo; }
+          let p = v.rate + (v.addr * 4096 + (v.phase >> 4)); if (p >> 12 >= v.end) p -= v.loop * 4096; p = Math.max(-0x8000000, Math.min(0x7ffffff, p)); v.addr = p >> 12; v.phase = p << 4 & 0xffff;
+        }
+        if (at >= len) at = 0; const old = line[at], avg = (old + was) / 2; was = old; line[at++] = Math.max(-32768, Math.min(32767, (e + avg * feed) / 16384)); L.push((l + avg) / 32768); Q.push((r + avg) / 32768);
+      }
+    },
+    take() { // resampled for the page, which plays 44.1 kHz
+      const st = RATE / 44100, n = Math.ceil((L.length - frac) / st), a = new Float32Array(Math.max(0, n)), b = new Float32Array(Math.max(0, n)); let p = frac;
+      for (let i = 0; i < n; i++, p += st) { const k = Math.floor(p), f = p - k, l0 = k ? L[k - 1] : pl, r0 = k ? Q[k - 1] : pq; a[i] = (l0 + (L[k] - l0) * f) * 2; b[i] = (r0 + (Q[k] - r0) * f) * 2; }
+      if (L.length) { pl = L[L.length - 1]; pq = Q[Q.length - 1]; frac = p - L.length; } L = []; Q = []; return { l: a, r: b };
+    }, RATE
+  };
+}
+
+// ---- 93C46 memory for the settings, 64 words
+function makeEeprom(mem, dirty) {
+  let cs = 0, clk = 0, bits = 0, n = 0, out = 0, left = 0, dout = 1, lock = true, wait = -1;
+  const rd = a => mem[a * 2] << 8 | mem[a * 2 + 1], wr = (a, v) => { mem[a * 2] = v >> 8; mem[a * 2 + 1] = v; dirty(); };
+  return { get out() { return dout; }, set(di, ck, sel) {
+    if (!sel) { cs = clk = 0; n = bits = left = 0; wait = -1; dout = 1; clk = ck; return; } cs = 1;
+    if (ck && !clk) {
+      if (left) { dout = out >> --left & 1; }
+      else if (n || di) { bits = bits << 1 | di; n++;
+        if (n === 9) { const op = bits >> 6 & 3, a = bits & 63; if (op === 2) { out = rd(a); left = 16; dout = 0; n = bits = 0; } else if (op === 3) { if (!lock) wr(a, 0xffff); n = bits = 0; } else if (op === 0) { const k = a >> 4; if (k === 3) lock = false; else if (k === 0) lock = true; else if (k === 2 && !lock) for (let i = 0; i < 64; i++) wr(i, 0xffff); if (k !== 1) n = bits = 0; else wait = -2; } else wait = a; }
+        else if (n === 25) { const v = bits & 0xffff; if (!lock) { if (wait === -2) for (let i = 0; i < 64; i++) wr(i, v); else wr(wait, v); } n = bits = 0; wait = -1; dout = 1; } }
+    }
+    clk = ck;
+  } };
+}
+
+// ---- the board
+function makeCps2(roms) {
+  const { main, dec, gfx, z80: zrom, samples } = roms, ram = new Uint16Array(0x8000), vram = new Uint16Array(0x18000), extra = new Uint16Array(0x2002), objs = [new Uint16Array(4096), new Uint16Array(4096)], port = new Uint16Array(6), A = new Uint16Array(32), B = new Uint16Array(32), share = new Uint8Array(0x1000), zram = new Uint8Array(0x1000);
+  const input = { p1: 0, p2: 0, sys: 0 }, eeprom = new Uint8Array(128).fill(255); let eeDirty = false, objBank = 0, bank = 0, zOn = false, line = 0, cnt = [0, 0], rel = [0x1ff, 0x1ff, 0], zNext = 0, qAcc = 0, bits0 = 0xffff, bits2 = 0xffff;
+  const video = makeCps2Video(gfx, vram, objs, port, A, B), snd = makeQSound(samples), ee = makeEeprom(eeprom, () => { eeDirty = true; });
+  const now = () => { video.upTo(line - 16 + 1); }; // registers changed on this line show from the next one
+  function read(a) {
+    a &= 0xfffffe; if (a >= 0xff0000) return ram[a >> 1 & 0x7fff]; if (a < 0x400000) return main[a >> 1]; if (a >= 0x900000 && a < 0x930000) return vram[a - 0x900000 >> 1];
+    if (a >= 0x618000 && a < 0x61a000) return share[a >> 1 & 0xfff] | 0xff00; if (a >= 0x660000 && a < 0x664002) return extra[a - 0x660000 >> 1]; if (a >= 0x700000 && a < 0x710000) return objs[a & 0x8000 ? objBank ^ 1 : objBank][a >> 1 & 0xfff];
+    if (a >= 0x400000 && a < 0x40000c) return port[a >> 1 & 7];
+    switch (a) { case 0x804000: return bits0; case 0x804010: return 0xffff; case 0x804020: return bits2 & 0xfffe | ee.out; case 0x804030: return 0xe021; }
+    if (a >= 0x804140 && a < 0x804180 || a >= 0x800140 && a < 0x800180) { const r = a & 0x3e; if (r === 0x32) return 0xffff; if (r === 4) return Math.imul(B[0], B[1]) & 0xffff; if (r === 6) return Math.imul(B[0], B[1]) >>> 16; if (r === 0x10) return cnt[0]; if (r === 0x12) return cnt[1]; return 0xffff; }
+    return 0xffff;
+  }
+  function write(a, v, mask) {
+    a &= 0xfffffe; const put = (t, i) => { t[i] = t[i] & ~mask | v & mask; return t[i]; };
+    if (a >= 0xff0000) { put(ram, a >> 1 & 0x7fff); return; } if (a >= 0x900000 && a < 0x930000) { put(vram, a - 0x900000 >> 1); return; }
+    if (a >= 0x618000 && a < 0x61a000) { if (mask & 255) share[a >> 1 & 0xfff] = v; return; } if (a >= 0x660000 && a < 0x664002) { put(extra, a - 0x660000 >> 1); return; } if (a >= 0x700000 && a < 0x710000) { put(objs[a & 0x8000 ? objBank ^ 1 : objBank], a >> 1 & 0xfff); return; }
+    if (a >= 0x400000 && a < 0x40000c) { put(port, a >> 1 & 7); return; }
+    if (a === 0x804040) { if (mask & 0xff00) ee.set(v >> 12 & 1, v >> 13 & 1, v >> 14 & 1); if (mask & 255) { const on = !!(v & 8); if (on && !zOn) { z.reset(); z.cyc = zNow(); } zOn = on; } return; }
+    if (a === 0x8040e0) { if (mask & 255) objBank = v & 1; return; }
+    if (a >= 0x804100 && a < 0x804140 || a >= 0x800100 && a < 0x800140) { now(); put(A, a >> 1 & 31); if ((a & 0x3e) === 10) video.palette(); return; }
+    if (a >= 0x804140 && a < 0x804180 || a >= 0x800140 && a < 0x800180) { const r = a >> 1 & 31; if (r === 8 || r === 9) { rel[r - 8] = v & 0x1ff; if (v & 0x8000) cnt[r - 8] = rel[r - 8]; } else if (r === 7) rel[2] = v >> 1 & 255; else { if (r > 8) now(); put(B, r); } }
+  }
+  const bus = { r16: read, w16: (a, v) => write(a, v, 0xffff), r8: a => a & 1 ? read(a) & 255 : read(a) >> 8, w8: (a, v) => write(a, a & 1 ? v : v << 8, a & 1 ? 255 : 0xff00), ack() {} };
+  const cpu = makeM68K(bus, a => (a &= 0xffffff) < 0x400000 ? dec[a >> 1] : read(a));
+  const z = makeZ80(a => a < 0x8000 ? zrom[a] : a < 0xc000 ? zrom[0x10000 + bank * 0x4000 + a - 0x8000] : a < 0xd000 ? share[a & 0xfff] : a === 0xd007 ? 0x80 : a >= 0xf000 ? zram[a & 0xfff] : 0xff,
+    (a, v) => { if (a >= 0xf000) zram[a & 0xfff] = v; else if (a >= 0xc000 && a < 0xd000) share[a & 0xfff] = v; else if (a === 0xd003) { bank = v & 15; } else if (a >= 0xd000 && a < 0xd003) snd.write(a - 0xd000, v); });
+  const LINE = 1024, zNow = () => cpu.cyc >> 1; // 16 MHz and 8 MHz, 15.6 kHz lines
+  const reset = () => { ram.fill(0); vram.fill(0); share.fill(0); zram.fill(0); extra.fill(0); A.fill(0); B.fill(0); port.fill(0); objs[0].fill(0); objs[1].fill(0); objBank = bank = 0; zOn = false; rel = [0x1ff, 0x1ff, 0]; cpu.reset(); z.reset(); z.cyc = 0; zNext = 32000; };
+  const lever = p => (p >> 3 & 1) | (p >> 1 & 2) | (p << 1 & 4) | (p << 3 & 8) | (p >> 7 & 1) << 4 | (p >> 8 & 1) << 5 | (p >> 4 & 1) << 6 | (p >> 5 & 1) << 7;
+  function frame() {
+    bits0 = ~(lever(input.p1) | lever(input.p2) << 8) & 0xffff; const s = input.sys; bits2 = ~((s & 8 ? 2 : 0) | (input.p1 >> 10 & 1) << 8 | (input.p2 >> 10 & 1) << 9 | (s & 1) << 12 | (s >> 1 & 1) << 13) & 0xffff;
+    if (cpu.cyc > 2 ** 30) { cpu.cyc -= 2 ** 30; z.cyc -= 2 ** 29; zNext -= 2 ** 29; } let end = cpu.cyc - cpu.cyc % LINE;
+    for (line = 0; line < 262; line++) {
+      let hit = false; for (let i = 0; i < 2; i++) { cnt[i] = line ? cnt[i] - 1 & 0x1ff : rel[i]; if (!cnt[i]) hit = true; }
+      if (line === 0) video.start(); if (line === 240) { video.upTo(224); video.latch(objBank); cpu.raise(2); } end += LINE; if (hit) { cpu.run(end - LINE + Math.min(LINE - 8, rel[2] * 4)); cpu.raise(4); } cpu.run(end);
+      qAcc += snd.RATE / 15625; if (qAcc >= 16) { snd.run(16); qAcc -= 16; } const zt = zNow(); if (zOn) { while (zNext <= zt) { z.run(zNext); z.irq(); zNext += 32000; } z.run(zt); } else { z.cyc = zt; if (zNext <= zt) zNext = zt + 32000; }
+    }
+  }
+  reset();
+  return { input, frame, reset, eeprom, ram, cpu, z, share, vram, port, A, B, objs, gpu: video, c352: snd, eeTake() { const d = eeDirty; eeDirty = false; return d; } };
+}
+
+// ---- ROM zip: the Japanese set, patched into Korean or not, or the European one
+async function cps2Roms(get, has) {
+  const jp = has('dd2j.03g') && has('ddsomj.key'), MB = 1048576, main8 = new Uint8Array(4 * MB); if (!jp && !(has('dd2e.03e') && has('ddsom.key'))) throw new Error('던전앤드래곤 롬에 필요한 파일이 빠져 있습니다. ddsomjk.zip을 넣어 주세요.');
+  const names = jp ? ['dd2j.03g', 'dd2j.04g', 'dd2.05g', 'dd2.06g', 'dd2.07', 'dd2.08', 'dd2.09', 'dd2.10'] : ['dd2e.03e', 'dd2e.04e', 'dd2e.05e', 'dd2e.06e', 'dd2e.07', 'dd2e.08', 'dd2e.09', 'dd2e.10'];
+  for (let i = 0; i < 8; i++) main8.set(await get(names[i], MB / 2), i * MB / 2); const main = new Uint16Array(main8.buffer), dec = cps2Decrypt(main, await get(jp ? 'ddsomj.key' : 'ddsom.key', 20));
+  const gfx = new Uint32Array(6 * MB), g16 = new Uint16Array(gfx.buffer), lace = (d, o) => { const s = new Uint16Array(d.buffer); for (let i = 0; i < s.length; i++, o += 4) g16[o] = s[i]; };
+  for (let i = 0; i < 4; i++) lace(await get(`dd2.${13 + i * 2}m`, 4 * MB), i); for (let i = 0; i < 4; i++) lace(await get(`dd2.${14 + i * 2}m`, 2 * MB), 8 * MB + i);
+  // undo the wiring shuffle inside each 2 MB bank, on units of 8 bytes, then pack eight pixels into one word (first pixel lowest)
+  const N = 0x40000, order = new Uint32Array(N).map((v, i) => i), mix = (o, n) => { if (n === 2) return; n >>= 1; mix(o, n); mix(o + n, n); for (let i = 0, h = n >> 1; i < h; i++) { const t = order[o + h + i]; order[o + h + i] = order[o + n + i]; order[o + n + i] = t; } }; mix(0, N);
+  const S = new Uint32Array(256); for (let i = 0; i < 256; i++) for (let b = 0; b < 8; b++) if (i >> 7 - b & 1) S[i] |= 1 << b * 4; const pack = v => S[v & 255] | S[v >> 8 & 255] << 1 | S[v >> 16 & 255] << 2 | S[v >>> 24] << 3, t = new Uint32Array(N * 2);
+  for (let o = 0; o < gfx.length; o += N * 2) { t.set(gfx.subarray(o, o + N * 2)); for (let i = 0; i < N; i++) { const k = order[i] * 2; gfx[o + i * 2] = pack(t[k]); gfx[o + i * 2 + 1] = pack(t[k + 1]); } }
+  const z80 = new Uint8Array(0x50000), a = await get('dd2.01', 0x20000); z80.set(a.subarray(0, 0x8000)); z80.set(a.subarray(0x8000), 0x10000); z80.set(await get('dd2.02', 0x20000), 0x28000);
+  const samples = new Uint8Array(8 * MB); for (let i = 0; i < 2; i++) { const d = await get(`dd2.${11 + i}m`, 2 * MB); for (let k = 0; k < d.length; k++) samples[i * 2 * MB + (k ^ 1)] = d[k]; }
+  return { kind: 'dnd', main, dec, gfx, z80, samples };
+}
+
+// Reads a MAME ROM zip (File/Blob/ArrayBuffer) in the browser, tells which game it is and builds that board's ROM regions.
 async function loadRoms(src) {
   const buf = src instanceof ArrayBuffer ? src : await src.arrayBuffer(), dv = new DataView(buf), u8 = new Uint8Array(buf);
   let e = buf.byteLength - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
@@ -1652,12 +2126,14 @@ async function loadRoms(src) {
     files[name] = { m, us, d: u8.subarray(ds, ds + cs) }; p += 46 + nl + xl + kl;
   }
   async function get(re, size) {
-    const k = Object.keys(files).find(x => re.test(x)); if (!k) throw new Error('롬 파일이 빠져 있습니다: ' + re.source);
+    const k = Object.keys(files).find(x => re.test ? re.test(x) : re === x); if (!k) throw new Error('롬 파일이 빠져 있습니다: ' + (re.source || re));
     const f = files[k]; let d;
     if (f.m === 0) d = f.d.slice(); else if (f.m === 8) d = new Uint8Array(await new Response(new Blob([f.d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
     else throw new Error('지원하지 않는 ZIP 압축 방식입니다: ' + k);
     if (d.length !== size) throw new Error(`${k} 크기가 다릅니다 (${d.length})`); return d;
   }
+  if (Object.keys(files).some(x => /^dd2[a-z]*\.\d/.test(x))) return cps2Roms(get, x => x in files);
+  if (!Object.keys(files).some(x => /flel/.test(x))) throw new Error('이 오락실에 있는 게임의 롬이 아닙니다. 철권 태그는 tektagt.zip, 던전앤드래곤 한글판은 ddsomjk.zip을 넣어 주세요.');
   const MB = 1048576, main = new Uint8Array(4 * MB), bank = new Uint8Array(56 * MB), wave = new Uint8Array(16 * MB);
   const lace = (dst, off, step, unit, s) => { if (unit === 1) for (let i = 0, o = off; i < s.length; i++, o += step) dst[o] = s[i]; else { const D = new Uint16Array(dst.buffer), S = new Uint16Array(s.buffer); for (let i = 0, o = off >> 1; i < S.length; i++, o += step >> 1) D[o] = S[i]; } };
   lace(main, 0, 2, 1, await get(/\.2[le]$/, 2 * MB)); lace(main, 1, 2, 1, await get(/\.2[pj]$/, 2 * MB));
@@ -1665,7 +2141,7 @@ async function loadRoms(src) {
   const fl = ['flel', 'fleu', 'flol', 'flou']; for (let i = 0; i < 4; i++) lace(bank, 48 * MB + i, 4, 1, await get(new RegExp(fl[i]), 2 * MB));
   const sub = await get(/\.11s$/, 524288);
   wave.set(await get(/wave0/, 8 * MB)); wave.set(await get(/wave1/, 8 * MB), 8 * MB);
-  return { main, bank, sub, wave };
+  return { kind: 'tekken', main, bank, sub, wave };
 }
 
 // One-button combos. Player bit 9 asks for one; makeCombo turns it into the presses a player would make, frame by frame.
@@ -1807,13 +2283,69 @@ function makeCombo(ram, book, throws = {}) {
   };
 }
 
+// One-button moves for Dungeons & Dragons: Shadow over Mystara. A press of a helper button is played as the lever and button
+// movements a player would make. Forward is the side the player last pushed the lever to, which is where the character looks.
+// Same interface as makeCombo: step(player, bits) once per frame.
+function makeMoves() {
+  const A = 128, J = 256, D = 2, F = 8, LEVER = 15, REAL = 16 | 32 | A | J; // attack, jump, down, forward (drawn for a character looking right)
+  const BOOK = [ // helper bit, steps of [lever, buttons, frames]; the last step of the dash lasts as long as the button is held
+    [64, [[F, 0, 3], [0, 0, 3], [F, 0, 6]], true],
+    [512, [[D, 0, 3], [D | F, 0, 3], [F, 0, 2], [F, A, 4]]],
+    [2048, [[D, 0, 4], [1, 0, 2], [1, A, 4]]],
+    [4096, [[D, 0, 3], [D | F, 0, 3], [F, 0, 2], [F, J, 4]]],
+    [8192, [[0, A | J, 4]]]
+  ], ALL = BOOK.reduce((s, m) => s | m[0], 0), run = [null, null], was = [0, 0], left = [false, false];
+  const turn = (p, v) => left[p] ? v & ~12 | (v & 4) << 1 | (v & 8) >> 1 : v;
+  return {
+    news: null, stop() { run[0] = run[1] = null; was[0] = was[1] = 0; left[0] = left[1] = false; },
+    step(p, bits) {
+      const ask = bits & ALL, edge = ask & ~was[p]; was[p] = ask; bits &= ~ALL;
+      if (!run[p]) { if (bits & 12) left[p] = !!(bits & 4); const m = edge && BOOK.find(x => x[0] & edge); if (!m) return bits; run[p] = { m, i: 0, t: 0 }; }
+      const r = run[p], [bit, steps, hold] = r.m, [v, b] = steps[r.i], out = turn(p, v) | b | bits & 1024;
+      if (hold && r.i === steps.length - 1) { if (r.t++ >= steps[r.i][2] && (!(ask & bit) || bits & REAL)) { run[p] = null; return bits; } return bits & LEVER && r.t > 6 ? bits : out; }
+      if (++r.t >= steps[r.i][2]) { r.t = 0; if (++r.i >= steps.length) run[p] = null; } return out;
+    }
+  };
+}
+
+// The machines in the hall and everything on the page that differs from one game to the other.
+// act: [label, player bit or 'c' for the coin, P1 key, P2 key, gamepad text]; pad: gamepad button to player bit;
+// touch: labels of the on-screen buttons by player bit; rom, ee, shot: names in this browser's storage; drive: mark on the file in Google Drive.
+const LEVER_ACT = [['위', 0, 'ArrowUp', 'KeyT', '십자키 / 왼쪽 스틱'], ['아래', 1, 'ArrowDown', 'KeyG', '〃'], ['왼쪽', 2, 'ArrowLeft', 'KeyF', '〃'], ['오른쪽', 3, 'ArrowRight', 'KeyH', '〃']];
+const LEVER_PAD = [[9, 10], [12, 0], [13, 1], [14, 2], [15, 3]], START_ACT = [['시작', 10, 'Digit1', 'Digit2', 'Start'], ['코인', 'c', 'Digit5', 'Digit6', 'Back / Select']];
+const GAMES = {
+  tekken: {
+    name: '철권 태그', full: '철권 태그 토너먼트', zip: 'tektagt.zip', rom: 'rom', ee: 'eeprom2', shot: 'shot', keys: 'keys', drive: 'rom', invite: '철권 태그 토너먼트 한 판 하자! 링크를 열면 바로 2P로 접속됩니다.',
+    act: [...LEVER_ACT, ['왼손 (LP)', 4, 'KeyA', 'KeyU', 'X / □'], ['오른손 (RP)', 5, 'KeyS', 'KeyI', 'Y / △'], ['왼발 (LK)', 7, 'KeyZ', 'KeyJ', 'A / ✕'], ['오른발 (RK)', 8, 'KeyX', 'KeyK', 'B / ○'], ['태그', 6, 'KeyD', 'KeyO', 'RB, RT / R1, R2'], ['콤보', 9, 'KeyC', 'KeyP', 'LB / L1'], ['잡기', 11, 'KeyV', 'KeyL', 'LT / L2'], ...START_ACT],
+    pad: [[2, 4], [3, 5], [0, 7], [1, 8], [5, 6], [7, 6], [4, 9], [6, 11], ...LEVER_PAD],
+    touch: { 4: '왼손', 5: '오른손', 7: '왼발', 8: '오른발', 6: '태그', 9: '콤보', 11: '잡기' },
+    hint: '방향키로 움직이고 A S(손), Z X(발), D(태그), C(콤보), V(잡기)로 조작합니다. 코인은 5, 시작은 1입니다.',
+    help: '콤보를 한 번 누르면 지금 캐릭터의 10단 콤보나 연속기가 자동으로 나갑니다. 방향을 누른 채 누르면 다른 콤보가 나갑니다(중립, 앞, 아래, 뒤, 위 순서). 잡기도 같은 방식입니다. 상대에게 붙어서 누르면 잡기가 나가고, 킹처럼 연속 잡기가 있는 캐릭터는 끝까지 이어집니다. 도중에 공격 버튼을 누르면 멈춥니다.'
+  },
+  dnd: {
+    name: '던전앤드래곤', full: '던전앤드래곤 섀도 오버 미스타라', zip: 'ddsomjk.zip', rom: 'rom-dnd', ee: 'eeprom-dnd', shot: 'shot-dnd', keys: 'keys-dnd', drive: 'rom-dnd', invite: '던전앤드래곤 같이 하자! 링크를 열면 바로 2P로 접속됩니다.',
+    act: [...LEVER_ACT, ['공격', 7, 'KeyA', 'KeyU', 'A / ✕'], ['점프', 8, 'KeyS', 'KeyI', 'B / ○'], ['아이템 선택', 4, 'KeyZ', 'KeyJ', 'X / □'], ['아이템 사용', 5, 'KeyX', 'KeyK', 'Y / △'], ['대시', 6, 'KeyD', 'KeyO', 'RB / R1'], ['필살기', 9, 'KeyC', 'KeyP', 'LB / L1'], ['대공 공격', 11, 'KeyV', 'KeyL', 'LT / L2'], ['슬라이딩', 12, 'KeyF', 'KeyY', 'RT / R2'], ['메가 크래시', 13, 'KeyB', 'KeyN', '오른쪽 스틱 누르기'], ...START_ACT],
+    pad: [[0, 7], [1, 8], [2, 4], [3, 5], [5, 6], [4, 9], [6, 11], [7, 12], [11, 13], ...LEVER_PAD],
+    touch: { 7: '공격', 8: '점프', 4: '선택', 5: '사용', 6: '대시', 12: '슬라이딩', 9: '필살', 11: '대공', 13: '메가' },
+    hint: '방향키로 움직이고 A(공격), S(점프), Z(아이템 선택), X(아이템 사용), D(대시), C(필살기), V(대공), F(슬라이딩), B(메가 크래시)로 조작합니다. 코인은 5, 시작은 1입니다.',
+    help: '아이템과 마법은 선택으로 고르고 사용으로 씁니다. 고르는 동안 점프를 누르면 다음 쪽으로 넘어갑니다. 대시, 필살기(↓↘→ 공격), 대공(↓↑ 공격), 슬라이딩(↓↘→ 점프), 메가 크래시(공격과 점프 동시)는 한 번만 누르면 보는 방향으로 나갑니다. 메가 크래시는 주변 적을 모두 치는 대신 체력이 조금 줄어듭니다. 전사처럼 방패를 든 캐릭터는 공격을 누른 채 뒤로 밀면 막습니다.'
+  }
+};
+async function whichGame(file) { // the names at the end of the zip tell
+  try { const t = new TextDecoder('latin1').decode(await file.slice(Math.max(0, file.size - 65536)).arrayBuffer()); return /dd2[a-z]*\.\d/i.test(t) ? 'dnd' : /flel/i.test(t) ? 'tekken' : null; } catch { return null; }
+}
+
 // Runs the machine off the main thread. Started from a Blob, so the page also works from file://.
 function workerMain() {
-  let m = null, eeAge = 0, combo = null;
+  const BOARD = { // how to build each machine, which helper buttons it has, and when it takes coins and the start button
+    tekken: { make: r => makeMachine(r), help: m => makeCombo(m.ram, COMBOS, THROWS), coin: [1400, 1420], from: 1440, to: 1596, end: 1612 },
+    dnd: { make: r => makeCps2(r), help: () => makeMoves(), coin: [300, 330], from: 370, to: 460, end: 550 }
+  };
+  let m = null, eeAge = 0, combo = null, b = null;
   function skipIntro() { // power-on test and opening movie, unseen: two coins and start as soon as the board takes them
-    const END = 1612; for (let i = 0; i < END; i++) {
-      m.input.p2 = 0; m.input.sys = i >= 1400 && i < 1408 || i >= 1420 && i < 1428 ? 1 : 0; m.input.p1 = i > 1440 && i < 1596 && i % 30 < 6 ? 1024 : 0; m.frame();
-      if (i % 20 === 0) { m.c352.take(); self.postMessage({ t: 'load', p: i / END }); }
+    for (let i = 0; i < b.end; i++) {
+      m.input.p2 = 0; m.input.sys = b.coin.some(c => i >= c && i < c + 8) ? 1 : 0; m.input.p1 = i > b.from && i < b.to && i % 30 < 6 ? 1024 : 0; m.frame();
+      if (i % 20 === 0) { m.c352.take(); self.postMessage({ t: 'load', p: i / b.end }); }
     }
     m.input.p1 = m.input.sys = 0; m.c352.take();
   }
@@ -1822,8 +2354,8 @@ function workerMain() {
     try {
       if (d.t === 'load') {
         m = null; const roms = await loadRoms(d.file);
-        m = makeMachine(roms); if (d.ee && d.ee.length === m.eeprom.length) m.eeprom.set(d.ee);
-        combo = makeCombo(m.ram, COMBOS, THROWS); skipIntro(); self.postMessage({ t: 'ready' });
+        b = BOARD[roms.kind]; m = b.make(roms); if (d.ee && d.ee.length === m.eeprom.length) m.eeprom.set(d.ee);
+        combo = b.help(m); skipIntro(); self.postMessage({ t: 'ready' });
       } else if (!m) return;
       else if (d.t === 'reset') { m.reset(); combo.stop(); skipIntro(); self.postMessage({ t: 'ready' }); }
       else if (d.t === 'f') {
@@ -1882,7 +2414,7 @@ function makeSignal(secret, onMsg, onLink) {
   };
 }
 
-function makeNet(h) { // h: { stream(): MediaStream, onTrack(t), onState(state) }
+function makeNet(h) { // h: { stream(): MediaStream, onTrack(t), onState(state), onNote(object) - guest only }
   const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] }, me = crypto.randomUUID();
   let sg = null, pc = null, sig = null, inp = null, role = '', up = false, seq = 0, seen = -1, sid = '', peer = '', born = 0, early = [], hold = false, fails = 0, joined = 0, stopped = false, tries = 0, heardTry = -1, loop = 0, timer = 0, lost = 0;
   let held = 0, fresh = 0;
@@ -1897,10 +2429,11 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t), onState(state) 
     const p = pc = new RTCPeerConnection(ICE); born = Date.now();
     sig = p.createDataChannel('sig', { negotiated: true, id: 0 }); inp = p.createDataChannel('inp', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 }); inp.binaryType = 'arraybuffer';
     sig.onopen = () => { if (p !== pc) return; up = true; fails = 0; h.onState('open'); };
+    sig.onmessage = e => { if (p === pc && role === 'guest') try { h.onNote(JSON.parse(e.data)); } catch {} };
     sig.onclose = () => { if (p === pc) lose(); };
     inp.onmessage = e => { // only the player bits and the coin bit are accepted
       const d = new Uint16Array(e.data); if (role !== 'host' || d.length !== 3) return;
-      if (seen >= 0 && (d[0] - seen & 0xffff) > 0x8000) return; seen = d[0]; net.p2 = d[1] & 0xfff; net.coin = d[2] & 1;
+      if (seen >= 0 && (d[0] - seen & 0xffff) > 0x8000) return; seen = d[0]; net.p2 = d[1] & 0x3fff; net.coin = d[2] & 1;
     };
     p.onicecandidate = e => { if (p === pc && e.candidate) say('ice', { c: e.candidate.toJSON() }); };
     p.ontrack = e => { try { e.receiver.jitterBufferTarget = 0; } catch {} try { e.receiver.playoutDelayHint = 0; } catch {} h.onTrack(e.track); }; // picture and sound travel as separate streams, or the picture would wait for the slower sound
@@ -1943,6 +2476,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t), onState(state) 
     if (m.k === 'ice') { if (m.s === sid && pc && pc.remoteDescription && !hold) pc.addIceCandidate(m.c).catch(() => {}); else if (early.length < 100) early.push(m); }
   }
   net.stop = () => { if (sg && role === 'host' && up) say('bye'); drop(); clearInterval(loop); const s = sg; sg = null; role = ''; if (s) setTimeout(() => s.close(), 300); };
+  net.tell = o => { if (up && sig && sig.readyState === 'open') sig.send(JSON.stringify(o)); };
   net.kick = () => { if (up) { say('bye'); lose(); } };
   net.host = secret => { net.stop(); role = 'host'; const g = sg = makeSignal(secret, m => { if (g === sg) onMsg(m).catch(x => console.warn(x)); }, n => g === sg && h.onState(n ? 'ready' : 'offline')); };
   net.join = secret => {
@@ -1986,8 +2520,8 @@ function makeDrive(clientId) {
   async function check(r) { if (r.ok) return r; if (r.status === 401) token = ''; let m = ''; try { m = (await r.json()).error.message; } catch {} throw new Error(`구글 드라이브 오류 (${r.status}) ${m}`); }
   return {
     load, login,
-    async find() {
-      const q = "appProperties has { key='s12' and value='rom' } and trashed=false";
+    async find(kind) { // kind: which game's ROM, as marked at upload
+      const q = `appProperties has { key='s12' and value='${kind}' } and trashed=false`;
       const r = await check(await fetch(API + 'drive/v3/files?pageSize=1&orderBy=modifiedTime desc&fields=files(id,name,size)&q=' + encodeURIComponent(q), { headers: auth() })); return (await r.json()).files[0] || null;
     },
     async download(f, onPart) {
@@ -1995,8 +2529,8 @@ function makeDrive(clientId) {
       for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onPart(f.size ? n / f.size : 0); }
       if (f.size && n !== +f.size) throw new Error('롬을 끝까지 받지 못했습니다. 다시 시도해 주세요.'); return new File(parts, f.name, { type: 'application/zip' });
     },
-    async upload(file, onPart) {
-      const r = await check(await fetch(API + 'upload/drive/v3/files?uploadType=resumable&fields=id', { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json', 'X-Upload-Content-Type': 'application/zip' }, body: JSON.stringify({ name: file.name, appProperties: { s12: 'rom' } }) })), to = r.headers.get('Location');
+    async upload(file, kind, onPart) {
+      const r = await check(await fetch(API + 'upload/drive/v3/files?uploadType=resumable&fields=id', { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json', 'X-Upload-Content-Type': 'application/zip' }, body: JSON.stringify({ name: file.name, appProperties: { s12: kind } }) })), to = r.headers.get('Location');
       if (!to) throw new Error('구글 드라이브가 업로드를 받지 않았습니다.');
       await new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open('PUT', to); x.setRequestHeader('Content-Type', 'application/zip'); x.upload.onprogress = e => onPart(e.loaded / e.total); x.onload = () => x.status < 300 ? ok() : no(new Error(`구글 드라이브 오류 (${x.status})`)); x.onerror = () => no(new Error('업로드 중 연결이 끊겼습니다.')); x.send(file); });
     }
@@ -2035,14 +2569,14 @@ const unlockedSave = () => Uint8Array.from(atob('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 // The way in: a shop front with a neon sign, and behind the doors a hall where the player picks a machine and drops a coin.
 // All of it is drawn here; no picture from the game is part of the page. A machine may show the last frame the player saw,
 // which is kept only in this browser.
-// on: { act(place) - the chosen place is used, sound(name) }. Places: 'game', 'desk'.
+// on: { act(place) - the chosen place is used, sound(name) }. Places: the names in GAMES, and 'desk'.
 function makeArcade(root, on) {
   const NEON = '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="34" r="23"/><path d="M50 62V86M12 92H88"/><path d="M112 12H150V30H112V48H153M171 8V60M171 33H187M120 74H171V102"/><path d="M232 10C230 30 222 42 208 52M232 27C236 39 244 47 255 52M277 8V58M222 70H277V84H222V99H280"/></g>';
   const sign = '<svg class="neon" viewBox="0 0 294 112" role="img" aria-label="오락실">' + NEON.replace('<g ', '<g class="halo" ') + NEON.replace('<g ', '<g class="tube" ') + '</svg>';
   const knobs = (x, c) => `<ellipse cx="${x}" cy="237" rx="12" ry="5" fill="#15171c"/><path d="M${x} 236V220" stroke="#b9bec7" stroke-width="4"/><circle cx="${x}" cy="216" r="8" fill="${c}"/><circle cx="${x - 2}" cy="213" r="2.4" fill="#fff" opacity=".6"/>` + [[28, 226], [42, 223], [56, 223], [27, 238], [42, 236], [57, 236]].map(([a, y], i) => `<ellipse cx="${x + a}" cy="${y}" rx="5.4" ry="3.7" fill="${i % 3 ? '#ffcf4a' : c}" stroke="#5d5644" stroke-width="1"/>`).join('');
   const machine = (title, c) => `<svg viewBox="0 0 240 420" aria-hidden="true">
     <path d="M14 16Q14 6 24 6H216Q226 6 226 16V400H14Z" fill="#e9dfc4"/><path d="M14 16Q14 6 24 6H34V400H14Z" fill="#cdbf9b"/><path d="M206 6H216Q226 6 226 16V400H206Z" fill="#d8cbaa"/>
-    <rect class="lamp" x="24" y="14" width="192" height="44" rx="5" fill="${c}"/><rect x="28" y="18" width="184" height="36" rx="3" fill="#fff6da"/><text x="120" y="45" text-anchor="middle" font-size="25" font-weight="900" fill="${c}" textLength="126" lengthAdjust="spacingAndGlyphs">${title}</text>
+    <rect class="lamp" x="24" y="14" width="192" height="44" rx="5" fill="${c}"/><rect x="28" y="18" width="184" height="36" rx="3" fill="#fff6da"/><text x="120" y="45" text-anchor="middle" font-size="25" font-weight="900" fill="${c}" textLength="${title.length > 5 ? 160 : 126}" lengthAdjust="spacingAndGlyphs">${title}</text>
     <path d="M30 64H210L204 208H36Z" fill="#1a1c22"/><rect x="38" y="73" width="164" height="125" rx="7" fill="#06070a"/>
     <path d="M12 210H228L238 252H2Z" fill="#2b3240"/><path d="M2 252H238V262H2Z" fill="#181c25"/>${knobs(34, '#ff3d58') + knobs(142, '#3b8dff')}
     <path d="M34 276H206V392H34Z" fill="#f4ecd6"/><path d="M34 366L206 330V344L34 380Z" fill="${c}"/><path d="M34 384L206 348V354L34 390Z" fill="#2b3240"/>
@@ -2056,14 +2590,14 @@ function makeArcade(root, on) {
     <g fill="#ffcf4a" stroke="#a97713" stroke-width="1.5"><ellipse cx="50" cy="234" rx="13" ry="4.5"/><ellipse cx="50" cy="229" rx="13" ry="4.5"/><ellipse cx="50" cy="224" rx="13" ry="4.5"/><ellipse cx="190" cy="234" rx="13" ry="4.5"/></g>
     <path d="M30 276H210V384H30Z" fill="#67331f"/><text x="120" y="322" text-anchor="middle" font-size="20" font-weight="800" fill="#ffdf9a">동전 바꿔 드려요</text><text x="120" y="350" text-anchor="middle" font-size="15" font-weight="700" fill="#d9a276">롬 넣기 · 바꾸기</text><path d="M14 400H226V410H14Z" fill="#12141a"/></svg>`;
   const back = '<svg id="rear" viewBox="0 0 900 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + ['#ff3d68', '#35d0b2', '#ffcf4a', '#3b8dff', '#ff7b3d', '#35d0b2', '#ff3d68', '#ffcf4a', '#3b8dff', '#ff7b3d'].map((c, i) => `<g transform="translate(${i * 90 + 8} 0)"><path d="M6 14Q6 8 12 8H62Q68 8 68 14V120H6Z" fill="#0a1c22"/><rect x="11" y="13" width="52" height="9" rx="2" fill="${c}" opacity=".75"/><rect x="15" y="28" width="44" height="32" rx="3" fill="${c}" opacity=".32"/><path d="M4 68H70L74 82H0Z" fill="#071419"/></g>`).join('') + '</svg>';
-  const INFO = { game: ['철권 태그', '게임 중에 친구를 초대하면 둘이 대전합니다', '동전 넣고 시작'], desk: ['교환소', '게임 롬을 넣거나 바꿉니다', '들르기'] };
+  const INFO = { tekken: ['철권 태그', '게임 중에 친구를 초대하면 둘이 대전합니다', '동전 넣고 시작'], dnd: ['던전앤드래곤', '게임 중에 친구를 초대하면 둘이 함께 모험합니다', '동전 넣고 시작'], desk: ['교환소', '게임 롬을 넣거나 바꿉니다', '들르기'] };
   root.insertAdjacentHTML('afterbegin', `<div id="inside" inert>${back}<div id="floor"><i></i></div>${sign}
     <h1>기계를 고르세요</h1>
-    <div id="hall"><b></b><button class="cab" data-p="game" style="--c:#ff3d68">${machine('철권 태그', '#e0264f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="desk" style="--c:#35d0b2">${desk}</button><b></b></div>
+    <div id="hall"><b></b><button class="cab" data-p="tekken" style="--c:#ff3d68">${machine('철권 태그', '#e0264f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="dnd" style="--c:#8b6cff">${machine('던전앤드래곤', '#5b3cc4')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="desk" style="--c:#35d0b2">${desk}</button><b></b></div>
     <div id="pay"><p id="what"><strong></strong><span></span></p><button class="main" id="coin"></button></div></div>
     <button id="door" aria-label="오락실 들어가기"><span id="front">${sign}<span id="leaves"><i><u></u></i><i><u></u></i></span><em>들어가기</em></span></button>`);
   const q = s => root.querySelector(s), inside = q('#inside'), hall = q('#hall'), door = q('#door'), cabs = [...root.querySelectorAll('.cab')], calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let sel = 0, picture = null, part = null, busy = false, note = 0, drawn = 0;
+  const pics = {}; let sel = 0, part = null, busy = false, note = 0, drawn = 0;
   const place = () => cabs[sel].dataset.p;
   function choose(i, move = true) {
     i = Math.max(0, Math.min(cabs.length - 1, i)); if (i !== sel) on.sound('move'); sel = i; const [a, b, c] = INFO[place()];
@@ -2095,11 +2629,22 @@ function makeArcade(root, on) {
     x.lineWidth = 10; if (pose === 'punch') { L(0, -90, 28, -92, 60, -94); L(0, -88, -18, -72, -4, -64); } else { L(0, -88 + b, 14, -70 + b, 32, -86 + b); L(-2, -86 + b, 4, -64 + b, 22, -74 + b); }
     x.beginPath(); x.arc(f + 4 * d, y - 111 + b, 12, 0, 7); x.fill();
   }
+  function quest(x, t) { // a knight before a dragon, both our own drawing
+    const g = x.createLinearGradient(0, 0, 0, 190), f = t / 1000 % 4, fire = f > 2.2 && f < 3.5, w = Math.sin(t / 260) * 14; g.addColorStop(0, '#120a2e'); g.addColorStop(1, fire ? '#a3482c' : '#54358c'); x.fillStyle = g; x.fillRect(0, 0, 320, 190);
+    x.fillStyle = '#f3e7c0'; x.beginPath(); x.arc(70, 56, 20, 0, 7); x.fill(); x.fillStyle = '#22143f'; for (const [a, b, c] of [[6, 104, 22], [34, 84, 26], [66, 112, 34], [106, 96, 20]]) { x.fillRect(a, b, c, 90); for (let i = 0; i < c; i += 8) x.fillRect(a + i, b - 6, 5, 6); }
+    x.fillStyle = '#1a1026'; x.fillRect(0, 186, 320, 54); x.fillStyle = '#2f1f45'; for (let i = 0; i < 7; i++) x.fillRect(i * 52 - 10, 200 + (i % 3) * 11, 34, 3);
+    const P = (c, ...p) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.fill(); };
+    P('#6d1f2c', 236, 122, 214, 40 - w, 246, 62 - w, 262, 34 - w, 284, 62 - w, 316, 44 - w, 292, 130); P('#a93038', 210, 190, 222, 130, 250, 112, 290, 124, 312, 190); P('#a93038', 232, 132, 214, 104, 222, 78, 240, 76, 246, 124);
+    P('#c23c40', 236, 74, 212, 72, 184, 88, 190, 96, 212, 96, 232, 98, 246, 84); P('#e8d9a8', 236, 74, 250, 58, 244, 78); P('#ffe169', 214, 78, 221, 77, 218, 82); x.fillStyle = '#e8b86a'; for (let i = 0; i < 5; i++) x.fillRect(228 + i * 3, 138 + i * 10, 40, 4);
+    if (fire) for (let i = 0; i < 16; i++) { const k = (i / 16 + t / 500) % 1; x.fillStyle = ['#fff3b0', '#ffcf4a', '#ff7b3d'][i % 3]; x.beginPath(); x.arc(184 - k * 74, 94 + k * 52 + Math.sin(i * 7 + t / 60) * 9 * k, 4 + k * 10, 0, 7); x.fill(); }
+    x.strokeStyle = x.fillStyle = '#b9c4d6'; man(x, 84, 212, 1, f < 1.6 && f > .9 ? 'punch' : '', t); x.fillStyle = '#c9302f'; x.fillRect(78, 82, 12, 12); // the knight and the plume
+    x.strokeStyle = '#f7fbff'; x.lineWidth = 5; x.beginPath(); if (f < 1.6 && f > .9) { x.moveTo(144, 118); x.lineTo(188, 112); } else { x.moveTo(116, 126); x.lineTo(136, 84); } x.stroke(); if (fire) { x.fillStyle = '#3b6fd0'; x.strokeStyle = '#ffcf4a'; x.lineWidth = 3; x.beginPath(); x.ellipse(112, 142, 11, 25, 0, 0, 7); x.fill(); x.stroke(); }
+  }
   function show(x, p, t) {
     const T = (s, y, n, c) => { x.font = `900 ${n}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = '#000'; x.lineJoin = 'round'; x.strokeText(s, 160, y); x.fillStyle = c; x.fillText(s, 160, y); };
     x.fillStyle = '#05060a'; x.fillRect(0, 0, 320, 240);
     if (part !== null && p === place()) { T(part < 0 ? '동전을 넣었습니다' : '게임을 준비하는 중', 104, 24, '#ffcf4a'); for (let i = 0; i < 20; i++) { x.fillStyle = i < part * 20 ? '#ff3d68' : '#272b36'; x.fillRect(41 + i * 12, 128, 9, 16); } if (part >= 0) T(Math.round(part * 100) + '%', 176, 20, '#fff'); return; }
-    if (picture) x.drawImage(picture, 0, 0, 320, 240);
+    if (pics[p]) x.drawImage(pics[p], 0, 0, 320, 240); else if (p === 'dnd') quest(x, t);
     else {
       const k = Math.floor(t / 650) % 6, g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, '#4a1230'); g.addColorStop(1, '#f0733c'); x.fillStyle = g; x.fillRect(0, 0, 320, 180); x.fillStyle = '#ffd98a'; x.beginPath(); x.arc(160, 118, 42, 0, 7); x.fill();
       x.fillStyle = '#2b1420'; x.fillRect(0, 180, 320, 60); x.fillStyle = '#0006'; for (let i = 0; i < 9; i++) x.fillRect(i * 40 - (t / 40 % 40), 180, 3, 60);
@@ -2115,11 +2660,11 @@ function makeArcade(root, on) {
   return {
     paint, place, get busy() { return busy; },
     load(p) { part = p; },
-    sit() { // a coin goes in and the player leans towards the screen
-      if (busy) return; if (door.isConnected) { door.remove(); inside.inert = false; } if (place() === 'desk') choose(0); busy = true; part = -1; on.sound('coin'); cabs[sel].classList.add('paid'); layout0();
+    sit(name) { // a coin goes in and the player leans towards the screen
+      if (busy) return; if (door.isConnected) { door.remove(); inside.inert = false; } choose(Math.max(0, cabs.findIndex(e => e.dataset.p === name))); busy = true; part = -1; on.sound('coin'); cabs[sel].classList.add('paid'); layout0();
     },
     stand() { busy = false; part = null; root.classList.remove('in'); cabs.forEach(e => e.classList.remove('paid')); layout(); },
-    picture(p) { picture = p; },
+    picture(name, p) { pics[name] = p; },
   };
   function layout0() { setTimeout(() => { if (!busy) return; root.classList.add('in'); layout(); }, calm.matches ? 0 : 620); }
 }
@@ -2127,29 +2672,30 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1226.1135';
+const BUILD = '1226.1201';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
 const dbGet = k => db('readonly', s => s.get(k)).catch(() => null), dbSet = (k, v) => db('readwrite', s => s.put(v, k)), dbDel = k => db('readwrite', s => s.delete(k));
 
-let arcade = null, hasRom = false; // the hall with the machines (see src/arcade.js)
-// ---- controls. [label, player bit or sys bit, P1 key, P2 key, gamepad text]
-const ACT = [['위', 0, 'ArrowUp', 'KeyT', '십자키 / 왼쪽 스틱'], ['아래', 1, 'ArrowDown', 'KeyG', '〃'], ['왼쪽', 2, 'ArrowLeft', 'KeyF', '〃'], ['오른쪽', 3, 'ArrowRight', 'KeyH', '〃'],
-  ['왼손 (LP)', 4, 'KeyA', 'KeyU', 'X / □'], ['오른손 (RP)', 5, 'KeyS', 'KeyI', 'Y / △'], ['왼발 (LK)', 7, 'KeyZ', 'KeyJ', 'A / ✕'], ['오른발 (RK)', 8, 'KeyX', 'KeyK', 'B / ○'], ['태그', 6, 'KeyD', 'KeyO', 'RB, RT / R1, R2'],
-  ['콤보', 9, 'KeyC', 'KeyP', 'LB / L1'], ['잡기', 11, 'KeyV', 'KeyL', 'LT / L2'], ['시작', 10, 'Digit1', 'Digit2', 'Start'], ['코인', 'c', 'Digit5', 'Digit6', 'Back / Select']];
-let map = store.get('keys'); const defMap = () => [ACT.map(a => a[2]), ACT.map(a => a[3])]; if (!map || map.length !== 2) map = defMap();
-for (const m of map) for (const n of [9, 10]) if (m.length === n + 2) { const c = ACT[n][m === map[0] ? 2 : 3]; m.splice(n, 0, map.some(x => x.includes(c)) ? '' : c); } // keys saved before there were combo and throw buttons
-if (map[0].length !== ACT.length) map = defMap();
+let arcade = null; const hasRom = {}; // the hall with the machines (see src/arcade.js)
+// ---- controls of the current game (see src/games.js)
+let game = 'tekken', G = GAMES.tekken, ACT = G.act, map = null; const defMap = () => [ACT.map(a => a[2]), ACT.map(a => a[3])];
+function useGame(k) { // controls, labels and texts of one of the games
+  if (!GAMES[k]) return; game = k; G = GAMES[k]; ACT = G.act; map = store.get(G.keys); if (!map || map.length !== 2) map = defMap();
+  if (k === 'tekken') for (const m of map) for (const n of [9, 10]) if (m.length === n + 2) { const c = ACT[n][m === map[0] ? 2 : 3]; m.splice(n, 0, map.some(x => x.includes(c)) ? '' : c); } // keys saved before there were combo and throw buttons
+  if (map[0].length !== ACT.length) map = defMap();
+  document.body.classList.toggle('dnd', k === 'dnd'); for (const b of TOUCH) { $('t' + b).hidden = !G.touch[b]; $('t' + b).textContent = G.touch[b] || ''; } $('jHint').textContent = G.hint; $('kHelp').textContent = G.help; $('kGame').textContent = G.name;
+}
+const TOUCH = [4, 5, 6, 7, 8, 9, 11, 12, 13]; useGame('tekken');
 const down = new Set(), tapped = new Set(), pulse = { coin: 0, start: 0 }; let testSw = false, fast = false;
-const PAD = [[2, 4], [3, 5], [0, 7], [1, 8], [5, 6], [7, 6], [4, 9], [6, 11], [9, 10], [12, 0], [13, 1], [14, 2], [15, 3]];
 function readInput() {
   const p = [0, 0]; let sys = testSw ? 8 : 0;
   for (let k = 0; k < 2; k++) ACT.forEach((a, i) => { if (down.has(map[k][i]) || tapped.has(map[k][i])) { if (a[1] === 'c') sys |= 1 << k; else p[k] |= 1 << a[1]; } });
   tapped.clear(); if (touchOn) p[0] |= touch.read(); let k = 0;
   for (const g of navigator.getGamepads ? navigator.getGamepads() : []) {
     if (!g || !g.connected || k > 1) continue;
-    for (const [b, bit] of PAD) if (g.buttons[b] && g.buttons[b].pressed) p[k] |= 1 << bit;
+    for (const [b, bit] of G.pad) if (g.buttons[b] && g.buttons[b].pressed) p[k] |= 1 << bit;
     if (g.buttons[8] && g.buttons[8].pressed) sys |= 1 << k;
     const x = g.axes[0] || 0, y = g.axes[1] || 0; if (y < -.5) p[k] |= 1; if (y > .5) p[k] |= 2; if (x < -.5) p[k] |= 4; if (x > .5) p[k] |= 8; k++;
   }
@@ -2170,7 +2716,7 @@ function drawKeys() {
 }
 addEventListener('keydown', e => {
   if (capture) {
-    e.preventDefault(); if (e.code !== 'Escape' && e.code) { for (const m of map) m.forEach((c, i) => { if (c === e.code) m[i] = ''; }); map[capture[0]][capture[1]] = e.code; store.set('keys', map); }
+    e.preventDefault(); if (e.code !== 'Escape' && e.code) { for (const m of map) m.forEach((c, i) => { if (c === e.code) m[i] = ''; }); map[capture[0]][capture[1]] = e.code; store.set(G.keys, map); }
     capture = null; drawKeys(); return;
   }
   if (!(running || guest) || $('keys').open || $('netD').open || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -2215,13 +2761,13 @@ const FPS = 59.94; let worker = null, running = false, paused = false, acc = 0, 
 const cv = $('screen'), cx = cv.getContext('2d', { alpha: false });
 function startWorker() {
   if (worker) worker.terminate(); flying = 0;
-  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeCombo, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ',THROWS=' + JSON.stringify(THROWS) + ';workerMain();'], { type: 'text/javascript' })));
+  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeM68K, makeZ80, cps2Decrypt, makeCps2Video, makeQSound, makeEeprom, makeCps2, cps2Roms, makeCombo, makeMoves, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ',THROWS=' + JSON.stringify(THROWS) + ';workerMain();'], { type: 'text/javascript' })));
   worker.onmessage = e => {
     const d = e.data;
     if (d.t === 'f') {
       flying--; if (cv.width !== d.w || cv.height !== d.h) { cv.width = d.w; cv.height = d.h; }
       cx.putImageData(new ImageData(new Uint8ClampedArray(d.px.buffer), d.w, d.h), 0, 0); if (net.role === 'host' && net.up) { sx.drawImage(cv, 0, 0, sc.width, sc.height); film(); } if (d.say) tell(d.say); if (!fast) pushAudio(d.l, d.r); cnt += d.n; msSum += d.ms; if (fast && running && !paused && !document.hidden) runFast();
-    } else if (d.t === 'ee') dbSet('eeprom2', d.d).catch(() => {});
+    } else if (d.t === 'ee') dbSet(G.ee, d.d).catch(() => {});
     else if (d.t === 'load') { const s = '게임을 준비하는 중입니다… ' + Math.round(d.p * 100) + '%'; if (arcade) arcade.load(d.p); $('msg').textContent = $('paused').textContent = s; }
     else if (d.t === 'ready') onReady();
     else if (d.t === 'err') { console.error(d.s); fail(d.m); }
@@ -2233,13 +2779,13 @@ let sayT = 0; function tell(c) { // which combo has just been started
 }
 function fail(m) { running = false; if (arcade) arcade.stand(); $('paused').hidden = true; $('start').hidden = false; $('msg').className = 'bad'; $('msg').textContent = '실행하지 못했습니다. ' + m; ui(); }
 async function boot(file, fresh) {
-  initAudio(); romFile = fresh ? file : null; $('msg').className = ''; $('msg').textContent = '롬을 읽는 중입니다…'; $('pick').disabled = true; if ($('desk').open) $('desk').close(); if (arcade) arcade.sit();
-  startWorker(); worker.postMessage({ t: 'load', file, ee: await dbGet('eeprom2') || unlockedSave() }); // the older 'eeprom' entry stays untouched
+  initAudio(); useGame(await whichGame(file) || game); romFile = fresh ? file : null; $('msg').className = ''; $('msg').textContent = '롬을 읽는 중입니다…'; $('pick').disabled = true; if ($('desk').open) $('desk').close(); if (arcade) arcade.sit(game);
+  startWorker(); worker.postMessage({ t: 'load', file, ee: await dbGet(G.ee) || (game === 'tekken' ? unlockedSave() : null) }); // the older 'eeprom' entry stays untouched
 }
 async function onReady() {
   $('msg').textContent = ''; $('start').hidden = $('paused').hidden = true; $('paused').textContent = '일시정지'; paused = false; running = true; acc = 0; lastT = 0; if (arcade) arcade.stand(); ui();
-  if (romFile && $('keep').checked) try { await dbSet('rom', romFile); hasRom = true; $('saved').hidden = false; } catch (x) { console.warn('ROM not stored', x); }
-  if (romFile && toDrive) saveToDrive(romFile); romFile = null;
+  if (romFile && $('keep').checked) try { await dbSet(G.rom, romFile); hasRom[game] = true; } catch (x) { console.warn('ROM not stored', x); }
+  if (romFile && toDrive) saveToDrive(romFile, G.drive); romFile = null;
   if (store.get('room')) openRoom(); // the same invite link works every time the game is on
 }
 function runFast() { while (flying < 2) { flying++; worker.postMessage({ t: 'f', n: 4, id: ++seq, ...readInput() }); } } // also re-armed by each reply
@@ -2280,6 +2826,7 @@ const net = makeNet({
     if (!vs && window.MediaStreamTrackGenerator && window.VideoFrame) try { vs = new MediaStreamTrackGenerator({ kind: 'video' }); reel = vs.writable.getWriter(); } catch { vs = reel = null; }
     if (!vs) vs = sc.captureStream(60).getVideoTracks()[0]; setTimeout(still); return new MediaStream([vs.clone(), ...(tap ? tap.stream.getAudioTracks().map(t => t.clone()) : [])]); },
   onTrack(t) { const v = $(t.kind === 'video' ? 'remote' : 'remoteA'); v.srcObject = new MediaStream([t]); if (t.kind === 'video' || heard) v.play().catch(() => {}); },
+  onNote(o) { if (typeof o.game === 'string' && Object.hasOwn(GAMES, o.game)) { useGame(o.game); down.clear(); showPad(); } }, // which game the friend is running
   onState(s) {
     const on = net.up;
     if (joining) {
@@ -2295,7 +2842,7 @@ const net = makeNet({
     }
     $('bNet').setAttribute('aria-pressed', on); $('nEnd').hidden = !on; $('bNet').textContent = on ? '친구 연결됨' : '친구 초대';
     $('nMsg').textContent = on ? '친구가 2P로 연결되어 있습니다.' : s === 'offline' ? '연결 서버에 접속하는 중입니다…' : '친구를 기다리는 중입니다.';
-    if (s === 'open') $('netD').close();
+    if (s === 'open') { net.tell({ game }); $('netD').close(); }
   }
 });
 let heard = false; const hear = () => { if (!joining || !guest || heard) return; heard = true; $('sound').hidden = true; $('remoteA').play().catch(() => { heard = false; $('sound').hidden = false; }); };
@@ -2303,21 +2850,21 @@ addEventListener('pointerup', hear); addEventListener('click', hear); addEventLi
 const newRoom = () => { const s = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); store.set('room', s); return s; };
 function openRoom() { if (joining || net.role) return; const s = store.get('room') || newRoom(); $('nLink').value = inviteUrl(); $('nMsg').textContent = '연결 서버에 접속하는 중입니다…'; net.host(s); }
 async function copyLink() { $('nLink').select(); try { await navigator.clipboard.writeText($('nLink').value); } catch { document.execCommand('copy'); } $('nCopy').textContent = '복사했습니다'; setTimeout(() => { $('nCopy').textContent = '링크 복사'; }, 1500); }
-const INVITE = '철권 태그 토너먼트 한 판 하자! 링크를 열면 바로 2P로 접속됩니다.', UA = navigator.userAgent, phone = /Android|iPhone|iPad/.test(UA) || /Mac/.test(UA) && navigator.maxTouchPoints > 1;
+const UA = navigator.userAgent, phone = /Android|iPhone|iPad/.test(UA) || /Mac/.test(UA) && navigator.maxTouchPoints > 1;
 const inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|BAND\/|; wv\)/i.test(UA); // browsers built into other apps have no share sheet
 const inviteUrl = () => location.href.split('#')[0].split('?')[0] + '#p=' + (store.get('room') || newRoom());
 function invite(why) { $('nWhy').textContent = why || ''; $('nWhy').hidden = !why; if (!$('netD').open) $('netD').showModal(); $('netD').scrollTop = 0; }
 async function share() { // the phone's own share sheet; the invite window where there is none
   let p = null, why = '';
-  try { if (navigator.share) p = navigator.share({ title: '철권 태그 토너먼트', text: INVITE, url: inviteUrl() }); } catch (x) { p = Promise.reject(x); } // first of all, while the tap still counts
+  try { if (navigator.share) p = navigator.share({ title: G.full, text: G.invite, url: inviteUrl() }); } catch (x) { p = Promise.reject(x); } // first of all, while the tap still counts
   initAudio(); openRoom(); menu(false);
   if (p) try { await p; return; } catch (x) { if (x.name === 'AbortError') return; why = x.name === 'InvalidStateError' ? '앞서 연 공유 창이 아직 끝나지 않았습니다. 페이지를 새로고침한 뒤 다시 눌러 주세요.' : `공유 창을 열지 못했습니다 (${x.name}). 아래 공유하기를 다시 눌러 주세요.`; }
   else if (phone) why = inApp ? '지금은 다른 앱 안에서 열려 있어 공유 창을 쓸 수 없습니다. 크롬이나 사파리에서 열어 주세요.' : '이 브라우저는 공유 창을 지원하지 않습니다. 크롬이나 사파리에서 열어 주세요.';
   invite(why);
 }
 $('nOpen').hidden = !(/Android/.test(UA) && !navigator.share); $('nOpen').onclick = () => { const l = location.href.split('#')[0]; location.href = /KAKAOTALK/i.test(UA) ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(l) : 'intent://' + l.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'; };
-$('nSms').hidden = !phone; $('nSms').onclick = () => { location.href = 'sms:?&body=' + encodeURIComponent(INVITE + '\n' + inviteUrl()); };
-$('nMail').onclick = () => { location.href = 'mailto:?subject=' + encodeURIComponent('철권 태그 토너먼트 초대') + '&body=' + encodeURIComponent(INVITE + '\n' + inviteUrl()); };
+$('nSms').hidden = !phone; $('nSms').onclick = () => { location.href = 'sms:?&body=' + encodeURIComponent(G.invite + '\n' + inviteUrl()); };
+$('nMail').onclick = () => { location.href = 'mailto:?subject=' + encodeURIComponent(G.full + ' 초대') + '&body=' + encodeURIComponent(G.invite + '\n' + inviteUrl()); };
 // A phone can bring back an old copy of the page for days, so look for a newer one whenever nothing is running
 async function renew() {
   if (location.protocol !== 'https:' || document.hidden || worker || guest || $('msg').textContent || $('desk').open) return;
@@ -2344,15 +2891,15 @@ const note = (m, bad) => { $('msg').className = bad ? 'bad' : ''; $('msg').textC
 async function fromDrive() {
   for (const b of ['bGoogle', 'pick']) $(b).disabled = true; initAudio(); note('구글 로그인 창에서 계정을 선택하세요.');
   try {
-    await drive.login(); note('내 드라이브에서 롬을 찾는 중입니다…'); const f = await drive.find();
+    await drive.login(); note('내 드라이브에서 롬을 찾는 중입니다…'); const f = await drive.find(GAMES[want].drive);
     if (f) { const z = await drive.download(f, v => note(`드라이브에서 롬을 받는 중입니다… ${pct(v)}`)); toDrive = false; $('bGoogle').disabled = false; boot(z, true); return; }
-    toDrive = true; note('로그인했습니다. 드라이브에 아직 롬이 없습니다. 롬 파일을 선택하면 내 드라이브에 저장하고 시작합니다.');
+    toDrive = true; note(`로그인했습니다. 드라이브에 아직 ${GAMES[want].name} 롬이 없습니다. 롬 파일(${GAMES[want].zip})을 선택하면 내 드라이브에 저장하고 시작합니다.`);
   } catch (x) { note(x.message, true); }
   for (const b of ['bGoogle', 'pick']) $(b).disabled = false;
 }
-async function saveToDrive(file) { // runs once the zip has proved to be a working ROM
+async function saveToDrive(file, kind) { // runs once the zip has proved to be a working ROM
   toDrive = false; uploading = true; const c = $('cloud');
-  try { await drive.upload(file, v => { c.textContent = `드라이브에 저장 중 ${pct(v)}`; }); c.textContent = '드라이브에 저장했습니다'; } catch (x) { c.textContent = '드라이브에 저장하지 못했습니다. ' + x.message; }
+  try { await drive.upload(file, kind, v => { c.textContent = `드라이브에 저장 중 ${pct(v)}`; }); c.textContent = '드라이브에 저장했습니다'; } catch (x) { c.textContent = '드라이브에 저장하지 못했습니다. ' + x.message; }
   uploading = false; setTimeout(() => { c.textContent = ''; }, 10000);
 }
 addEventListener('beforeunload', e => { if (uploading) e.preventDefault(); });
@@ -2360,7 +2907,7 @@ if (GOOGLE_ID && !joining) { $('gBox').hidden = false; drive.load().catch(() => 
 
 // ---- phones and tablets (see src/touch.js)
 let touchOn = store.get('touch') ?? matchMedia('(pointer: coarse)').matches, awake = null;
-const touch = makeTouch($('pad'), $('lever'), $('knob'), [4, 5, 6, 7, 8, 9, 11].map(b => [$('t' + b), b]), () => document.body.classList.contains('turn'), () => net.poke());
+const touch = makeTouch($('pad'), $('lever'), $('knob'), TOUCH.map(b => [$('t' + b), b]), () => document.body.classList.contains('turn'), () => net.poke());
 // Landscape by default: Android locks the screen in full screen; elsewhere the page is drawn sideways while the device is upright
 const sideways = () => touchOn && store.get('turn') !== false; let widened = false;
 function turn() { document.body.classList.toggle('turn', sideways() && (running || guest) && innerHeight > innerWidth); fit(); }
@@ -2388,24 +2935,28 @@ function sfx(name) { // short sounds of the hall, for this player only
   if (name === 'door') initAudio(); if (!ac) return; const T = { move: [[520, 0, .05]], coin: [[988, .3, .09], [1319, .39, .5]], door: [[784, 0, .3], [659, .22, .3], [523, .44, .6]] }[name];
   for (const [f, at, len] of T) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at + .02; o.type = name === 'door' ? 'sine' : 'square'; o.frequency.value = f; g.gain.setValueAtTime(name === 'door' ? .07 : .025, t); g.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(g).connect(vol); o.start(t); o.stop(t + len); }
 }
-function desk(why) { $('dWhy').textContent = why || (hasRom ? '다른 롬을 넣거나, 저장된 롬을 지울 수 있습니다.' : '기계에 넣을 게임 롬(tektagt.zip)을 고르세요.'); $('desk').showModal(); }
-async function sitDown() { // the saved ROM starts at once; without one the way leads past the desk
-  if (!hasRom) { desk('이 기계에는 아직 게임이 없습니다. 구글로 로그인하거나 롬 파일(tektagt.zip)을 고르면 바로 시작합니다.'); return; }
-  wide(); initAudio(); arcade.sit(); const f = await dbGet('rom'); if (f) boot(f, false); else { hasRom = false; $('saved').hidden = true; fail('저장된 롬을 찾지 못했습니다. 교환소에서 다시 넣어 주세요.'); }
+let want = 'tekken'; // the game the desk is asked about
+function desk(k, why) {
+  want = k; $('dGames').textContent = ''; for (const n in GAMES) { const b = document.createElement('button'); b.textContent = GAMES[n].name; b.setAttribute('aria-pressed', n === k); b.onclick = () => { note(''); desk(n); }; $('dGames').append(b); }
+  $('saved').hidden = !hasRom[k]; $('dWhy').textContent = why || (hasRom[k] ? '다른 롬을 넣거나, 저장된 롬을 지울 수 있습니다.' : `기계에 넣을 게임 롬(${GAMES[k].zip})을 고르세요.`); if (!$('desk').open) $('desk').showModal();
+}
+async function sitDown(k) { // the saved ROM starts at once; without one the way leads past the desk
+  useGame(k); if (!hasRom[k]) { desk(k, `이 기계에는 아직 게임이 없습니다. 구글로 로그인하거나 롬 파일(${G.zip})을 고르면 바로 시작합니다.`); return; }
+  wide(); initAudio(); arcade.sit(k); const f = await dbGet(G.rom); if (f) boot(f, false); else { hasRom[k] = false; fail('저장된 롬을 찾지 못했습니다. 교환소에서 다시 넣어 주세요.'); }
 }
 function snap() { // the last picture of the game stays on the machine's screen, in this browser only
   if (!arcade || !running) return; const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = 320; c.height = 240; x.drawImage(cv, 0, 0, 320, 240);
   const d = x.getImageData(0, 0, 320, 240).data; let s = 0; for (let i = 0; i < d.length; i += 400) s += d[i] + d[i + 1] + d[i + 2]; if (s / (d.length / 400) < 90) return;
-  arcade.picture(c); c.toBlob(b => { if (b) dbSet('shot', b).catch(() => {}); }, 'image/jpeg', .85);
+  const at = G.shot; arcade.picture(game, c); c.toBlob(b => { if (b) dbSet(at, b).catch(() => {}); }, 'image/jpeg', .85);
 }
 if (!joining) {
-  arcade = makeArcade($('start'), { sound: sfx, act: p => { if (p === 'desk') desk(); else sitDown(); } });
-  $('inside').insertAdjacentHTML('beforeend', '<p id="lmsg" role="status"></p><div id="lfoot"><button id="lKeys">조작키</button><span></span></div>'); $('lfoot').lastChild.textContent = '버전 ' + BUILD; $('lKeys').onclick = () => $('bKeys').click();
+  arcade = makeArcade($('start'), { sound: sfx, act: p => { if (p === 'desk') desk(want); else sitDown(p); } });
+  $('inside').insertAdjacentHTML('beforeend', '<p id="lmsg" role="status"></p><div id="lfoot"><button id="lKeys">조작키</button><span></span></div>'); $('lfoot').lastChild.textContent = '버전 ' + BUILD; $('lKeys').onclick = () => { useGame(arcade.place()); $('bKeys').click(); };
   new MutationObserver(() => { $('lmsg').textContent = arcade.busy ? '' : $('msg').textContent; $('lmsg').className = $('msg').className; }).observe($('msg'), { childList: true, characterData: true, subtree: true, attributes: true });
-  dbGet('shot').then(b => b && createImageBitmap(b)).then(p => { if (p) arcade.picture(p); }).catch(() => {});
+  for (const k in GAMES) dbGet(GAMES[k].shot).then(b => b && createImageBitmap(b)).then(p => { if (p) arcade.picture(k, p); }).catch(() => {});
 }
 click('dClose', () => $('desk').close());
-click('forget', async () => { await dbDel('rom').catch(() => {}); $('saved').hidden = true; hasRom = false; });
+click('forget', async () => { await dbDel(GAMES[want].rom).catch(() => {}); hasRom[want] = false; desk(want); });
 addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); }); addEventListener('dragleave', () => $('drop').classList.remove('over'));
 addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); const f = e.dataTransfer.files[0]; if (f && !running && !guest && $('join').hidden) boot(f, true); });
 click('bCoin', () => { pulse.coin = 10; }); click('bStart', () => { pulse.start = 6; }); click('bPause', () => setPause(!paused));
@@ -2429,12 +2980,12 @@ function quit() {
 for (const b of ['tQuit', 'bQuit']) { let t = 0; const calm = () => { clearTimeout(t); t = 0; $(b).textContent = '게임 종료'; $(b).setAttribute('aria-pressed', false); }; $(b).onclick = () => { $(b).blur(); if (t) { calm(); quit(); } else { $(b).textContent = '한 번 더'; $(b).setAttribute('aria-pressed', true); t = setTimeout(calm, 3000); } }; } // two taps, so a slip in a fight does not end it
 let wasPaused = false; click('bKeys', () => { wasPaused = paused; if (running && !paused) setPause(true); capture = null; drawKeys(); $('keys').showModal(); });
 click('kClose', () => $('keys').close()); $('keys').onclose = () => { capture = null; if (running && !wasPaused) setPause(false); };
-click('kDef', () => { map = defMap(); store.set('keys', map); capture = null; drawKeys(); });
+click('kDef', () => { map = defMap(); store.set(G.keys, map); capture = null; drawKeys(); });
 $('vol').oninput = () => { setVol(); store.set('vol', $('vol').value); }; $('vol').onchange = () => $('vol').blur();
 if (store.get('vol') !== null) $('vol').value = store.get('vol'); if (store.get('sharp')) $('bSharp').click();
 document.addEventListener('visibilitychange', () => { if (document.hidden) snap(); down.clear(); lastT = 0; cntT = 0; if (!document.hidden) showPad(); if (ac && running && !paused) document.hidden && !net.up ? ac.suspend() : ac.resume(); });
-dbGet('rom').then(f => { if (f) { $('saved').hidden = false; hasRom = true; } }); ui(); setVol();
+for (const k in GAMES) dbGet(GAMES[k].rom).then(f => { if (f) hasRom[k] = true; }); ui(); setVol();
 </script>
-<!-- 하드웨어 동작은 MAME(BSD-3-Clause)의 namcos12, psx, h8, c352 드라이버 소스를 참고해 새로 구현했습니다. 롬은 포함하지 않습니다. -->
+<!-- 하드웨어 동작은 MAME(BSD-3-Clause)의 namcos12, psx, h8, c352, cps2, cps2crypt, qsound 드라이버 소스를 참고해 새로 구현했습니다. 롬은 포함하지 않습니다. -->
 </body>
 </html>
