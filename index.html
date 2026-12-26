@@ -4470,7 +4470,7 @@ function makeAuto(ram) {
   const g = a => ram[a - 0xff0000 >> 1] & 65535, gs = a => ram[a - 0xff0000 >> 1] << 16 >> 16;
   const LOOT = [0xffe2de, 0x60, 30], BOX = [0xffee5e, 0x80, 10], BAG = 0x140, COUNT = 0x148, SPELLS = 0x150, RING = 0x15c; // things on the ground (+2 kind), chests; the bag: item numbers with the chosen one first, and how many are left
   const byte = a => g(a & ~1) >> (a & 1 ? 0 : 8) & 255, PICK = 16, USE = 32, UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8, HIT = 128, JUMP = 256, DASH = 64, START = 1024;
-  const fresh = () => ({ t: 0, idle: 0, far: -1e9, since: 0, back: false, turnup: false, last: 0, foe: 0, hurt: 0, low: 0, cd: 0, vain: 0, taps: 0, turn: 0, miss: 0, spells: 0, want: 0, asked: 0, pause: 0, skip: new Map(), spots: [] });
+  const fresh = () => ({ t: 0, idle: 0, far: -1e9, since: 0, back: false, turnup: false, last: 0, foe: 0, hurt: 0, low: 0, cd: 0, vain: 0, taps: 0, turn: 0, miss: 0, spells: 0, want: 0, asked: 0, pause: 0, skip: new Map(), still: new Map(), spots: [] });
   const me = [fresh(), fresh()], on = [false, false];
   const live = a => g(a) >> 8 === 1 && gs(a + 98) > 0 && gs(a + 16) > 0;
   function useItem(s, P, t, side, ax, ay) { // use what the bag holds, one after the other; 0: nothing to do just now
@@ -4507,9 +4507,10 @@ function makeAuto(ram) {
       const k = t % 48; return k < 4 ? HIT : k >= 24 && k < 28 && s.idle > 90 ? START : k >= 12 && k < 16 && s.idle > 240 ? RIGHT : 0; // in a shop: on to the next thing, up to the way out
     }
     if (t < s.pause) { const left = s.pause - t; return s.press === -8 ? left > 22 && left < 28 ? HIT : 0 : s.press === USE ? left < 5 ? USE : 0 : s.press; }
-    s.idle = 0; const x = gs(P + 8), y = gs(P + 16); if (Math.abs(x - s.last) > 120) s.back = false; s.last = x; let best = 0, near = 1e9; // another place
+    s.idle = 0; const x = gs(P + 8), y = gs(P + 16); if (Math.abs(x - s.last) > 120) { s.back = false; s.still.clear(); } s.last = x; let best = 0, near = 1e9; // another place
     for (let i = 0; i < FOES; i++) {
-      const a = FOE + i * SIZE; if (!live(a) || (s.skip.get(-a) || 0) > t) continue; const dx = gs(a + 8) - x, dy = gs(a + 16) - y; if (Math.abs(dx) > 420 || Math.abs(dy) > 200) continue;
+      const a = FOE + i * SIZE; if (!live(a)) continue; const q = s.still.get(a); if (q && q[0] > t && Math.abs(q[1] - gs(a + 8)) < 9) continue; // a statue
+      const dx = gs(a + 8) - x, dy = gs(a + 16) - y; if (Math.abs(dx) > 420 || Math.abs(dy) > 200) continue;
       const d = Math.abs(dx) + 2 * Math.abs(dy) - (a === s.foe ? 40 : 0); if (d < near) { near = d; best = a; }
     }
     if (best !== s.foe) { s.foe = best; s.low = best ? gs(best + 98) : 0; s.hurt = t; }
@@ -4518,7 +4519,7 @@ function makeAuto(ram) {
     if (best) {
       s.since = t; s.far = x; if (gs(best + 98) < s.low) { s.low = gs(best + 98); s.hurt = t; s.vain = 0; }
       const dx = gs(best + 8) - x, dy = gs(best + 16) - y, side = dx > 0 ? RIGHT : LEFT, ax = Math.abs(dx), ay = Math.abs(dy);
-      if (t - s.hurt > 420) { const k = t - s.hurt - 420; if (k > 90) { s.hurt = t; if (++s.vain > 1) { s.vain = 0; s.skip.set(-best, t + 900); } } return (k >> 5 & 1 ? UP : DOWN) | (k % 40 < 20 ? side ^ 12 : side) | (k % 24 < 4 ? JUMP : 0); } // nothing gets through: move about
+      if (t - s.hurt > 420) { const k = t - s.hurt - 420; if (k > 90) { s.hurt = t; if (++s.vain > 1) { s.vain = 0; for (let i = 0; i < FOES; i++) { const a = FOE + i * SIZE; if (live(a) && g(a + 2) === g(best + 2)) s.still.set(a, [t + 3600, gs(a + 8)]); } } } return (k >> 5 & 1 ? UP : DOWN) | (k % 40 < 20 ? side ^ 12 : side) | (k % 24 < 4 ? JUMP : 0); } // nothing gets through: move about
       const item = useItem(s, P, t, side, ax, ay); if (item) return item;
       if (ay > 12) return (dy > 0 ? UP : DOWN) | (ax > 60 ? side : ax < 34 ? side ^ 12 : 0);
       if (ax > 74) return side;
@@ -5027,7 +5028,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1226.2321';
+const BUILD = '1226.2333';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
