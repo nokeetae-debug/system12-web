@@ -2672,7 +2672,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1226.1201';
+const BUILD = '1226.1208';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -2779,7 +2779,7 @@ let sayT = 0; function tell(c) { // which combo has just been started
 }
 function fail(m) { running = false; if (arcade) arcade.stand(); $('paused').hidden = true; $('start').hidden = false; $('msg').className = 'bad'; $('msg').textContent = '실행하지 못했습니다. ' + m; ui(); }
 async function boot(file, fresh) {
-  initAudio(); useGame(await whichGame(file) || game); romFile = fresh ? file : null; $('msg').className = ''; $('msg').textContent = '롬을 읽는 중입니다…'; $('pick').disabled = true; if ($('desk').open) $('desk').close(); if (arcade) arcade.sit(game);
+  initAudio(); upright = false; useGame(await whichGame(file) || game); romFile = fresh ? file : null; $('msg').className = ''; $('msg').textContent = '롬을 읽는 중입니다…'; $('pick').disabled = true; if ($('desk').open) $('desk').close(); if (arcade) arcade.sit(game);
   startWorker(); worker.postMessage({ t: 'load', file, ee: await dbGet(G.ee) || (game === 'tekken' ? unlockedSave() : null) }); // the older 'eeprom' entry stays untouched
 }
 async function onReady() {
@@ -2909,7 +2909,7 @@ if (GOOGLE_ID && !joining) { $('gBox').hidden = false; drive.load().catch(() => 
 let touchOn = store.get('touch') ?? matchMedia('(pointer: coarse)').matches, awake = null;
 const touch = makeTouch($('pad'), $('lever'), $('knob'), TOUCH.map(b => [$('t' + b), b]), () => document.body.classList.contains('turn'), () => net.poke());
 // Landscape by default: Android locks the screen in full screen; elsewhere the page is drawn sideways while the device is upright
-const sideways = () => touchOn && store.get('turn') !== false; let widened = false;
+let upright = false, widened = false; const sideways = () => touchOn && !upright; // switching it off lasts until the next game starts
 function turn() { document.body.classList.toggle('turn', sideways() && (running || guest) && innerHeight > innerWidth); fit(); }
 async function wide(ev) {
   if (ev && ev.target.closest('button')) return; // going full screen would use up the tap that the share sheet needs
@@ -2930,7 +2930,7 @@ for (const t of ['touchend', 'click']) addEventListener(t, () => { if (ac && !pa
 
 // ---- buttons
 const click = (id, f) => $(id).onclick = e => { f(e); if (e.detail) $(id).blur(); };
-click('bGoogle', fromDrive); click('pick', () => $('file').click()); $('file').onchange = e => { if (e.target.files[0]) boot(e.target.files[0], true); e.target.value = ''; };
+click('bGoogle', fromDrive); click('pick', () => $('file').click()); $('file').onchange = e => { if (e.target.files[0]) { wide(); boot(e.target.files[0], true); } e.target.value = ''; };
 function sfx(name) { // short sounds of the hall, for this player only
   if (name === 'door') initAudio(); if (!ac) return; const T = { move: [[520, 0, .05]], coin: [[988, .3, .09], [1319, .39, .5]], door: [[784, 0, .3], [659, .22, .3], [523, .44, .6]] }[name];
   for (const [f, at, len] of T) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at + .02; o.type = name === 'door' ? 'sine' : 'square'; o.frequency.value = f; g.gain.setValueAtTime(name === 'door' ? .07 : .025, t); g.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(g).connect(vol); o.start(t); o.stop(t + len); }
@@ -2962,7 +2962,7 @@ addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('
 click('bCoin', () => { pulse.coin = 10; }); click('bStart', () => { pulse.start = 6; }); click('bPause', () => setPause(!paused));
 click('bFast', () => { fast = !fast; acc = 0; $('bFast').setAttribute('aria-pressed', fast); });
 click('bTouch', () => { touchOn = !touchOn; store.set('touch', touchOn); showPad(); });
-click('bTurn', () => { const v = !sideways(); store.set('turn', v); widened = false; if (v) wide(); else try { screen.orientation.unlock(); } catch {} showPad(); });
+click('bTurn', () => { const v = !sideways(); upright = !v; widened = false; if (v) wide(); else try { screen.orientation.unlock(); } catch {} showPad(); });
 click('bFull', async () => {
   const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
   try { await (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (sideways()) await screen.orientation.lock('landscape'); } catch {} menu(false);
