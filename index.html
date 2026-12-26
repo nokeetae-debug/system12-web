@@ -2520,6 +2520,7 @@ function makeDrive(clientId) {
   async function check(r) { if (r.ok) return r; if (r.status === 401) token = ''; let m = ''; try { m = (await r.json()).error.message; } catch {} throw new Error(`구글 드라이브 오류 (${r.status}) ${m}`); }
   return {
     load, login,
+    async who() { try { return (await (await check(await fetch(API + 'drive/v3/about?fields=user(emailAddress)', { headers: auth() }))).json()).user.emailAddress || ''; } catch { return ''; } }, // shown to the player only, to tell accounts apart
     async find(kind) { // kind: which game's ROM, as marked at upload
       const q = `appProperties has { key='s12' and value='${kind}' } and trashed=false`;
       const r = await check(await fetch(API + 'drive/v3/files?pageSize=1&orderBy=modifiedTime desc&fields=files(id,name,size)&q=' + encodeURIComponent(q), { headers: auth() })); return (await r.json()).files[0] || null;
@@ -2672,7 +2673,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1226.1208';
+const BUILD = '1226.1215';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -2891,15 +2892,19 @@ const note = (m, bad) => { $('msg').className = bad ? 'bad' : ''; $('msg').textC
 async function fromDrive() {
   for (const b of ['bGoogle', 'pick']) $(b).disabled = true; initAudio(); note('구글 로그인 창에서 계정을 선택하세요.');
   try {
-    await drive.login(); note('내 드라이브에서 롬을 찾는 중입니다…'); const f = await drive.find(GAMES[want].drive);
-    if (f) { const z = await drive.download(f, v => note(`드라이브에서 롬을 받는 중입니다… ${pct(v)}`)); toDrive = false; $('bGoogle').disabled = false; boot(z, true); return; }
-    toDrive = true; note(`로그인했습니다. 드라이브에 아직 ${GAMES[want].name} 롬이 없습니다. 롬 파일(${GAMES[want].zip})을 선택하면 내 드라이브에 저장하고 시작합니다.`);
+    const g = GAMES[want]; await drive.login(); note('내 드라이브에서 롬을 찾는 중입니다…'); const who = await drive.who(), as = who ? ` 로그인한 계정: ${who}` : ''; let f = await drive.find(g.drive);
+    const own = hasRom[want] && await dbGet(g.rom);
+    if (own) { // this browser has the ROM already: make sure the drive has it, too, for the player's other devices
+      if (!f) { uploading = true; await drive.upload(new File([own], own.name || g.zip, { type: 'application/zip' }), g.drive, v => note(`${g.name} 롬을 내 드라이브에 저장하는 중입니다… ${pct(v)} 창을 닫지 마세요.`)); f = await drive.find(g.drive); if (!f) throw new Error('드라이브에 저장했지만 다시 찾지 못했습니다. 잠시 뒤 다시 눌러 확인해 주세요.'); }
+      note(`${g.name} 롬이 내 드라이브에 있습니다. 휴대폰이나 아이패드에서도 같은 계정으로 로그인하면 시작됩니다.${as}`);
+    } else if (f) { const z = await drive.download(f, v => note(`드라이브에서 롬을 받는 중입니다… ${pct(v)}`)); toDrive = false; $('bGoogle').disabled = false; boot(z, true); return; }
+    else { toDrive = true; note(`이 계정의 드라이브에는 아직 ${g.name} 롬이 없습니다. PC에서 이미 하고 있다면 PC의 교환소에서 '내 드라이브에 저장'을 누른 뒤 여기서 다시 로그인하세요. 이 기기에 ${g.zip}이 있으면 바로 골라도 됩니다.${as}`); }
   } catch (x) { note(x.message, true); }
-  for (const b of ['bGoogle', 'pick']) $(b).disabled = false;
+  uploading = false; for (const b of ['bGoogle', 'pick']) $(b).disabled = false;
 }
 async function saveToDrive(file, kind) { // runs once the zip has proved to be a working ROM
   toDrive = false; uploading = true; const c = $('cloud');
-  try { await drive.upload(file, kind, v => { c.textContent = `드라이브에 저장 중 ${pct(v)}`; }); c.textContent = '드라이브에 저장했습니다'; } catch (x) { c.textContent = '드라이브에 저장하지 못했습니다. ' + x.message; }
+  try { await drive.upload(file, kind, v => { c.textContent = `드라이브에 저장 중 ${pct(v)}`; }); c.textContent = '드라이브에 저장했습니다'; } catch (x) { uploading = false; c.textContent = '드라이브에 저장하지 못했습니다. 게임을 종료한 뒤 교환소에서 다시 저장해 주세요. ' + x.message; return; }
   uploading = false; setTimeout(() => { c.textContent = ''; }, 10000);
 }
 addEventListener('beforeunload', e => { if (uploading) e.preventDefault(); });
@@ -2938,7 +2943,7 @@ function sfx(name) { // short sounds of the hall, for this player only
 let want = 'tekken'; // the game the desk is asked about
 function desk(k, why) {
   want = k; $('dGames').textContent = ''; for (const n in GAMES) { const b = document.createElement('button'); b.textContent = GAMES[n].name; b.setAttribute('aria-pressed', n === k); b.onclick = () => { note(''); desk(n); }; $('dGames').append(b); }
-  $('saved').hidden = !hasRom[k]; $('dWhy').textContent = why || (hasRom[k] ? '다른 롬을 넣거나, 저장된 롬을 지울 수 있습니다.' : `기계에 넣을 게임 롬(${GAMES[k].zip})을 고르세요.`); if (!$('desk').open) $('desk').showModal();
+  $('bGoogle').textContent = hasRom[k] ? '내 드라이브에 저장' : '구글로 로그인해서 시작'; $('saved').hidden = !hasRom[k]; $('dWhy').textContent = why || (hasRom[k] ? '휴대폰이나 아이패드에서도 하려면 이 롬을 내 구글 드라이브에 저장하세요.' : `기계에 넣을 게임 롬(${GAMES[k].zip})을 고르세요.`); if (!$('desk').open) $('desk').showModal();
 }
 async function sitDown(k) { // the saved ROM starts at once; without one the way leads past the desk
   useGame(k); if (!hasRom[k]) { desk(k, `이 기계에는 아직 게임이 없습니다. 구글로 로그인하거나 롬 파일(${G.zip})을 고르면 바로 시작합니다.`); return; }
@@ -2955,7 +2960,7 @@ if (!joining) {
   new MutationObserver(() => { $('lmsg').textContent = arcade.busy ? '' : $('msg').textContent; $('lmsg').className = $('msg').className; }).observe($('msg'), { childList: true, characterData: true, subtree: true, attributes: true });
   for (const k in GAMES) dbGet(GAMES[k].shot).then(b => b && createImageBitmap(b)).then(p => { if (p) arcade.picture(k, p); }).catch(() => {});
 }
-click('dClose', () => $('desk').close());
+click('dClose', () => { if (!uploading) note(''); $('desk').close(); });
 click('forget', async () => { await dbDel(GAMES[want].rom).catch(() => {}); hasRom[want] = false; desk(want); });
 addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); }); addEventListener('dragleave', () => $('drop').classList.remove('over'));
 addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); const f = e.dataTransfer.files[0]; if (f && !running && !guest && $('join').hidden) boot(f, true); });
