@@ -63,6 +63,13 @@ body.touch:not(.play) #stage{display:block;overflow:auto;-webkit-overflow-scroll
 body.turn{position:fixed;left:100vw;top:0;width:100dvh;height:100dvw!important;transform-origin:0 0;transform:rotate(90deg)}body.turn dialog{inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);width:min(620px,92vh);max-width:none;max-height:92vw}
 body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inset-bottom));--d:max(18px,env(safe-area-inset-left))}
 @media (orientation:portrait){body.touch.play:not(.turn) #stage{align-items:start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 48px)}body:not(.turn) #pad button{padding:5px 7px;font-size:13px}body:not(.turn) #pad .sys{gap:5px}body:not(.turn) :is(#tGo,#tOut){position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 58px + 75vw)}body:not(.turn) #tOut{left:calc(var(--l) + 66px)}body.wc98:not(.turn) :is(#t9,#t11,#t12){bottom:calc(var(--d) + var(--b)*2.45)}body.wc98:not(.turn) #t13{bottom:calc(var(--d) + var(--b)*3.37)}body:not(.turn) #pad{--b:clamp(60px,16vw,104px);--d:max(9vh,env(safe-area-inset-bottom))}}
+/* three buttons that are told apart by colour: --h their size, --hr their distance from the edge (see fit) */
+body.pasha #lever{width:0;height:0;visibility:hidden}body.pasha.side #pad .sys{gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(var(--h)*3.3)}body.pasha.side #sysL{left:auto;right:var(--r);top:var(--st)!important}body.pasha :is(#t4,#t5,#t6){width:var(--h);height:var(--h);border-radius:50%;border:3px solid #ffffffd9;color:#fff;font-size:calc(var(--h)*.27);bottom:calc(var(--d) + var(--h)*.62);box-shadow:inset 0 calc(var(--h)*-.09) 0 #0004}
+body.pasha #t4{right:calc(var(--hr) + var(--h)*2.24);background:#d81f30}body.pasha #t5{right:calc(var(--hr) + var(--h)*1.12);bottom:calc(var(--d) + var(--h)*.2);background:#0b8a3a}body.pasha #t6{right:var(--hr);background:#1c5fd8}
+body.pasha :is(#t4,#t5,#t6).on{color:#fff;border-color:#ffe169;filter:brightness(1.45);transform:scale(.93);box-shadow:0 0 0 4px #ffe16988}
+#hues{flex:0 0 100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}#hues b{font-size:14px;color:var(--dim);margin-left:18px}#hues b:first-child{margin-left:0}
+#hues i{font-style:normal;font-weight:700;font-size:17px;color:#fff;display:flex;align-items:center;gap:9px;border-radius:24px;border:2px solid #ffffff59;padding:4px 14px 4px 6px}#hues kbd{font:800 18px/30px system-ui,sans-serif;min-width:30px;padding:0 7px;text-align:center;background:#fff;color:#14171a;border-radius:16px}#hues i.on{border-color:#ffe169;filter:brightness(1.4)}
+:fullscreen body.pasha:not(.touch) #bar{display:flex}:fullscreen body.pasha:not(.touch) #bar>:not(#hues){display:none}
 /* the arcade (see src/arcade.js) */
 #start{display:block;padding:0;overflow:hidden;background:#0b1d22;--cream:#fff1cf}
 #join{background:radial-gradient(60% 50% at 50% 40%,#17454c,#0b1d22)}
@@ -119,6 +126,7 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
   <div id="start" class="cover"></div>
 </div>
 <div id="bar">
+  <div id="hues" hidden></div>
   <button id="bCoin">코인 넣기</button><button id="bStart">1P 시작</button>
   <button id="bPause" aria-pressed="false">일시정지</button><button id="bFast" aria-pressed="false">빨리 감기</button><button id="bFull">전체 화면</button>
   <button id="bNet" aria-pressed="false">친구 초대</button><button id="bShare" hidden>공유하기</button><button id="bGo">계속해</button><button id="bOut">나갈래</button><button id="bTouch" aria-pressed="false">화면 버튼</button><button id="bTurn" aria-pressed="false" hidden>가로 고정</button><button id="bKeys">조작키</button><button id="bSharp" aria-pressed="false">선명한 픽셀</button>
@@ -3096,7 +3104,7 @@ function makeOki(rom) {
       else if (d & 128) cmd = d & 127; else for (let i = 0; i < 4; i++) if (d >> 3 + i & 1) V[i].on = false;
     },
     sample() { let s = 0; for (const v of V) { if (!v.on) continue; const n = rom[v.base + (v.at >> 1) & 0x3ffff] >> (v.at & 1 ? 0 : 4) & 15; v.sig = Math.max(-2048, Math.min(2047, v.sig + D[v.st * 16 + n])); v.st = Math.max(0, Math.min(48, v.st + UP[n & 7])); s += v.sig * v.vol / 32; if (++v.at >= v.n) v.on = false; } return s; },
-    reset() { cmd = -1; for (const v of V) v.on = false; }
+    bank(r) { rom = r; }, reset() { cmd = -1; for (const v of V) v.on = false; }
   };
 }
 
@@ -3511,6 +3519,317 @@ async function neoRoms(byCrc) {
   return { kind: 'flip', main: words(r.p1), bios: words(r.sp), fix: r.s1, bfix: r.sfix, zoom: r.lo, m1: r.m1, sm1: r.sm1, voice: r.v1, gfx };
 }
 
+// Hyperstone E1-16XT: a 32-bit processor with 16-bit instructions and a sliding window of 64 local registers.
+// Behaviour after MAME's e132xs core by Pierpaolo Prazzoli and others (BSD-3-Clause).
+// Stretches of program in RAM that run often are translated to JavaScript functions; everything else is interpreted.
+// bus: { ram: { w, h, b } the first 2 MB as native 32-bit words, fetch(a) 16 bits, r8, r16, r32, w8, w16, w32, in(port), out(port, v) }; idle(pc, a): true when the program only waits
+function makeE1(bus, scaleMask, idle) {
+  const R = new Int32Array(128), G = R.subarray(0, 32), L = R.subarray(64), { fetch, r8, r16, r32, w8, w16, w32 } = bus; // R[0-31] global, R[64-127] local
+  let pc = 0, sr = 0, fp = 0, fl = 2, slot = false, dpc = 0, block = 0, entry = 0xffffff00 | 0, isr = 0, tint = false, cyc = 0, stop = 0, fire = Infinity, scale = 0, tpt = 2, tb = 0, tc = 0, il = 1;
+  const Z = 2, N = 4, V = 8, H = 32, LK = 0x8000, S = 0x40000, IMM = [16, 0, 0, 0, 32, 64, 128, 0x80000000 | 0, -8, -7, -6, -5, -4, -3, -2, -1], COND = [8, 2, 1, 3, 4, 6], TC = [0, 0, 0, 0, 6, 6, 4, 4, 3, 3, 1, 1, 2, 2, 8, 0];
+  const K = new Uint8Array(256); // what follows the first half-word: 1 immediate, 2 constant, 3 displacement, 4 index move, 5 branch, 6 extended code
+  for (let i = 0; i < 256; i++) K[i] = i >= 0x61 && i < 0x80 && i & 1 ? 1 : i >= 0x14 && i < 0x20 || i === 0xee || i === 0xef ? 2 : i >= 0x90 && i < 0xa0 ? 3 : i >= 0x10 && i < 0x14 ? 4 : i >= 0xe0 && i <= 0xec || i >= 0xf0 && i <= 0xfc ? 5 : i === 0xce ? 6 : 0;
+  const full = () => sr & 0x0007ffff | il << 19 | (fl & 15) << 21 | fp << 25, setFull = v => { sr = v & 0x7ffff; fl = v >> 21 & 15 || 16; fp = v >>> 25; };
+  const trap = n => (entry === (0xffffff00 | 0) ? n * 4 : (63 - n) * 4) | entry;
+  const now = () => tb + Math.floor(Math.floor((cyc - tc) / (1 << scale)) / tpt) | 0;
+  const prescale = () => { const t = now(); G[21] &= 0x7fffffff; scale = G[21] >>> 26 & scaleMask; tpt = (G[21] >>> 16 & 255) + 2; tb = t; tc = cyc; };
+  function timer() { // when does the timer have to be looked at next
+    if (G[21] < 0) fire = cyc + 1; else if (G[26] & 0x800000) fire = Infinity; else { const d = G[22] - now() >>> 0; fire = d > 0x80000000 ? tint ? Infinity : cyc : cyc + (d * tpt + 1) * (1 << scale); } if (fire < stop) stop = fire;
+  }
+  function due() { fire = Infinity; if (G[21] < 0) prescale(); if ((now() - G[22] | 0) >= 0) { if (!(G[26] & 0x800000)) tint = true; } else timer(); }
+  function enter(a, flags, len) { const o = full(), b = fp + fl; fp = b & 127; fl = len; L[b & 63] = pc & ~1 | sr >> 18 & 1; L[b + 1 & 63] = o; sr = sr & ~0x10010 | flags; pc = a; cyc += 2 << scale; }
+  const fault = () => enter(trap(60), LK | S, 2);
+  function interrupts() {
+    const f = G[26], t = tint && !(f & 0x800000) ? 12 - (f >>> 20 & 3) * 2 : 99; let n = 0;
+    if (isr & 64 && (f & 0x500) === 0x400) n = 54; else if (t === 6) n = 55; else if (isr & 1 && !(f & 0x10000000)) n = 53; else if (t === 8) n = 55; else if (isr & 2 && !(f & 0x20000000)) n = 52; else if (t === 10) n = 55; else if (isr & 4 && !(f & 0x40000000)) n = 51;
+    else if (t === 12) n = 55; else if (isr & 8 && f >= 0) n = 50; else if (isr & 16 && (f & 5) === 4) n = 49; else if (isr & 32 && (f & 0x50) === 0x40) n = 48; if (!n) return;
+    if (n === 55) tint = false; else isr &= ~(1 << [5, 4, 3, 2, 1, 0, 6][n - 48]); enter(trap(n), LK | S | 128, 2);
+  }
+  function setG(c, v) {
+    if (c > 1 && c < 18) { G[c] = v; return; }
+    switch (c) {
+      case 0: pc = v & ~1; return; case 1: sr = sr & 0xffff0000 | v & 0xffbf; if (block < 1) block = 1; return; case 18: case 19: G[c] = v & ~3; return;
+      case 21: G[21] = v; if (v >= 0) prescale(); timer(); return; case 22: if (G[22] !== v) { G[22] = v; timer(); if (block < 1) block = 1; } return; case 23: tb = v; tc = cyc; timer(); return; case 25: return;
+      case 26: { const x = (G[26] ^ v) & 0x800000; G[26] = v; if (x) timer(); if (block < 1) block = 1; return; } case 27: G[27] = v; entry = [0, 0x40000000, 0x80000000 | 0, 0xc0000000 | 0, 0, 0, 0, 0xffffff00 | 0][v >> 12 & 7]; return; default: G[c] = v;
+    }
+  }
+  const put = (i, v) => { if (i > 1 && i !== 18 && i !== 19 && (i < 20 || i > 31)) R[i] = v; else setG(i, v); };
+  let hi = 0; const mulu = (a, b) => { const p = (a & 0xffff) * (b & 0xffff), q = (a >>> 16) * (b & 0xffff) + (p >>> 16), r = (a & 0xffff) * (b >>> 16) + (q & 0xffff); hi = (a >>> 16) * (b >>> 16) + Math.floor(q / 65536) + Math.floor(r / 65536) | 0; return Math.imul(a, b); };
+  const muls = (a, b) => { const l = mulu(a, b); hi = hi - (a < 0 ? b : 0) - (b < 0 ? a : 0) | 0; return l; }, small = v => v >= -32768 && v <= 32767;
+  const zn = v => { sr = sr & ~6 | (v ? v >>> 29 & 4 : 2); }, z1 = v => { sr = v ? sr & ~2 : sr | 2; };
+  function divide(d, f, s, sg) {
+    const h = R[d], l = R[f]; if (!s || sg && h < 0) { sr |= V; fault(); return; } let q, r;
+    if (!h && !sg) { q = (l >>> 0) / (s >>> 0) | 0; q = Math.floor((l >>> 0) / (s >>> 0)) | 0; r = (l >>> 0) % (s >>> 0) | 0; }
+    else if ((h >>> 0) < 0x200000) { const a = (h >>> 0) * 4294967296 + (l >>> 0), b = sg ? s : s >>> 0; q = Number(BigInt.asIntN(32, BigInt(Math.trunc(a / b)))); r = a % b | 0; if (a > 2 ** 52) { q = Number(BigInt.asIntN(32, BigInt(a) / BigInt(b))); r = Number(BigInt.asIntN(32, BigInt(a) % BigInt(b))); } }
+    else { const a = BigInt(h >>> 0) << 32n | BigInt(l >>> 0), b = BigInt(sg ? s : s >>> 0); q = Number(BigInt.asIntN(32, a / b)); r = Number(BigInt.asIntN(32, a % b)); }
+    sr &= ~V; zn(q); R[d] = r; R[f] = q;
+  }
+  const shr2 = (d, n, sign) => { const f = 64 + (d - 63 & 63); let h = R[d], l = R[f], c = 0; if (n) { c = l >>> n - 1 & 1; l = l >>> n | h << 32 - n; h = sign ? h >> n : h >>> n; } sr = sr & ~7 | c | (h | l ? h >>> 29 & 4 : 2); R[d] = h; R[f] = l; cyc += 2 << scale; };
+  const over = (v, r, n) => { const m = n ? -1 << 32 - n : 0, x = v & m; return x && r >= 0 || x !== m && r < 0 ? 8 : 0; };
+  const shl2 = (d, n) => { const f = 64 + (d - 63 & 63); let h = R[d], l = R[f], c = 0, o = 0; if (n) { c = h >>> 32 - n & 1; o = over(h, h << n, n); h = h << n | l >>> 32 - n; l <<= n; } sr = sr & ~15 | c | o | (h | l ? h >>> 29 & 4 : 2); R[d] = h; R[f] = l; cyc += 2 << scale; };
+  const shr1 = (i, v, n) => { const r = v >>> n; sr = sr & ~7 | (n ? v >>> n - 1 & 1 : 0) | (r ? r >>> 29 & 4 : 2); put(i, r); }, sar1 = (i, v, n) => { const r = v >> n; sr = sr & ~7 | (n ? v >>> n - 1 & 1 : 0) | (r ? r >>> 29 & 4 : 2); put(i, r); }, shl1 = (i, v, n) => { const r = v << n; sr = sr & ~15 | (n ? v >>> 32 - n & 1 | over(v, r, n) : 0) | (r ? r >>> 29 & 4 : 2); put(i, r); };
+  const add = (a, b) => { const r = a + b | 0; sr = sr & ~15 | (r >>> 0 < a >>> 0 ? 1 : 0) | ((a ^ r) & (b ^ r)) >>> 28 & 8 | (r ? r >>> 29 & 4 : 2); return r; }, adds = (a, b) => { const r = a + b | 0; sr = sr & ~14 | ((a ^ r) & (b ^ r)) >>> 28 & 8 | (r ? r >>> 29 & 4 : 2); return r; };
+  const cmp = (d, s) => { const r = d - s | 0; sr = sr & ~15 | (d >>> 0 < s >>> 0 ? 1 : 0) | (d === s ? 2 : 0) | (d < s ? 4 : 0) | ((r ^ d) & (d ^ s)) >>> 28 & 8; };
+  const nx = i => i < 64 ? i + 1 : 64 + (i - 63 & 63), val = i => i > 1 ? R[i] : i ? 0 : pc; // the neighbour of a register; a register as data, SR reads as 0
+  function extended(op, x) {
+    const a = L[(op & 15) + fp & 63], b = L[(op >> 4 & 15) + fp & 63], ah = a >> 16, al = a << 16 >> 16, bh = b >> 16, bl = b << 16 >> 16, wide = (h, l, k) => { const o = G[15], r = k > 0 ? o + l | 0 : o - l | 0; G[14] = k > 0 ? G[14] + h + (r >>> 0 < l >>> 0 ? 1 : 0) : G[14] - h - (o >>> 0 < l >>> 0 ? 1 : 0); G[15] = r; }; let l; const p = G[14], q = G[15];
+    switch (x) {
+      case 0x100: case 0x102: G[15] = Math.imul(a, b); break; case 0x104: l = mulu(a, b); G[14] = hi; G[15] = l; break; case 0x106: l = muls(a, b); G[14] = hi; G[15] = l; break; case 0x10a: G[15] += Math.imul(a, b); break; case 0x10e: l = muls(a, b); wide(hi, l, 1); break; case 0x11a: G[15] -= Math.imul(a, b); break; case 0x11e: l = muls(a, b); wide(hi, l, -1); break;
+      case 0x2a: G[15] += bh * ah + bl * al; break; case 0x2e: l = bh * ah; wide(l >> 31, l, 1); l = bl * al; wide(l >> 31, l, 1); break; case 0x46: G[14] = bh * ah - bl * al; G[15] = bh * al + bl * ah; break; case 0x4e: G[14] += bh * ah - bl * al; G[15] += bh * al + bl * ah; break;
+      case 0x86: G[14] = (a >>> 16) + p << 16 | (a & 0xffff) + q & 0xffff; G[15] = (a >>> 16) - p << 16 | (a & 0xffff) - q & 0xffff; break; case 0x96: G[14] = (a >>> 16) + (p >>> 15) << 16 | (a & 0xffff) + (q >>> 15) & 0xffff; G[15] = (a >>> 16) - (p >>> 15) << 16 | (a & 0xffff) - (q >>> 15) & 0xffff; break;
+      case 0x296: G[14] = (a >>> 16) + (p >>> 15) >> 1 << 16 | (a & 0xffff) + (q >>> 15) >> 1 & 0xffff; G[15] = (a >>> 16) - (p >>> 15) >> 1 << 16 | (a & 0xffff) - (q >>> 15) >> 1 & 0xffff; break; default: cpu.odd = 'ext ' + x.toString(16);
+    }
+  }
+  function ret(s, f) { // back to the caller; registers that had been saved to memory return
+    if (s < 2) return; const os = sr & S, ol = sr & LK, a = R[s], b = R[f]; pc = a & ~1; setFull(b & 0xffe3ffff | (a & 1) << 18); if (block < 1) block = 1; if (!os && sr & S || !(sr & S) && !ol && sr & LK) fault();
+    let n = fp - (G[18] >> 2 & 127) << 25 >> 25; for (; n < 0; n++) { G[18] -= 4; L[G[18] >> 2 & 63] = r32(G[18]); }
+  }
+  function frame(op) {
+    fp = fp - (op & 15) & 127; fl = op >> 4 & 15 || 16; sr &= ~16; let n = (G[18] >> 2 & 127) + 54 - fp - fl << 25 >> 25; if (n >= 0) return; const e = G[18] >>> 0 >= G[19] >>> 0; for (; n < 0; n++) { w32(G[18], L[G[18] >> 2 & 63]); G[18] += 4; } if (e) fault();
+  }
+  function load(i, a, t, x, post) { // t: 0 signed byte, 1 byte, 2 half-word, 3 word and larger
+    switch (t) {
+      case 0: put(i, r8(a) << 24 >> 24); return; case 1: put(i, r8(a)); return; case 2: { const v = r16(a & ~1); put(i, x & 1 ? v << 16 >> 16 : v); return; }
+      default: switch (x & 3) {
+        case 0: put(i, r32(a & ~3)); if (idle(pc, a)) cyc = Math.max(cyc, stop); return; case 1: { const p = r32(a & ~3), q = r32(a + 4 & ~3); put(i, p); put(nx(i), q); cyc += 1 << scale; return; }
+        case 2: if (!post) put(i, bus.in(a >> 11 & 0x7ffc)); return; default: if (post) { put(i, a >>> 0 < G[18] >>> 0 ? r32(a & ~3) : L[a >> 2 & 63]); cyc += 2 << scale; } else { put(i, bus.in(a >> 11 & 0x7ffc)); put(nx(i), bus.in(a + 4 >> 11 & 0x7ffc)); cyc += 1 << scale; }
+      }
+    }
+  }
+  function store(i, a, t, x, post) {
+    const v = val(i); switch (t) {
+      case 0: case 1: w8(a, v & 255); return; case 2: w16(a & ~1, v & 0xffff); return;
+      default: switch (x & 3) { case 0: w32(a & ~3, v); return; case 1: w32(a & ~3, v); w32(a + 4 & ~3, val(nx(i))); cyc += 1 << scale; return; case 2: if (!post) bus.out(a >> 11 & 0x7ffc, v); return; default: if (post) { if (a >>> 0 < G[18] >>> 0) w32(a & ~3, v); else L[a >> 2 & 63] = v; cyc += 2 << scale; } else { bus.out(a >> 11 & 0x7ffc, v); bus.out(a + 4 >> 11 & 0x7ffc, val(nx(i))); cyc += 1 << scale; } }
+    }
+  }
+  // ---- translator
+  const M = bus.ram, NB = M.h.length, T = new Array(NB).fill(null), heat = new Uint8Array(NB), X = new Int32Array(3); let blocks = [], tscale = 0;
+  const env = { R, X, W: M.w, H: M.h, B: M.b, r8, r16, r32, w8, w16, w32, mulu, muls, hi: () => hi, ext: extended, shr2, shl2, over, get: () => sr, set: v => { sr = v; } }, NAMES = Object.keys(env);
+  const forget = () => { for (const b of blocks) T[b.at] = null; blocks = []; heat.fill(0); };
+  function check() { // has a translated stretch been overwritten since the last picture?
+    if (tscale !== scale) { forget(); tscale = scale; return; } const h = M.h; let gone = false; for (const b of blocks) { const c = b.code; for (let i = 0, p = b.at; i < c.length; i++, p++) if (h[p ^ 1] !== c[i]) { T[b.at] = null; heat[b.at] = 0; b.code = null; gone = true; break; } } if (gone) blocks = blocks.filter(b => b.code);
+  }
+  function decode(p) { // one instruction: { op, k, x, dt, next }
+    const h = a => M.h[a >> 1 ^ 1], op = h(p), k = op >> 8; let q = p + 2, x = 0, t = 0; const e = h(q);
+    switch (K[k]) {
+      case 1: x = op & 15; if (x === 1) { x = e << 16 | h(q + 2); q += 4; } else if (x === 2) { x = e; q += 2; } else if (x === 3) { x = e | 0xffff0000; q += 2; } else x = IMM[x]; break;
+      case 2: q += 2; if (e & 0x8000) { x = e << 17 >> 1 | h(q); q += 2; } else x = e << 17 >> 17; break;
+      case 3: q += 2; t = e >> 12 & 3; if (e & 0x8000) { x = (e & 0xfff) << 16 | h(q) | (e & 0x4000 ? 0xf0000000 : 0); q += 2; } else x = e & 0xfff | (e & 0x4000 ? 0xfffff000 : 0); break;
+      case 4: q += 2; t = e >> 12 & 7; x = e & 0xfff; if (e & 0x8000) { x = x << 16 | h(q); q += 2; } break;
+      case 5: if (op & 0x80) { q += 2; x = (op & 0x7f) << 16 | e & 0xfffe | (e & 1 ? 0xff800000 : 0); } else x = op & 0x7e | (op & 1 ? 0xffffff80 : 0); break; case 6: q += 2; x = e;
+    } return { op, k, x, dt: t, p, next: q };
+  }
+  const C1 = 't>>>0<a>>>0?1:0', ZB = '(t?0:2)', NB4 = '(t>>>29&4)';
+  function flags(live, w, c, v, z = ZB) { const m = live & w; if (!m) return ''; let e = 's&' + ~m; if (m & 1 && c) e += '|(' + c + ')'; if (m & 8 && v) e += '|((' + v + ')>>>28&8)'; if (m & 2) e += '|' + z; if (m & 4) e += '|' + NB4; return 's=' + e + ';'; }
+  // text of one instruction, or null when the interpreter has to do it. w, r: flags written and read; bail: it may hand over to the interpreter first
+  function emit(i, use) {
+    const { op, k, x, dt: d, next } = i, l = n => { use.add(n & 15); return 'R[a' + (n & 15) + ']'; }, di = op >> 4 & 15, si = op & 15, gd = !(op & 0x200), gs = !(op & 0x100), D = gd ? 'R[' + di + ']' : l(di), rs = n => gs ? n === 0 ? '(' + (next | 0) + ')' : n === 1 ? '(s&1)' : 'R[' + n + ']' : l(n), pair = (g, n) => g ? 'R[' + (n + 1) + ']' : l(n + 1);
+    const o = (code, w = 0, r = 0, cy = 1, bail = false) => ({ code, w, r, cy, bail }), noD = gd && di < 2, srS = gs && si === 1, spc = gs && si < 2;
+    const rd = (n, a) => n === 1 ? `((t=${a})>>>0<2097152?B[t^3]:r8(t))` : n === 2 ? `((t=${a})>>>0<2097152?H[t>>1^1]:r16(t&-2))` : `((t=${a})>>>0<2097152?W[t>>2]:r32(t&-4))`, wr = (n, a, v) => n === 1 ? `t=${a};if(t>>>0<2097152)B[t^3]=${v};else w8(t,${v}&255);` : n === 2 ? `t=${a};if(t>>>0<2097152)H[t>>1^1]=${v};else w16(t&-2,${v}&65535);` : `t=${a};if(t>>>0<2097152)W[t>>2]=${v};else w32(t&-4,${v});`;
+    if (k < 0x60) {
+      const S = rs(si), f = op >> 10; if (noD && f !== 0 && f !== 8 && f !== 12) return null; if (gd && di === 1 || f === 0 && gd && di === 0) return null; const DD = gd && di === 0 ? '(' + (next | 0) + ')' : D;
+      const two = 'a=' + DD + ';b=' + S + ';';
+      switch (f) {
+        case 0: if (srS) return null; return o(`if(${DD}>>>0${gs && !si ? '>=' : '>'}${S}>>>0)BAIL`, 0, 0, 1, true);
+        case 1: if (spc) return null; return o(L => `a=${S};b=${pair(gs, si)};t=a|b;` + (L & 6 ? `s=s&${~(L & 6)}${L & 2 ? '|(t?0:2)' : ''}${L & 4 ? '|a>>>29&4' : ''};` : '') + `${D}=a;${pair(gd, di)}=b;`, 6, 0, 2);
+        case 4: if (spc) return null; return d < 4 ? o(`if(${S}>>>0>${x >>> 0})BAIL ${D}=${S}<<${d};`, 0, 0, 1, true) : o(`${D}=${S}<<${d - 4};`);
+        case 5: if (srS) return null; return o(L => `t=${S}&${x};${flags(L, 2)}${D}=t;`, 2); case 6: return o(L => `a=${S};b=${x};t=a+b|0;${flags(L, 15, C1, '(a^t)&(b^t)')}${D}=t;`, 15, srS ? 1 : 0);
+        case 7: if (srS) return null; return o(L => `a=${S};b=${x};t=a+b|0;if(((a^t)&(b^t))<0)BAIL ${flags(L, 14)}${D}=t;`, 14, 0, 1, true);
+        case 8: return o(L => `${two}t=a-b|0;` + (L & 15 ? `s=s&${~(L & 15)}${L & 1 ? '|(a>>>0<b>>>0?1:0)' : ''}${L & 2 ? '|(t?0:2)' : ''}${L & 4 ? '|(a<b?4:0)' : ''}${L & 8 ? '|((t^a)&(a^b))>>>28&8' : ''};` : ''), 15, srS ? 1 : 0);
+        case 9: if (srS) return null; return o(L => `t=${S};${flags(L, 6)}${D}=t;`, 6); case 10: return o(L => `${two}t=a+b|0;${flags(L, 15, C1, '(a^t)&(b^t)')}${D}=t;`, 15, srS ? 1 : 0); case 11: return o(L => `${two}t=a+b|0;if(((a^t)&(b^t))<0)BAIL ${flags(L, 14)}${D}=t;`, 14, srS ? 1 : 0, 1, true);
+        case 12: if (srS) return null; return o(L => `t=${DD}&${S};${flags(L, 2)}`, 2); case 13: case 14: case 15: case 21: if (srS) return null; return o(L => `t=${D}${f === 13 ? '&~' : f === 14 ? '|' : f === 15 ? '^' : '&'}${S};${flags(L, 2)}${D}=t;`, 2); case 17: if (srS) return null; return o(L => `t=~${S};${flags(L, 2)}${D}=t;`, 2);
+        case 16: if (srS) return null; return o(L => `${two}u=s&1;v=b+u|0;t=a-v|0;${flags(L, 15, 'a>>>0<(b>>>0)+u?1:0', '(t^a)&(a^v)', '(t?0:s&2)')}${D}=t;`, 15, 3); case 18: return o(L => `${two}t=a-b|0;${flags(L, 15, 'a>>>0<b>>>0?1:0', '(t^a)&(a^b)')}${D}=t;`, 15, srS ? 1 : 0); case 19: return o(L => `${two}t=a-b|0;if(((t^a)&(a^b))<0)BAIL ${flags(L, 14)}${D}=t;`, 14, srS ? 1 : 0, 1, true);
+        case 20: return o(L => `a=${D};b=${srS ? 0 : S};u=s&1;t=a+b+u|0;${flags(L, 15, '(a>>>0)+(b>>>0)+u>4294967295?1:0', '(a^t)&(b^t)', '(t?0:s&2)')}${D}=t;`, 15, 3); case 22: return o(L => `a=${S};t=-a|0;${flags(L, 15, 'a?1:0', 'a&t')}${D}=t;`, 15, srS ? 1 : 0); case 23: return o(L => `a=${S};t=-a|0;if((a&t)<0)BAIL ${flags(L, 14)}${D}=t;`, 14, srS ? 1 : 0, 1, true);
+      } return null;
+    }
+    if (k < 0x80) {
+      if (noD) return null; const n = op & 0x10f, v = op & 0x100 ? x : op & 15, q = n === 0x10f ? 0x7fffffff : v, z0 = !n;
+      switch (op >> 10 & 7) {
+        case 0: return o(L => `a=${D};b=${v};t=a-b|0;` + (L & 15 ? `s=s&${~(L & 15)}${L & 1 ? '|(a>>>0<' + (v >>> 0) + '?1:0)' : ''}${L & 2 ? '|(t?0:2)' : ''}${L & 4 ? '|(a<b?4:0)' : ''}${L & 8 ? '|((t^a)&(a^b))>>>28&8' : ''};` : ''), 15); case 1: return o(L => (L & 14 ? `s=s&${~(L & 14)}|${(v ? v >>> 29 & 4 : 2) & L};` : '') + `${D}=${v};`, 14);
+        case 2: return o(L => `a=${D};b=${z0 ? 's&(s&2?a&1:1)' : v};t=a+b|0;${flags(L, 15, C1, '(a^t)&(b^t)')}${D}=t;`, 15, z0 ? 3 : 0); case 3: return o(L => `a=${D};b=${z0 ? 's&(s&2?a&1:1)' : v};t=a+b|0;if(((a^t)&(b^t))<0)BAIL ${flags(L, 14)}${D}=t;`, 14, z0 ? 3 : 0, 1, true);
+        case 4: return o(L => (z0 ? `a=${D};t=a&-16777216&&a&16711680&&a&65280&&a&255?1:0;` : `t=${D}&${q};`) + flags(L, 2), 2); case 5: return o(L => `t=${D}&~${q < 0 ? '(' + q + ')' : q};${flags(L, 2)}${D}=t;`, 2); case 6: return o(L => `t=${D}|${v};${flags(L, 2)}${D}=t;`, 2); default: return o(L => `t=${D}^${v};${flags(L, 2)}${D}=t;`, 2);
+      }
+    }
+    const lsr = (g, n) => L => (typeof n === 'number' ? `a=${g};t=a>>>${n};` + flags(L, 7, n ? `a>>>${n - 1}&1` : '') : `a=${g};b=${n}&31;t=a>>>b;` + flags(L, 7, 'b?a>>>b-1&1:0')) + `${g}=t;`, asr = (g, n) => L => (typeof n === 'number' ? `a=${g};t=a>>${n};` + flags(L, 7, n ? `a>>>${n - 1}&1` : '') : `a=${g};b=${n}&31;t=a>>b;` + flags(L, 7, 'b?a>>>b-1&1:0')) + `${g}=t;`;
+    const lsl = (g, n) => L => `a=${g};b=${n}&31;t=a<<b;` + (L & 15 ? `s=s&${~(L & 15)}|((b?a>>>32-b&1|over(a,t,b):0)|(t?t>>>29&4:2))&${L & 15};` : '') + `${g}=t;`;
+    if (k < 0x90) {
+      const A = l(di), Q = l(si), n = op & 15 | op >> 4 & 16, a0 = 'a' + di; if (k & 8 && (k & 7) === 4 || (k & 15) === 13) return null;
+      switch (k & 15) { // shr2 and shl2 count their own time
+        case 0: case 1: return o(`set(s);shr2(${a0},${n},false);s=get();`, 7, 8, 0); case 4: case 5: return o(`set(s);shr2(${a0},${n},true);s=get();`, 7, 8, 0); case 8: case 9: return o(`set(s);shl2(${a0},${n});s=get();`, 15, 0, 0); case 3: return o(lsr(A, Q), 7); case 7: return o(asr(A, Q), 7); case 11: return o(lsl(A, Q), 15); case 14: return o(`${A}=Math.clz32(${Q});`, 0, 0, 2); } return null;
+    }
+    if (k < 0xa0) {
+      const post = !!(k & 4), sub = x & 3; if (d === 3 && sub === 2 || d === 3 && sub === 3 && !post) return null; if (post && noD) return null; const V = gs && si === 1 ? '0' : rs(si), sj = pair(gs, si), wide = d === 3 && sub === 1, step = d < 2 ? x : d === 2 ? x & ~1 : sub === 3 ? x & ~3 : x & ~1, base = gd && di === 1 ? '0' : gd && !di ? '' + (next | 0) : D, A = post ? D : base + '+' + (d === 2 || wide ? x & ~1 : x) + '|0';
+      if (k < 0x98) {
+        if (spc || idle(next, idle.at || -1)) return null; const inc = post && !(gs === gd && (si === di || wide && (gs ? si + 1 : si + 1 & 15) === di)) ? `${D}=u+${step}|0;` : '', T0 = post ? 'u=' + D + ';' : '';
+        const val = d === 0 ? rd(1, A) + '<<24>>24' : d === 1 ? rd(1, A) : d === 2 ? rd(2, A) + (x & 1 ? '<<16>>16' : '') : rd(4, A);
+        if (wide) return o(`${T0}v=${A};a=${rd(4, 'v')};b=${rd(4, 'v+4|0')};${V}=a;${sj}=b;${inc}`, 0, 0, 2); if (d === 3 && sub === 3) return o(`u=${D};a=u>>>0<R[18]>>>0?${rd(4, 'u')}:R[64+(u>>2&63)];${V}=a;${inc}`, 0, 0, 3); return o(`${T0}a=${val};${V}=a;${inc}`);
+      }
+      const inc = post ? `${D}=${D}+${step}|0;` : ''; if (wide) return o(`v=${A};a=${V};b=${gs && si === 0 ? '0' : sj};${wr(4, 'v', 'a')}${wr(4, 'v+4|0', 'b')}${inc}`, 0, 0, 2); if (d === 3 && sub === 3) return o(`u=${D};a=${V};if(u>>>0<R[18]>>>0){${wr(4, 'u', 'a')}}else R[64+(u>>2&63)]=a;${inc}`, 0, 0, 3); return o(`a=${V};${wr(d < 2 ? 1 : d === 2 ? 2 : 4, A, 'a')}${inc}`);
+    }
+    if (k < 0xc0) {
+      if (noD) return null; if (k < 0xac) { const n = op & 15 | op >> 4 & 16; return o(k < 0xa4 ? lsr(D, n) : k < 0xa8 ? asr(D, n) : lsl(D, n), k < 0xa8 ? 7 : 15); } if (k < 0xb0) return null;
+      if (k >= 0xb8 && k < 0xbc) { const n = op & 15, y = op & 0x100 ? -1 : 1; if (n < 4) return n === 2 ? o(`${D}=${y};`) : null; return o(`${D}=s&${TC[n]}?${n & 1 ? 0 : y}:${n & 1 ? y : 0};`, 0, TC[n]); }
+      if (spc) return null; const Q = rs(si); if (k >= 0xbc) return o(L => `a=${D};b=${Q};if(a<<16>>16!==a||b<<16>>16!==b)c+=${2 << scale};t=Math.imul(a,b);${flags(L, 6)}${D}=t;`, 6, 0, 3); return o(L => `u=${Q};v=${D};if(${k >= 0xb4 ? 'u<<16>>16!==u||v<<16>>16!==v' : '(u|v)>>>16'})c+=${2 << scale};b=${k >= 0xb4 ? 'muls' : 'mulu'}(u,v);a=hi();t=a|b;` + (L & 6 ? `s=s&${~(L & 6)}${L & 2 ? '|(t?0:2)' : ''}${L & 4 ? '|a>>>29&4' : ''};` : '') + `${D}=a;${pair(gd, di)}=b;`, 6, 0, 4);
+    }
+    if (k === 0xce) return o(`ext(${op},${x});`);
+    if (k >= 0xd0 && k < 0xe0) {
+      const A = l(di), V = gs && si === 1 ? '0' : rs(si), sj = pair(gs, si), two = k & 2, by = two ? 8 : 4;
+      if (k < 0xd8) { if (spc || idle(next, idle.at || -1)) return null; const inc = k & 4 && !(!gs && (si === di || two && (si + 1 & 15) === di)) ? `${A}=u+${by}|0;` : ''; return o(`u=${A};a=${rd(4, 'u')};` + (two ? `b=${rd(4, 'u+4|0')};${V}=a;${sj}=b;` : `${V}=a;`) + inc, 0, 0, two ? 2 : 1); }
+      return o(`u=${A};a=${V};${two ? `b=${gs && si === 0 ? '0' : sj};` : ''}${wr(4, 'u', 'a')}${two ? wr(4, 'u+4|0', 'b') : ''}${k & 4 ? `${A}=${A}+${by}|0;` : ''}`, 0, 0, two ? 2 : 1);
+    } return null;
+  }
+  function translate(at) {
+    const use = new Set(), list = []; let p = at, end = null; const readsPc = i => i.k < 0xa0 && ((!(i.op & 0x200) && !(i.op >> 4 & 15)) || i.k < 0x60 && !(i.op & 0x100) && !(i.op & 15) || i.k >= 0x90 && !(i.op & 0x100) && !(i.op & 15));
+    while (list.length < 80 && p < NB * 2 - 16) {
+      const i = decode(p), k = i.k;
+      if (k >= 0xf0 && k <= 0xfc) { const c = k === 0xfc ? 0 : COND[k - 0xf0 >> 1]; list.push({ br: 1, c, neg: k & 1, to: i.next + i.x, r: 15, w: 0, at: p }); p = i.next; if (!c) { end = -1; break; } continue; }
+      if (k >= 0xe0 && k <= 0xec) { const c = k === 0xec ? 0 : COND[k - 0xe0 >> 1], j = decode(i.next), e = K[j.k] === 5 || readsPc(j) ? null : emit(j, use); if (!e || e.bail) { end = p; break; } list.push({ dl: 1, c, neg: k & 1, r: c, w: 0, at: p }, { ...e, at: i.next }, { br: 1, c: c ? 1 : 0, flag: 1, to: i.next + i.x, r: 15, w: 0, at: p }); p = j.next; if (!c) { end = -1; break; } continue; }
+      const e = emit(i, use); if (!e) { end = p; break; } e.at = p; list.push(e); p = i.next;
+    }
+    if (end === null) end = p; if (!list.length) return null;
+    let live = 15; for (let n = list.length - 1; n >= 0; n--) { const e = list[n]; if (e.br || e.bail) live = 15; e.live = live; live = live & ~e.w | e.r; if (e.bail) live = 15; }
+    let code = '', cy = 0; const sc = 1 << scale, out = (to, extra, f = 0) => `X[0]=s;X[1]=c+${(cy + extra) * sc};${f ? 'X[2]=1;' : ''}return ${to};`;
+    for (const e of list) {
+      if (e.dl) { cy++; code += e.c ? `q=(s&${e.c})${e.neg ? '===' : '!=='}0;` : ''; continue; }
+      if (e.br) { if (!e.flag) cy++; const c = e.flag ? e.c ? 'q' : '' : e.c ? `(s&${e.c})${e.neg ? '===' : '!=='}0` : '', go = e.to === at ? `c+=${(cy + 1) * sc};if(c<m)continue;X[0]=s;X[1]=c;return ${at};` : out(e.to, 1); code += c ? `if(${c}){${go}}\n` : go; continue; }
+      const t = typeof e.code === 'function' ? e.code(e.live) : e.code; code += t.replace('BAIL', '{' + out(e.at, 0, 1) + '}') + '\n'; cy += e.cy;
+    }
+    if (end >= 0) code += out(end, 0, 0); let top = ''; for (const n of use) top += `const a${n}=64+(f+${n}&63);`;
+    return { fn: new Function(...NAMES, `return function(s,f,m){${top}let c=0,t=0,a=0,b=0,u=0,v=0,q=false;for(;;){${code}}}`)(...Object.values(env)), last: p };
+  }
+  function build(n) { const b = translate(n * 2); if (!b) return; const code = []; for (let i = n; i < b.last >> 1; i++) code.push(M.h[i ^ 1]); T[n] = b.fn; blocks.push({ at: n, code }); }
+  function run(end) {
+    check();
+    stop = Math.min(end, fire); if (cyc >= fire) { due(); stop = Math.min(end, fire); }
+    if ((isr || tint) && !block && !(sr & LK)) interrupts();
+    while (cyc < end) {
+      while (cyc < stop) {
+        if (pc >= 0 && pc < 0x200000 && !slot && !(sr & H) && cpu.fast) {
+          const n = pc >> 1, g = T[n]; if (g !== null) { pc = g(sr, fp, stop - cyc); sr = X[0]; cyc += X[1]; if (X[2]) X[2] = 0; else { if (X[1]) { block = 0; if ((isr || tint) && !(sr & LK)) interrupts(); continue; } } if (cyc >= stop) break; }
+          else if (heat[n] < 40 && ++heat[n] === 40) { build(n); if (T[n] !== null) continue; }
+        }
+        const op = fetch(pc), k = op >> 8; pc = pc + 2 | 0; il = 1; let x = 0;
+        if (K[k]) switch (K[k]) {
+          case 1: x = op & 15; if (x === 1) { x = fetch(pc) << 16 | fetch(pc + 2 | 0); pc = pc + 4 | 0; il = 3; } else if (x === 2) { x = fetch(pc); pc = pc + 2 | 0; il = 2; } else if (x === 3) { x = fetch(pc) | 0xffff0000; pc = pc + 2 | 0; il = 2; } else x = IMM[x]; break;
+          case 2: x = fetch(pc); pc = pc + 2 | 0; il = 2; if (x & 0x8000) { x = x << 17 >> 1 | fetch(pc); pc = pc + 2 | 0; il = 3; } else x = x << 17 >> 17; break;
+          case 3: { const e = fetch(pc); pc = pc + 2 | 0; il = 2; dt = e >> 12 & 3; if (e & 0x8000) { x = (e & 0xfff) << 16 | fetch(pc) | (e & 0x4000 ? 0xf0000000 : 0); pc = pc + 2 | 0; il = 3; } else x = e & 0xfff | (e & 0x4000 ? 0xfffff000 : 0); break; }
+          case 4: { const e = fetch(pc); pc = pc + 2 | 0; il = 2; dt = e >> 12 & 7; x = e & 0xfff; if (e & 0x8000) { x = x << 16 | fetch(pc); pc = pc + 2 | 0; il = 3; } break; }
+          case 5: if (op & 0x80) { x = fetch(pc); pc = pc + 2 | 0; il = 2; x = (op & 0x7f) << 16 | x & 0xfffe | (x & 1 ? 0xff800000 : 0); } else x = op & 0x7e | (op & 1 ? 0xffffff80 : 0); break;
+          default: x = fetch(pc); pc = pc + 2 | 0; il = 2;
+        }
+        if (slot) { pc = dpc; slot = false; }
+        cyc += 1 << scale;
+        if (k < 0x60) { // register, register
+          const di = op & 0x200 ? 64 + ((op >> 4 & 15) + fp & 63) : op >> 4 & 15, si = op & 0x100 ? 64 + ((op & 15) + fp & 63) : op & 15, s = si > 1 ? R[si] : si ? sr & 1 : pc, d = di > 1 ? R[di] : di ? full() : pc; let r;
+          switch (op >> 10) {
+            case 0: if (si === 1 ? !d : si ? d >>> 0 > s >>> 0 : d >>> 0 >= s >>> 0) fault(); break;
+            case 1: cyc += 1 << scale; if (!di) ret(si, nx(si)); else if (si === 1) { sr = sr & ~6 | 2; put(di, 0); put(nx(di), 0); } else { const t = R[nx(si)]; sr = sr & ~6 | (s | t ? s >>> 29 & 4 : 2); put(di, s); put(nx(di), t); } break;
+            case 2: case 3: cyc += 35 << scale; if (si !== di && si !== nx(di) && si > 1) divide(di, nx(di), s, k >= 12); break;
+            case 4: if (si === 1 || di < 2) break; r = s; if (dt < 4) { if (si ? s >>> 0 > x >>> 0 : s >>> 0 >= x >>> 0) { fault(); R[di] = r; break; } r <<= dt; } else r <<= dt - 4; R[di] = r; break;
+            case 5: r = (si === 1 ? full() : s) & x; z1(r); put(di, r); break; case 6: put(di, add(s, x)); break; case 7: put(di, adds(s, x)); if (sr & V && si !== 1) fault(); break; case 8: cmp(d, s); break;
+            case 9: { const h = sr & H; sr &= ~H; if (h && di < 32 && !(sr & S)) { fault(); break; } if (si < 32) { const c = si + (h ? 16 : 0); r = c === 0 ? pc : c === 1 ? full() : c === 23 ? (cyc += tpt >> 1, now()) : c === 20 || c === 21 || c === 26 || c === 27 ? 0 : c === 25 ? isr : R[c]; } else r = s; zn(r); if (di < 32) setG(di + (h ? 16 : 0), r); else R[di] = r; break; }
+            case 10: put(di, add(d, s)); break; case 11: put(di, adds(d, s)); if (sr & V) fault(); break; case 12: z1(d & (si === 1 ? full() : s)); break; case 13: r = d & ~(si === 1 ? full() : s); z1(r); put(di, r); break; case 14: r = d | (si === 1 ? full() : s); z1(r); put(di, r); break; case 15: r = d ^ (si === 1 ? full() : s); z1(r); put(di, r); break;
+            case 16: { const c = sr & 1, z = sr & Z, a = si === 1 ? 0 : s, y = a + c | 0; r = d - y | 0; sr = sr & ~15 | (d >>> 0 < (a >>> 0) + c ? 1 : 0) | ((r ^ d) & (d ^ y)) >>> 28 & 8 | (r ? r >>> 29 & 4 : z); put(di, r); break; }
+            case 17: r = ~(si === 1 ? full() : s); z1(r); put(di, r); break; case 18: r = d - s | 0; sr = sr & ~15 | (d >>> 0 < s >>> 0 ? 1 : 0) | ((r ^ d) & (d ^ s)) >>> 28 & 8 | (r ? r >>> 29 & 4 : 2); put(di, r); break;
+            case 19: r = d - s | 0; sr = sr & ~14 | ((r ^ d) & (d ^ s)) >>> 28 & 8 | (r ? r >>> 29 & 4 : 2); put(di, r); if (sr & V) fault(); break;
+            case 20: { const c = sr & 1, z = sr & Z, a = si === 1 ? 0 : s; r = d + a + c | 0; sr = sr & ~15 | ((d >>> 0) + (a >>> 0) + c > 0xffffffff ? 1 : 0) | ((a ^ r) & (d ^ r)) >>> 28 & 8 | (r ? r >>> 29 & 4 : z); put(di, r); break; }
+            case 21: r = d & (si === 1 ? full() : s); z1(r); put(di, r); break; case 22: r = -s | 0; sr = sr & ~15 | (s ? 1 : 0) | (r & s) >>> 28 & 8 | (r ? r >>> 29 & 4 : 2); put(di, r); break; default: r = -s | 0; sr = sr & ~14 | (r & s) >>> 28 & 8 | (r ? r >>> 29 & 4 : 2); put(di, r); if (sr & V) fault();
+          }
+        } else if (k < 0x80) { // register, immediate
+          const di = op & 0x200 ? 64 + ((op >> 4 & 15) + fp & 63) : op >> 4 & 15, d = di > 1 ? R[di] : di ? full() : pc, n = op & 0x10f; let r; if (!(op & 0x100)) x = op & 15;
+          switch (op >> 10 & 7) {
+            case 0: cmp(d, x); break; case 1: { const h = sr & H; sr &= ~(H | V); if (h && di < 32 && !(sr & S)) { fault(); break; } zn(x); if (di < 32) setG(di + (h ? 16 : 0), x); else R[di] = x; break; }
+            case 2: if (!n) x = sr & (sr & Z ? d & 1 : 1); put(di, add(d, x)); break; case 3: if (!n) x = sr & (sr & Z ? d & 1 : 1); put(di, adds(d, x)); if (sr & V) fault(); break;
+            case 4: if (!n) z1(d & 0xff000000 && d & 0xff0000 && d & 0xff00 && d & 255 ? 1 : 0); else z1(d & (n === 0x10f ? 0x7fffffff : x)); break; case 5: r = d & ~(n === 0x10f ? 0x7fffffff : x); z1(r); put(di, r); break; case 6: r = d | x; z1(r); put(di, r); break; default: r = d ^ x; z1(r); put(di, r);
+          }
+        } else if (k < 0x90) { // shifts on locals
+          cyc -= 1 << scale; const di = 64 + ((op >> 4 & 15) + fp & 63), si = 64 + ((op & 15) + fp & 63), n = R[si] & 31, i = op & 15 | op >> 4 & 16, bad = si === di || si === nx(di);
+          switch (k & 15) {
+            case 0: case 1: shr2(di, i, false); break; case 2: if (!bad) shr2(di, n, false); break; case 4: case 5: shr2(di, i, true); break; case 6: if (!bad) shr2(di, n, true); break; case 8: case 9: shl2(di, i); break; case 10: if (!bad) shl2(di, n); break;
+            case 3: shr1(di, R[di], n); cyc += 1 << scale; break; case 7: sar1(di, R[di], n); cyc += 1 << scale; break; case 11: shl1(di, R[di], n); cyc += 1 << scale; break; case 14: R[di] = Math.clz32(R[si]); cyc += 2 << scale; break;
+            case 15: { const v = R[di], r = n ? v << n | v >>> 32 - n : v; sr = sr & ~15 | (n ? over(v, r, n) : 0) | (r ? r >>> 29 & 4 : 2); R[di] = r; cyc += 1 << scale; break; } default: cpu.odd = 'op ' + op.toString(16); cyc += 1 << scale;
+          }
+        } else if (k < 0xa0) { // load and store with displacement, or with the address stepping on afterwards
+          const di = op & 0x200 ? 64 + ((op >> 4 & 15) + fp & 63) : op >> 4 & 15, si = op & 0x100 ? 64 + ((op & 15) + fp & 63) : op & 15;
+          if (k < 0x94) load(si, val(di) + x | 0, dt, x, false); else if (k >= 0x98 && k < 0x9c) store(si, val(di) + x | 0, dt, x, false);
+          else if (di > 1) { const a = R[di], w = dt === 3 && (x & 3) === 1, step = dt < 2 ? x : dt === 2 ? x & ~1 : (x & 3) === 3 ? x & ~3 : x & ~1; if (k < 0x98) { load(si, a, dt, x, true); if (!(dt === 3 && (x & 3) === 2) && si !== di && !(w && nx(si) === di)) R[di] += step; } else { store(si, a, dt, x, true); if (!(dt === 3 && (x & 3) === 2)) R[di] += step; } }
+        } else if (k < 0xc0) {
+          const di = op & 0x200 ? 64 + ((op >> 4 & 15) + fp & 63) : op >> 4 & 15;
+          if (k < 0xac) { const v = di > 1 ? R[di] : di ? full() : pc, n = op & 15 | op >> 4 & 16; if (k < 0xa4) shr1(di, v, n); else if (k < 0xa8) sar1(di, v, n); else shl1(di, v, n); }
+          else if (k < 0xb0) cpu.odd = 'op ' + op.toString(16);
+          else if (k >= 0xb8 && k < 0xbc) { const n = op & 15, h = op & 0x100, t = (sr & TC[n]) !== 0; if (di > 1) { if (n >= 4) R[di] = t !== !!(n & 1) ? h ? -1 : 1 : 0; else if (n === 2) R[di] = h ? -1 : 1; else if (!n && !h) R[di] = G[18] & 0xfffffe00 | fp << 2 | (G[18] & 0x100 && sr >= 0 && fp < 64 ? 1 : 0); } }
+          else { const si = op & 0x100 ? 64 + ((op & 15) + fp & 63) : op & 15; if (di > 1 && si > 1) { const a = R[si], b = R[di]; if (k >= 0xbc) { const r = Math.imul(a, b); zn(r); R[di] = r; cyc += (small(a) && small(b) ? 2 : 4) << scale; } else { const sg = k >= 0xb4, l = sg ? muls(a, b) : mulu(a, b); sr = sr & ~6 | (hi | l ? hi >>> 29 & 4 : 2); R[di] = hi; R[nx(di)] = l; cyc += ((sg ? small(a) && small(b) : !(a >>> 16 | b >>> 16)) ? 3 : 5) << scale; } } }
+        } else if (k < 0xd0) {
+          if (k === 0xce) extended(op, x); else if (k === 0xcf) cpu.odd = 'do'; else { // floating point is a call into the program's own routines
+            const a = L[(op & 15) + fp & 63], b = L[(op & 15) + 1 + fp & 63], to = entry === (0xffffff00 | 0) ? entry - 0x100 | (k & 15) << 4 : entry | 0x10c | 0xcf - k << 4, g = fp + fl; il = 1; const o = full();
+            L[g & 63] = (G[18] & ~255) + 256 + ((fp + (op >> 4 & 15) & 63) << 2); L[g + 1 & 63] = a; L[g + 2 & 63] = b; L[g + 3 & 63] = pc & ~1 | sr >> 18 & 1; L[g + 4 & 63] = o; fl = 6; fp = g & 127; sr = sr & ~0x10010 | LK; pc = to; cyc += 5 << scale;
+          }
+        } else if (k < 0xe0) { // load and store through a local, plain or stepping on
+          const di = 64 + ((op >> 4 & 15) + fp & 63), si = op & 0x100 ? 64 + ((op & 15) + fp & 63) : op & 15, a = R[di], two = k & 2, sj = nx(si);
+          if (k < 0xd8) { const p = r32(a & ~3), q = two ? r32(a + 4 & ~3) : 0; put(si, p); if (two) { put(sj, q); cyc += 1 << scale; } if (k & 4 && si !== di && !(two && sj === di)) R[di] += two ? 8 : 4; else if (idle(pc, a)) cyc = Math.max(cyc, stop); }
+          else { const v = val(si); w32(a & ~3, v); if (two) { w32(a + 4 & ~3, val(sj)); cyc += 1 << scale; } if (k & 4) R[di] += two ? 8 : 4; }
+        } else if (k < 0xed) { if (k === 0xec || (sr & COND[k - 0xe0 >> 1]) !== 0 !== !!(k & 1)) { slot = true; dpc = pc + x | 0; block = 3; cyc += 1 << scale; } }
+        else if (k === 0xed) frame(op);
+        else if (k < 0xf0) { const s = val(k & 1 ? 64 + ((op & 15) + fp & 63) : op & 15), n = op >> 4 & 15 || 16, o = full(), b = fp + n; L[b & 63] = pc & ~1 | sr >> 18 & 1; L[b + 1 & 63] = o; fp = b & 127; fl = 6; sr &= ~16; pc = (x & ~1) + s | 0; block = 2; }
+        else if (k < 0xfd) { if (k === 0xfc || (sr & COND[k - 0xf0 >> 1]) !== 0 !== !!(k & 1)) { pc = pc + x | 0; cyc += 1 << scale; } }
+        else { const c = (op & 0x300) >> 6 | op & 3, t = (sr & TC[c]) !== 0; if (c < 4 || c === 15 ? true : t !== !!(c & 1)) enter(trap(op >> 2 & 63), LK | S, 6); }
+        if (block > 0) block--; if ((isr || tint) && !block && !(sr & LK)) interrupts();
+      }
+      if (cyc >= fire) { due(); stop = Math.min(end, fire); if (tint && !block && !(sr & LK)) interrupts(); } else stop = Math.min(end, fire);
+    }
+  }
+  let dt = 0;
+  const cpu = {
+    R, odd: '', fast: true, get blocks() { return blocks.length; }, run, get pc() { return pc; }, get sr() { return full(); }, get fp() { return fp; }, get scale() { return scale; }, get cyc() { return cyc; }, irq(n) { isr |= 1 << n; }, shift(n) { cyc -= n; tc -= n; fire -= n; },
+    reset() { forget(); R.fill(0); slot = tint = false; isr = block = 0; cyc = tc = tb = 0; stop = 0; fire = Infinity; tpt = 2; scale = 0; G[20] = G[26] = G[27] = -1; entry = 0xffffff00 | 0; G[21] = 0xc000000; prescale(); pc = trap(62); sr = LK | S; fp = 0; fl = 2; il = 1; L[0] = pc | 1; L[1] = full(); }
+  };
+  return cpu;
+}
+
+// Dong Sung's board of 1998: Pasha Pasha 2. Layout after MAME's pasha2.cpp by Pierpaolo Prazzoli (BSD-3-Clause).
+// The music comes from a separate synthesizer (SAM9773) that nobody has emulated yet; effects and voices come from two OKI chips.
+function makePasha(roms) {
+  const { main, data, fx1, fx2 } = roms, W = 384, H = 240, words = n => { const w = new Int32Array(n / 4); return { w, h: new Uint16Array(w.buffer), b: new Uint8Array(w.buffer) }; }; // big-endian memory kept as native 32-bit words
+  const ram = words(0x200000), iram = words(0x2000), RW = ram.w, RH = ram.h, RB = ram.b, IW = iram.w, IH = iram.h, IB = iram.b, MW = main.w, MH = main.h, MB = main.b, BW = data.w, BH = data.h, BB = data.b;
+  const back = [new Uint8Array(0x20000), new Uint8Array(0x20000)], front = [new Uint8Array(0x20000), new Uint8Array(0x20000)], pal = new Uint8Array(0x400), C = new Uint32Array(0x200), input = { p1: 0, p2: 0, sys: 0 };
+  let buf = 0, bank = 0, lamps = 0, frames = 0; const CLOCK = 80e6, FRAME = Math.round(CLOCK / 60), oki = [makeOki(fx1.subarray(0, 0x40000)), makeOki(fx2.subarray(0, 0x40000))], fx = [fx1, fx2];
+  // sound: both chips at 1 MHz / 132
+  const PER = CLOCK / (1e6 / 132), OUT = 44100 / 59.94, STEP = FRAME / PER / OUT; let S = [], next = PER, frac = 0, prev = 0;
+  const hear = t => { while (next <= t) { next += PER; S.push((oki[0].sample() + oki[1].sample()) * GAIN); } }, GAIN = .3 / 2048;
+  const sound = { take() { const n = Math.max(0, Math.ceil((S.length - frac) / STEP)), a = new Float32Array(n); let p = frac; for (let i = 0; i < n; i++, p += STEP) { const k = Math.floor(p), s = k ? S[k - 1] : prev; a[i] = s + (S[k] - s) * (p - k); } if (S.length) { prev = S[S.length - 1]; frac = p - S.length; } S = []; return { l: a, r: a.slice() }; } };
+  // memory
+  const paint = i => { const v = pal[i] | pal[i + 0x200] << 8, f = n => { const c = v >> n & 31; return c << 3 | c >> 2; }; C[i] = 0xff000000 | f(10) << 16 | f(5) << 8 | f(0); };
+  function put(a, v) { // a byte to the picture or the palette
+    const u = a >>> 0; if (u < 0x40020000) back[buf][u & 0x1ffff] = v; else if (u < 0x40040000) { if (v !== 0xff) front[buf][u & 0x1ffff] = v; } else if (u >= 0xe0000000 && u < 0xe0000400) { pal[u & 0x3ff] = v; paint(u & 0x1ff); }
+  }
+  const flip = a => { a &= ~1; if (a === 0x40070000) buf = 0; else if (a === 0x40074000) buf = 1; }, video = u => u >= 0x40000000 && u < 0x40040000 || u >= 0xe0000000 && u < 0xe0000400;
+  const fetch = a => { const u = a >>> 0; if (u < 0x200000) return RH[u >> 1 ^ 1]; if (u >= 0xfff80000) return MH[(u & 0x7fffe) >> 1 ^ 1]; if (u >= 0xc0000000 && u < 0xe0000000) return IH[(u & 0x1ffe) >> 1 ^ 1]; return r16(a); };
+  const r32 = a => { const u = a >>> 0; if (u < 0x200000) return RW[u >> 2]; if (u >= 0xc0000000 && u < 0xe0000000) return IW[(u & 0x1fff) >> 2]; if (u >= 0x80000000 && u < 0x80400000) return bank < 2 ? BW[(u & 0x3fffff) >> 2 | bank << 20] : -1; if (u >= 0xfff80000) return MW[(u & 0x7ffff) >> 2]; return r16(a) << 16 | r16(a + 2 | 0); };
+  const r16 = a => { const u = a >>> 0; if (u < 0x200000) return RH[u >> 1 ^ 1]; if (u >= 0xc0000000 && u < 0xe0000000) return IH[(u & 0x1fff) >> 1 ^ 1]; if (u >= 0x80000000 && u < 0x80400000) return bank < 2 ? BH[((u & 0x3fffff) >> 1 | bank << 21) ^ 1] : 0xffff; if (u >= 0xfff80000) return MH[(u & 0x7ffff) >> 1 ^ 1]; if (u >= 0xe0000000 && u < 0xe0000400) return pal[u & 0x3fe] << 8 | pal[u & 0x3fe | 1]; return 0; };
+  const r8 = a => { const u = a >>> 0; if (u < 0x200000) return RB[u ^ 3]; if (u >= 0xc0000000 && u < 0xe0000000) return IB[u & 0x1fff ^ 3]; if (u >= 0x80000000 && u < 0x80400000) return bank < 2 ? BB[(u & 0x3fffff | bank << 22) ^ 3] : 255; if (u >= 0xfff80000) return MB[u & 0x7ffff ^ 3]; if (u >= 0xe0000000 && u < 0xe0000400) return pal[u & 0x3ff]; return 0; };
+  const w32 = (a, v) => { const u = a >>> 0; if (u < 0x200000) RW[u >> 2] = v; else if (u >= 0xc0000000 && u < 0xe0000000) IW[(u & 0x1fff) >> 2] = v; else if (video(u)) { put(a, v >>> 24); put(a + 1, v >>> 16 & 255); put(a + 2, v >>> 8 & 255); put(a + 3, v & 255); } else { flip(a); flip(a + 2); } };
+  const w16 = (a, v) => { const u = a >>> 0; if (u < 0x200000) RH[u >> 1 ^ 1] = v; else if (u >= 0xc0000000 && u < 0xe0000000) IH[(u & 0x1fff) >> 1 ^ 1] = v; else if (video(u)) { put(a, v >> 8); put(a + 1, v & 255); } else flip(a); };
+  const w8 = (a, v) => { const u = a >>> 0; if (u < 0x200000) RB[u ^ 3] = v; else if (u >= 0xc0000000 && u < 0xe0000000) IB[u & 0x1fff ^ 3] = v; else if (video(u)) put(a, v); else flip(a); };
+  const three = p => p >> 4 & 7 | p >> 7 & 8, twice = v => v << 16 | v; // red, green, blue, start
+  const wait = (pc, a) => pc === 0x8302 && (a & ~3) === 0x95744; wait.at = 0x95744; const bus = { ram,
+    fetch, r8, r16, r32, w8, w16, w32,
+    in(p) { switch (p) { case 0x40: return twice(~((input.sys & 3) << 8) & 0xffff); case 0x60: return twice(0xffef); case 0x80: return twice(~(three(input.p1) | three(input.p2) << 4) & 0xffff); case 0xe0: hear(cpu.cyc); return oki[0].read(); case 0xe4: hear(cpu.cyc); return oki[1].read(); } return 0; },
+    out(p, v) { switch (p) { case 0x20: lamps = v & 0xfff; return; case 0xc0: if (v & 0x800 && v & 0x8000 && (v >> 12 & 7) < 6) bank = v >> 12 & 7; return; case 0xe0: case 0xe4: hear(cpu.cyc); oki[p >> 2 & 1].write(v & 255); return; case 0xe8: case 0xec: hear(cpu.cyc); { const n = p >> 2 & 1; oki[n].bank(fx[n].subarray((v & 1) << 18, (v & 1) + 1 << 18)); } } }
+  };
+  const cpu = makeE1(bus, 3, wait);
+  function frame() { cpu.irq(0); cpu.run(FRAME); hear(FRAME); cpu.shift(FRAME); next -= FRAME; frames++; }
+  function picture() { const px = new Uint32Array(W * H), b = back[buf ^ 1], f = front[buf ^ 1]; for (let y = 0, o = 0; y < H; y++) for (let x = 0, i = y << 9; x < W; x++, i++) px[o++] = C[f[i] || b[i] | 0x100]; return { w: W, h: H, px }; }
+  function reset() { RW.fill(0); IW.fill(0); pal.fill(0); C.fill(0xff000000); for (const x of [...back, ...front]) x.fill(0); buf = bank = lamps = 0; for (const n of [0, 1]) { oki[n].reset(); oki[n].bank(fx[n].subarray(0, 0x40000)); } cpu.reset(); next = PER; }
+  reset();
+  return { input, frame, reset, eeprom: new Uint8Array(0), eeTake: () => false, ram: RW, cpu, get lamps() { return lamps; }, gpu: { frame: picture }, c352: sound };
+}
+async function pashaRoms(byCrc) {
+  const r = {}; for (const [c, n, k] of [[0x1c701273, 0x80000, 'u3'], [0x85c4a2d0, 0x200000, 'a2'], [0x96cbd04e, 0x200000, 'a1'], [0x2097d88c, 0x200000, 'b2'], [0x7a3492fb, 0x200000, 'b1'], [0x3b1b1a30, 0x80000, 'fx1'], [0x8a29ad03, 0x80000, 'fx2']]) { r[k] = await byCrc(c, n); if (!r[k]) throw new Error('빠샤빠샤 2에 필요한 파일이 빠져 있거나 다른 버전입니다. pasha2.zip을 넣어 주세요.'); }
+  const mem = n => { const w = new Int32Array(n / 4); return { w, h: new Uint16Array(w.buffer), b: new Uint8Array(w.buffer) }; }, main = mem(0x80000), data = mem(0x800000);
+  for (let i = 0; i < 0x80000; i++) main.b[i ^ 3] = r.u3[i]; for (const [k, o] of [['a2', 0], ['a1', 1], ['b2', 0x400000], ['b1', 0x400001]]) { const s = r[k]; for (let i = 0; i < s.length; i++) data.b[o + i * 2 ^ 3] = s[i]; }
+  return { kind: 'pasha', main, data, fx1: r.fx1, fx2: r.fx2 };
+}
+
 // Reads a MAME ROM zip (File/Blob/ArrayBuffer) in the browser, tells which game it is and builds that board's ROM regions.
 async function openZip(src) {
   const buf = src instanceof ArrayBuffer ? src : await src.arrayBuffer(), dv = new DataView(buf), u8 = new Uint8Array(buf);
@@ -3559,7 +3878,8 @@ async function loadRoms(src) {
   if (names.some(x => /^mpr-?2082\d/.test(x))) { if (!names.some(x => /20091\.ic8$/.test(x))) throw new Error('테크모 월드컵 98에는 stvbios.zip도 필요합니다.'); return stvRoms(get, await get(/20091\.ic8$/, 524288)); }
   if (names.some(x => /^(u025\.1|copx-d1\.bin)$/.test(x))) return seibuRoms(byCrc);
   if (names.some(x => /^247-p1\./.test(x))) return neoRoms(byCrc);
-  if (!Object.keys(files).some(x => /flel/.test(x))) throw new Error('이 오락실에 있는 게임의 롬이 아닙니다. 철권 태그는 tektagt.zip, 던전앤드래곤 한글판은 ddsomjk.zip, 테크모 월드컵 98은 twcup98.zip과 stvbios.zip, 올림픽 사커 92는 cupsoc.zip, 배틀 플립샷은 flipshot.zip과 neogeo.zip을 넣어 주세요.');
+  if (names.some(x => /^pp2(\.u3|-u[12]\.u10)/.test(x))) return pashaRoms(byCrc);
+  if (!Object.keys(files).some(x => /flel/.test(x))) throw new Error('이 오락실에 있는 게임의 롬이 아닙니다. 철권 태그는 tektagt.zip, 던전앤드래곤 한글판은 ddsomjk.zip, 테크모 월드컵 98은 twcup98.zip과 stvbios.zip, 올림픽 사커 92는 cupsoc.zip, 배틀 플립샷은 flipshot.zip과 neogeo.zip, 빠샤빠샤 2는 pasha2.zip을 넣어 주세요.');
   const MB = 1048576, main = new Uint8Array(4 * MB), bank = new Uint8Array(56 * MB), wave = new Uint8Array(16 * MB);
   const lace = (dst, off, step, unit, s) => { if (unit === 1) for (let i = 0, o = off; i < s.length; i++, o += step) dst[o] = s[i]; else { const D = new Uint16Array(dst.buffer), S = new Uint16Array(s.buffer); for (let i = 0, o = off >> 1; i < S.length; i++, o += step >> 1) D[o] = S[i]; } };
   lace(main, 0, 2, 1, await get(/\.2[le]$/, 2 * MB)); lace(main, 1, 2, 1, await get(/\.2[pj]$/, 2 * MB));
@@ -3785,6 +4105,14 @@ const GAMES = {
     touch: { 4: '필살기', 5: '슬라이딩', 6: '도발' },
     hint: '방향키로 움직이고 A(필살기), S(슬라이딩), D(도발)로 조작합니다. 코인은 5, 시작은 1입니다.',
     help: '공은 방패에 맞으면 저절로 튕겨 나갑니다. 상대 뒤에 있는 표적을 모두 맞혀 부수면 이깁니다. 슬라이딩은 방향을 누른 채 누르면 그쪽으로 미끄러져 멀리 있는 공을 받을 수 있습니다. 캐릭터는 방향키로 고르고 필살기 버튼으로 정합니다.'
+  },
+  pasha: { // hues: the colours of the three buttons, which the game keeps asking for
+    name: '빠샤빠샤 2', full: '빠샤빠샤 2', zip: 'pasha2.zip', rom: 'rom-pasha', ee: 'eeprom-pasha', shot: 'shot-pasha', keys: 'keys-pasha', drive: 'rom-pasha', invite: '빠샤빠샤 2 한 판 하자! 링크를 열면 바로 2P로 접속됩니다.',
+    act: [['빨강', 4, 'KeyA', 'KeyJ', 'B / ○, 십자키 왼쪽'], ['초록', 5, 'KeyS', 'KeyK', 'A / ✕, 십자키 아래'], ['파랑', 6, 'KeyD', 'KeyL', 'X / □, 십자키 오른쪽'], ...START_ACT],
+    pad: [[1, 4], [0, 5], [2, 6], [14, 4], [13, 5], [15, 6], [9, 10]], hues: { 4: '#d81f30', 5: '#0b8a3a', 6: '#1c5fd8' },
+    touch: { 4: '빨강', 5: '초록', 6: '파랑' },
+    hint: '빨강, 초록, 파랑 버튼 세 개로 합니다. 키보드는 A(빨강), S(초록), D(파랑)입니다. 코인은 5, 시작은 1입니다.',
+    help: '버튼은 왼쪽부터 빨강, 초록, 파랑입니다. 메뉴에서는 빨강이 왼쪽, 파랑이 오른쪽, 초록이 결정입니다. 게임마다 시작하기 전에 하는 방법이 나오고, 틀린 색을 누르면 점수가 깎입니다. 배경 음악은 나오지 않고 효과음과 목소리만 나옵니다.'
   }
 };
 const zipNames = async file => { try { return new TextDecoder('latin1').decode(await file.slice(Math.max(0, file.size - 65536)).arrayBuffer()); } catch { return ''; } };
@@ -3793,7 +4121,7 @@ const FS_CART = /247-p1\./i, FS_BOARD = /sp-s2?\.sp1|asia-s3\.rom|sfix\.sfix/i;
 const PAIRS = { wc98: [WC_CART, WC_BIOS, 'twcup98.zip', 'stvbios.zip', (a, b) => joinWorldCup(a, b)], flip: [FS_CART, FS_BOARD, 'flipshot.zip', 'neogeo.zip', (a, b) => joinFlipShot(a, b)] }; // games that come in two zips
 const OLY =/u025\.1|copx-d1/i;
 async function whichGame(file) { // the names at the end of the zip tell
-  try { const t = await zipNames(file); return WC_CART.test(t) ? 'wc98' : OLY.test(t) ? 'oly92' : FS_CART.test(t) ? 'flip' : /dd2[a-z]*\.\d/i.test(t) ? 'dnd' : /flel/i.test(t) ? 'tekken' : null; } catch { return null; }
+  try { const t = await zipNames(file); return WC_CART.test(t) ? 'wc98' : OLY.test(t) ? 'oly92' : FS_CART.test(t) ? 'flip' : /pp2(\.u3|-u[12]\.u10)/i.test(t) ? 'pasha' : /dd2[a-z]*\.\d/i.test(t) ? 'dnd' : /flel/i.test(t) ? 'tekken' : null; } catch { return null; }
 }
 
 // Runs the machine off the main thread. Started from a Blob, so the page also works from file://.
@@ -3803,7 +4131,8 @@ function workerMain() {
     dnd: { make: r => makeCps2(r), help: () => makeMoves(), coin: [300, 330], from: 370, to: 460, end: 550 },
     wc98: { make: r => { const m = makeStv(r); m.snd.gain(.12); return m; }, help: () => makeKicks(), coin: [1510, 1535], from: 1590, to: 1600, end: 1690 },
     oly92: { make: r => makeSeibuCup(r), help: () => ({ news: null, stop() { }, step: (p, bits) => bits & 1087 }), coin: [70], from: 110, to: 126, end: 160 } // lever, two buttons, start; the third button is a debugging aid of the makers
-    , flip: { make: r => makeNeoGeo(r), help: () => ({ news: null, stop() { }, step: (p, bits) => bits & 1151 }), coin: [240], from: 275, to: 320, end: 520, press: [430, 462, 16] } // lever, A B C, start; A leaves the explanation of the buttons
+    , flip: { make: r => makeNeoGeo(r), help: () => ({ news: null, stop() { }, step: (p, bits) => bits & 1151 }), coin: [240], from: 275, to: 320, end: 520, press: [430, 462, 16] }, // lever, A B C, start; A leaves the explanation of the buttons
+    pasha: { make: r => makePasha(r), help: () => ({ news: null, stop() { }, step: (p, bits) => bits & 1136 }), coin: [60, 80], from: 120, to: 160, end: 175 } // red, green, blue, start; there is no lever
   };
   let m = null, eeAge = 0, combo = null, b = null;
   // The football board is the heaviest. It can run without drawing (blind), so a device that cannot keep up shows fewer pictures at full game speed.
@@ -4013,7 +4342,7 @@ function makeDrive(clientId) {
 }
 
 // On-screen lever and buttons. One finger may sit between two neighbouring buttons to press both (throws, tag attacks).
-function makeTouch(pad, lever, knob, buttons, turned, changed) { // buttons: [[element, player bit]]; turned(): the page is drawn rotated 90 degrees clockwise
+function makeTouch(pad, lever, knob, buttons, turned, changed, single = () => false) { // buttons: [[element, player bit]]; turned(): the page is drawn rotated 90 degrees clockwise; single(): a finger never presses two buttons
   const fingers = new Map(); let held = 0, fresh = 0;
   const mid = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: e.offsetWidth / 2, h: e.offsetHeight / 2 }; };
   const off = (c, x, y) => turned() ? [y - c.y, c.x - x] : [x - c.x, y - c.y];
@@ -4022,7 +4351,8 @@ function makeTouch(pad, lever, knob, buttons, turned, changed) { // buttons: [[e
     knob.style.transform = `translate(${dx * k}px,${dy * k}px)`; if (d < c.r * .22) return 0;
     const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) & 7; return [8, 10, 2, 6, 4, 5, 1, 9][a]; // up 1, down 2, left 4, right 8
   }
-  function buttonBits(x, y) { let b = 0; for (const [e, bit] of buttons) { const c = mid(e), [dx, dy] = off(c, x, y); if (Math.hypot(Math.max(0, Math.abs(dx) - (c.r - c.h)), dy) < c.h * 1.22) b |= 1 << bit; } return b; }
+  function nearest(x, y) { let b = 0, least = 1.3; for (const [e, bit] of buttons) { const c = mid(e), d = Math.hypot(x - c.x, y - c.y) / (c.h || 1e-9); if (c.h && d < least) { least = d; b = 1 << bit; } } return b; }
+  function buttonBits(x, y) { if (single()) return nearest(x, y); let b = 0; for (const [e, bit] of buttons) { const c = mid(e), [dx, dy] = off(c, x, y); if (Math.hypot(Math.max(0, Math.abs(dx) - (c.r - c.h)), dy) < c.h * 1.22) b |= 1 << bit; } return b; }
   function update() {
     let b = 0, onLever = false; for (const f of fingers.values()) { if (f.lever) { b |= leverBits(f.x, f.y); onLever = true; } else b |= buttonBits(f.x, f.y); }
     if (!onLever) knob.style.transform = ''; fresh |= b & ~held; const news = b !== held; held = b; if (news) changed(); for (const [e, bit] of buttons) e.classList.toggle('on', !!(b >> bit & 1));
@@ -4049,11 +4379,12 @@ function makeArcade(root, on) {
   const NEON = '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="34" r="23"/><path d="M50 62V86M12 92H88"/><path d="M112 12H150V30H112V48H153M171 8V60M171 33H187M120 74H171V102"/><path d="M232 10C230 30 222 42 208 52M232 27C236 39 244 47 255 52M277 8V58M222 70H277V84H222V99H280"/></g>';
   const sign = '<svg class="neon" viewBox="0 0 294 112" role="img" aria-label="오락실">' + NEON.replace('<g ', '<g class="halo" ') + NEON.replace('<g ', '<g class="tube" ') + '</svg>';
   const knobs = (x, c) => `<ellipse cx="${x}" cy="237" rx="12" ry="5" fill="#15171c"/><path d="M${x} 236V220" stroke="#b9bec7" stroke-width="4"/><circle cx="${x}" cy="216" r="8" fill="${c}"/><circle cx="${x - 2}" cy="213" r="2.4" fill="#fff" opacity=".6"/>` + [[28, 226], [42, 223], [56, 223], [27, 238], [42, 236], [57, 236]].map(([a, y], i) => `<ellipse cx="${x + a}" cy="${y}" rx="5.4" ry="3.7" fill="${i % 3 ? '#ffcf4a' : c}" stroke="#5d5644" stroke-width="1"/>`).join('');
-  const machine = (title, c) => `<svg viewBox="0 0 240 420" aria-hidden="true">
+  const trio = [[26, 226], [54, 233], [82, 226], [158, 226], [186, 233], [214, 226]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y + 4}" rx="12.5" ry="7" fill="#15171c"/><ellipse cx="${x}" cy="${y}" rx="11.5" ry="6.5" fill="${['#e8293b', '#14a349', '#2b6fe8'][i % 3]}" stroke="#fff" stroke-width="1.2"/>`).join(''); // three coloured buttons for each player
+  const machine = (title, c, top = knobs(34, '#ff3d58') + knobs(142, '#3b8dff')) => `<svg viewBox="0 0 240 420" aria-hidden="true">
     <path d="M14 16Q14 6 24 6H216Q226 6 226 16V400H14Z" fill="#e9dfc4"/><path d="M14 16Q14 6 24 6H34V400H14Z" fill="#cdbf9b"/><path d="M206 6H216Q226 6 226 16V400H206Z" fill="#d8cbaa"/>
     <rect class="lamp" x="24" y="14" width="192" height="44" rx="5" fill="${c}"/><rect x="28" y="18" width="184" height="36" rx="3" fill="#fff6da"/><text x="120" y="45" text-anchor="middle" font-size="25" font-weight="900" fill="${c}" textLength="${title.length > 5 ? 160 : 126}" lengthAdjust="spacingAndGlyphs">${title}</text>
     <path d="M30 64H210L204 208H36Z" fill="#1a1c22"/><rect x="38" y="73" width="164" height="125" rx="7" fill="#06070a"/>
-    <path d="M12 210H228L238 252H2Z" fill="#2b3240"/><path d="M2 252H238V262H2Z" fill="#181c25"/>${knobs(34, '#ff3d58') + knobs(142, '#3b8dff')}
+    <path d="M12 210H228L238 252H2Z" fill="#2b3240"/><path d="M2 252H238V262H2Z" fill="#181c25"/>${top}
     <path d="M34 276H206V392H34Z" fill="#f4ecd6"/><path d="M34 366L206 330V344L34 380Z" fill="${c}"/><path d="M34 384L206 348V354L34 390Z" fill="#2b3240"/>
     <rect x="88" y="280" width="64" height="44" rx="4" fill="#3a4150"/><rect class="slot" x="116" y="286" width="8" height="19" rx="2" fill="#0b0c10" stroke="#ffcf4a" stroke-width="1.6"/><text x="120" y="318" text-anchor="middle" font-size="9" font-weight="700" fill="#ffcf4a">100원</text>
     <path d="M20 400H220V410H20Z" fill="#12141a"/></svg>`;
@@ -4065,10 +4396,10 @@ function makeArcade(root, on) {
     <g fill="#ffcf4a" stroke="#a97713" stroke-width="1.5"><ellipse cx="50" cy="234" rx="13" ry="4.5"/><ellipse cx="50" cy="229" rx="13" ry="4.5"/><ellipse cx="50" cy="224" rx="13" ry="4.5"/><ellipse cx="190" cy="234" rx="13" ry="4.5"/></g>
     <path d="M30 276H210V384H30Z" fill="#67331f"/><text x="120" y="322" text-anchor="middle" font-size="20" font-weight="800" fill="#ffdf9a">동전 바꿔 드려요</text><text x="120" y="350" text-anchor="middle" font-size="15" font-weight="700" fill="#d9a276">롬 넣기 · 바꾸기</text><path d="M14 400H226V410H14Z" fill="#12141a"/></svg>`;
   const back = '<svg id="rear" viewBox="0 0 900 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + ['#ff3d68', '#35d0b2', '#ffcf4a', '#3b8dff', '#ff7b3d', '#35d0b2', '#ff3d68', '#ffcf4a', '#3b8dff', '#ff7b3d'].map((c, i) => `<g transform="translate(${i * 90 + 8} 0)"><path d="M6 14Q6 8 12 8H62Q68 8 68 14V120H6Z" fill="#0a1c22"/><rect x="11" y="13" width="52" height="9" rx="2" fill="${c}" opacity=".75"/><rect x="15" y="28" width="44" height="32" rx="3" fill="${c}" opacity=".32"/><path d="M4 68H70L74 82H0Z" fill="#071419"/></g>`).join('') + '</svg>';
-  const INFO = { tekken: ['철권 태그', '게임 중에 친구를 초대하면 둘이 대전합니다', '동전 넣고 시작'], dnd: ['던전앤드래곤', '게임 중에 친구를 초대하면 둘이 함께 모험합니다', '동전 넣고 시작'], wc98: ['테크모 월드컵 98', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], oly92: ['올림픽 사커 92', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], flip: ['배틀 플립샷', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], desk: ['교환소', '게임 롬을 넣거나 바꿉니다', '들르기'] };
+  const INFO = { tekken: ['철권 태그', '게임 중에 친구를 초대하면 둘이 대전합니다', '동전 넣고 시작'], dnd: ['던전앤드래곤', '게임 중에 친구를 초대하면 둘이 함께 모험합니다', '동전 넣고 시작'], wc98: ['테크모 월드컵 98', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], oly92: ['올림픽 사커 92', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], flip: ['배틀 플립샷', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], pasha: ['빠샤빠샤 2', '빨강, 초록, 파랑 버튼 세 개로 둘이 겨룹니다', '동전 넣고 시작'], desk: ['교환소', '게임 롬을 넣거나 바꿉니다', '들르기'] };
   root.insertAdjacentHTML('afterbegin', `<div id="inside" inert>${back}<div id="floor"><i></i></div>${sign}
     <h1>기계를 고르세요</h1>
-    <div id="hall"><b></b><button class="cab" data-p="tekken" style="--c:#ff3d68">${machine('철권 태그', '#e0264f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="dnd" style="--c:#8b6cff">${machine('던전앤드래곤', '#5b3cc4')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="wc98" style="--c:#4fd66b">${machine('월드컵 98', '#1c8a43')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="oly92" style="--c:#ff9a2e">${machine('올림픽 사커 92', '#c4540b')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="flip" style="--c:#4db8ff">${machine('배틀 플립샷', '#1565b8')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="desk" style="--c:#35d0b2">${desk}</button><b></b></div>
+    <div id="hall"><b></b><button class="cab" data-p="tekken" style="--c:#ff3d68">${machine('철권 태그', '#e0264f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="dnd" style="--c:#8b6cff">${machine('던전앤드래곤', '#5b3cc4')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="wc98" style="--c:#4fd66b">${machine('월드컵 98', '#1c8a43')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="oly92" style="--c:#ff9a2e">${machine('올림픽 사커 92', '#c4540b')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="flip" style="--c:#4db8ff">${machine('배틀 플립샷', '#1565b8')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="pasha" style="--c:#ffd23d">${machine('빠샤빠샤 2', '#b3208a', trio)}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="desk" style="--c:#35d0b2">${desk}</button><b></b></div>
     <div id="pay"><p id="what"><strong></strong><span></span></p><button class="main" id="coin"></button></div></div>
     <button id="door" aria-label="오락실 들어가기"><span id="front">${sign}<span id="leaves"><i><u></u></i><i><u></u></i></span><em>들어가기</em></span></button>`);
   const q = s => root.querySelector(s), inside = q('#inside'), hall = q('#hall'), door = q('#door'), cabs = [...root.querySelectorAll('.cab')], calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -4144,11 +4475,19 @@ function makeArcade(root, on) {
     for (let i = 0; i < 4; i++) for (const s of [0, 1]) { const y = 62 + i * 46, X = 160 + (s ? 1 : -1) * (100 + i * 14), on = (Math.floor(t / 2600) + i + s) % 4; x.fillStyle = on ? s ? '#ffcf4a' : '#7ff5a8' : '#33285f'; x.beginPath(); x.arc(X, y, 7, 0, 7); x.fill(); }
     side(66, 1, '#ff6a3d', 0); side(254, -1, '#3d8bff', 180); for (let i = 6; i >= 0; i--) { const [a, b] = ball(t - i * 26); x.globalAlpha = i ? .4 - i * .05 : 1; x.fillStyle = i ? '#ff8a5c' : '#fff3c4'; x.beginPath(); x.arc(a, b, 8 - i * .8, 0, 7); x.fill(); } x.globalAlpha = 1;
   }
+  function colours(x, t) { // a balloon comes down and a hand slaps the button of its colour; our own drawing
+    const C = ['#e8293b', '#14a349', '#2b6fe8'], n = Math.floor(t / 1500), k = [0, 2, 1, 1, 0, 2, 0, 1][n % 8], f = t % 1500 / 1500, X = 64 + k * 96, hit = f > .62;
+    for (let i = 0; i < 16; i++) { x.fillStyle = i & 1 ? '#ffe28a' : '#ffd056'; x.beginPath(); x.moveTo(160, 92); x.arc(160, 92, 260, (i + t / 4000) * .3927, (i + 1 + t / 4000) * .3927); x.fill(); } x.fillStyle = '#6b2a7a'; x.fillRect(0, 150, 320, 90); x.fillStyle = '#8a3a9c'; x.fillRect(0, 150, 320, 7);
+    for (let i = 0; i < 3; i++) { const on = hit && i === k, y = 180 + (i === 1 ? 8 : 0) + (on ? 6 : 0); x.fillStyle = '#2b1233'; x.beginPath(); x.ellipse(64 + i * 96, 192 + (i === 1 ? 8 : 0), 40, 17, 0, 0, 7); x.fill(); x.fillStyle = C[i]; x.beginPath(); x.ellipse(64 + i * 96, y, 33, 14, 0, 0, 7); x.fill(); x.fillStyle = on ? '#fff' : '#ffffff55'; x.beginPath(); x.ellipse(56 + i * 96, y - 5, 13, 4, 0, 0, 7); x.fill(); }
+    if (!hit) { const y = 26 + f * 100; x.strokeStyle = '#4a2a2a'; x.lineWidth = 2; x.beginPath(); x.moveTo(X, y + 26); x.quadraticCurveTo(X + Math.sin(t / 120) * 8, y + 38, X, y + 50); x.stroke(); x.fillStyle = C[k]; x.beginPath(); x.ellipse(X, y, 22, 27, 0, 0, 7); x.fill(); x.fillStyle = '#ffffff99'; x.beginPath(); x.ellipse(X - 8, y - 10, 5, 8, .5, 0, 7); x.fill(); }
+    else { const r = (f - .62) * 120; x.strokeStyle = C[k]; x.lineWidth = 6; x.lineCap = 'round'; for (let i = 0; i < 9; i++) { const a = i * .698; x.beginPath(); x.moveTo(X + Math.cos(a) * (12 + r), 106 + Math.sin(a) * (12 + r)); x.lineTo(X + Math.cos(a) * (22 + r * 1.2), 106 + Math.sin(a) * (22 + r * 1.2)); x.stroke(); } }
+    const hy = hit ? 168 : 122 + Math.sin(t / 200) * 4, hx = hit ? X : 160 + (X - 160) * Math.max(0, f * 1.6 - .2); x.strokeStyle = '#2b1233'; x.fillStyle = '#ffd9b3'; x.lineWidth = 3; x.beginPath(); x.roundRect(hx - 17, hy - 26, 34, 26, 11); x.fill(); x.stroke(); for (let i = 0; i < 4; i++) { x.beginPath(); x.roundRect(hx - 17 + i * 8.6, hy - 8, 8.6, 17, 4); x.fill(); x.stroke(); } x.fillStyle = '#fff'; x.beginPath(); x.roundRect(hx - 14, hy - 38, 28, 13, 4); x.fill(); x.stroke();
+  }
   function show(x, p, t) {
     const T = (s, y, n, c) => { x.font = `900 ${n}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = '#000'; x.lineJoin = 'round'; x.strokeText(s, 160, y); x.fillStyle = c; x.fillText(s, 160, y); };
     x.fillStyle = '#05060a'; x.fillRect(0, 0, 320, 240);
     if (part !== null && p === place()) { T(part < 0 ? '동전을 넣었습니다' : '게임을 준비하는 중', 104, 24, '#ffcf4a'); for (let i = 0; i < 20; i++) { x.fillStyle = i < part * 20 ? '#ff3d68' : '#272b36'; x.fillRect(41 + i * 12, 128, 9, 16); } if (part >= 0) T(Math.round(part * 100) + '%', 176, 20, '#fff'); return; }
-    if (pics[p]) x.drawImage(pics[p], 0, 0, 320, 240); else if (p === 'dnd') quest(x, t); else if (p === 'wc98') pitch(x, t); else if (p === 'oly92') derby(x, t); else if (p === 'flip') rally(x, t);
+    if (pics[p]) x.drawImage(pics[p], 0, 0, 320, 240); else if (p === 'dnd') quest(x, t); else if (p === 'wc98') pitch(x, t); else if (p === 'oly92') derby(x, t); else if (p === 'flip') rally(x, t); else if (p === 'pasha') colours(x, t);
     else {
       const k = Math.floor(t / 650) % 6, g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, '#4a1230'); g.addColorStop(1, '#f0733c'); x.fillStyle = g; x.fillRect(0, 0, 320, 180); x.fillStyle = '#ffd98a'; x.beginPath(); x.arc(160, 118, 42, 0, 7); x.fill();
       x.fillStyle = '#2b1420'; x.fillRect(0, 180, 320, 60); x.fillStyle = '#0006'; for (let i = 0; i < 9; i++) x.fillRect(i * 40 - (t / 40 % 40), 180, 3, 60);
@@ -4176,7 +4515,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1226.2058';
+const BUILD = '1226.2146';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -4204,17 +4543,22 @@ function readInput() {
     const x = g.axes[0] || 0, y = g.axes[1] || 0; if (y < -.5) p[k] |= 1; if (y > .5) p[k] |= 2; if (x < -.5) p[k] |= 4; if (x > .5) p[k] |= 8; k++;
   }
   if (net.role === 'host') { p[1] |= net.takeP2(); sys |= net.coin; }
+  if (G.hues && !touchOn) for (const e of $('hues').querySelectorAll('i')) e.classList.toggle('on', !!(p[e.dataset.k] >> e.dataset.b & 1));
   if (pulse.coin > 0) { if (pulse.coin-- > 4) sys |= 1; } if (pulse.start > 0) { pulse.start--; p[0] |= 1 << 10; }
   for (let i = 0; i < 2; i++) { if ((p[i] & 3) === 3) p[i] &= ~3; if ((p[i] & 12) === 12) p[i] &= ~12; } // a real lever cannot do both
   return { p1: p[0], p2: p[1], sys };
 }
 let capture = null;
 const keyName = c => ({ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: '스페이스' }[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, '숫자패드 '));
-function drawKeys() {
+function drawHues() { // which key is which colour, always in sight while a game with coloured buttons is on
+  const h = $('hues'); h.hidden = !G.hues || touchOn || !(running || guest); h.textContent = ''; if (h.hidden) return;
+  for (let k = 0; k < (guest || net.up ? 1 : 2); k++) { const n = document.createElement('b'); n.textContent = guest ? '2P' : `${k + 1}P`; h.append(n); ACT.forEach((a, i) => { if (!G.hues[a[1]]) return; const e = document.createElement('i'), c = document.createElement('kbd'); c.textContent = map[k][i] ? keyName(map[k][i]) : '–'; e.style.background = G.hues[a[1]]; e.dataset.b = a[1]; e.dataset.k = k; e.append(c, a[0]); h.append(e); }); }
+}
+function drawKeys() { drawHues();
   $('kBody').textContent = '';
   ACT.forEach((a, i) => {
     const tr = document.createElement('tr'); tr.insertCell().textContent = a[0];
-    for (let k = 0; k < 2; k++) { const b = document.createElement('button'), on = capture && capture[0] === k && capture[1] === i; b.textContent = on ? '키 입력…' : map[k][i] ? keyName(map[k][i]) : '없음'; b.className = on ? 'wait' : ''; b.setAttribute('aria-label', `${k + 1}P ${a[0]}: ${b.textContent}`); b.onclick = () => { capture = [k, i]; drawKeys(); }; tr.insertCell().append(b); }
+    for (let k = 0; k < 2; k++) { const b = document.createElement('button'), on = capture && capture[0] === k && capture[1] === i; b.textContent = on ? '키 입력…' : map[k][i] ? keyName(map[k][i]) : '없음'; b.className = on ? 'wait' : ''; if (G.hues && G.hues[a[1]] && !on) { b.style.background = G.hues[a[1]]; b.style.color = '#fff'; } b.setAttribute('aria-label', `${k + 1}P ${a[0]}: ${b.textContent}`); b.onclick = () => { capture = [k, i]; drawKeys(); }; tr.insertCell().append(b); }
     tr.insertCell().textContent = a[4]; $('kBody').append(tr);
   });
 }
@@ -4265,7 +4609,7 @@ const FPS = 59.94; let worker = null, running = false, paused = false, acc = 0, 
 const cv = $('screen'), cx = cv.getContext('2d', { alpha: false });
 function startWorker() {
   if (worker) worker.terminate(); flying = 0;
-  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeM68K, makeZ80, cps2Decrypt, makeCps2Video, makeQSound, makeEeprom, makeCps2, cps2Roms, makeSH2, makeVDP1, makeVDP2, makeSCSP, make5881, makeStv, stvRoms, makeOpl2, makeOki, makeSeibuCop, makeSeibuVideo, makeSeibuCup, seibuRoms, makeYm2610, makeNeoVideo, makeCalendar, makeNeoGeo, neoRoms, makeCombo, makeMoves, makeKicks, openZip, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ',THROWS=' + JSON.stringify(THROWS) + ';workerMain();'], { type: 'text/javascript' })));
+  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeM68K, makeZ80, cps2Decrypt, makeCps2Video, makeQSound, makeEeprom, makeCps2, cps2Roms, makeSH2, makeVDP1, makeVDP2, makeSCSP, make5881, makeStv, stvRoms, makeOpl2, makeOki, makeSeibuCop, makeSeibuVideo, makeSeibuCup, seibuRoms, makeYm2610, makeNeoVideo, makeCalendar, makeNeoGeo, neoRoms, makeE1, makePasha, pashaRoms, makeCombo, makeMoves, makeKicks, openZip, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ',THROWS=' + JSON.stringify(THROWS) + ';workerMain();'], { type: 'text/javascript' })));
   worker.onmessage = e => {
     const d = e.data;
     if (d.t === 'f') {
@@ -4316,7 +4660,14 @@ function step(t) {
   if (t - cntT > 1000) { const s = (t - cntT) / 1000; if (cntT) $('stat').textContent = `속도 ${Math.round(cnt / s / FPS * 100)}% · 프레임당 ${cnt ? (msSum / cnt).toFixed(1) : '–'}ms` + (cnt && shown && !fast && shown < cnt * .9 ? ` · 초당 ${Math.round(shown / s)}장` : ''); cntT = t; cnt = msSum = shown = 0; }
 }
 requestAnimationFrame(tick);
-function fit() { const s = $('stage'), w = Math.min(s.clientWidth, s.clientHeight * 4 / 3); cv.style.width = w + 'px'; cv.style.height = w * 3 / 4 + 'px'; $('remote').style.width = cv.style.width; $('remote').style.height = cv.style.height; }
+function fit() {
+  const s = $('stage'), W = s.clientWidth, H = s.clientHeight; let w = Math.min(W, H * 4 / 3), left = 0, room = 0; document.body.classList.toggle('side', !!G.hues && !$('pad').hidden && W > H);
+  if (G.hues && !$('pad').hidden) { // the picture makes room for the coloured buttons, so nothing hides behind them
+    const edge = Math.max(14, W - $('sysR').offsetLeft - $('sysR').offsetWidth); let h, r = edge;
+    if (W > H) { left = $('lever').offsetLeft > 14 ? $('lever').offsetLeft : 0; h = Math.max(H > 500 ? 88 : 64, Math.min(104, H * .3, (W - left - w - edge - 12) / 3.24)); room = h * 3.24 + edge + 12; w = Math.min(w, W - left - room); } else { h = Math.min(150, W * .28); r = (W - h * 3.24) / 2; }
+    $('pad').style.setProperty('--h', h + 'px'); $('pad').style.setProperty('--hr', r + 'px'); $('pad').style.setProperty('--st', $('sysR').offsetTop + $('sysR').offsetHeight + 6 + 'px');
+  }
+  cv.style.margin = $('remote').style.margin = `0 ${room}px 0 ${left}px`; cv.style.width = w + 'px'; cv.style.height = w * 3 / 4 + 'px'; $('remote').style.width = cv.style.width; $('remote').style.height = cv.style.height; }
 new ResizeObserver(fit).observe($('stage')); fit();
 function setPause(v) { paused = v; $('paused').hidden = !v; $('bPause').setAttribute('aria-pressed', v); if (ac) v ? ac.suspend() : ac.resume(); cntT = 0; down.clear(); }
 function ui() { for (const b of ['bCoin', 'bStart', 'bQuit']) $(b).disabled = !running && !guest; $('bNet').disabled = guest || joining; $('bStart').textContent = guest ? '2P 시작' : '1P 시작'; for (const b of ['bPause', 'bFast', 'bTest', 'bReset']) $(b).disabled = !running; $('pick').disabled = false; if (!running && !guest) $('stat').textContent = ''; showPad(); }
@@ -4342,7 +4693,7 @@ const net = makeNet({
   onTrack(t) { const v = $(t.kind === 'video' ? 'remote' : 'remoteA'); v.srcObject = new MediaStream([t]); if (t.kind === 'video' || heard) v.play().catch(() => {}); },
   onNote(o) { if (Object.hasOwn(CHAT, o.say)) { chat(CHAT[o.say], false); return; } if (!joining) return; if (typeof o.game === 'string' && Object.hasOwn(GAMES, o.game)) { useGame(o.game); down.clear(); showPad(); } }, // which game the friend is running
   onState(s) {
-    const on = net.up; chatUi(); $('tShare').hidden = joining || on; if (s === 'open') setTimeout(hintWide, 1500);
+    const on = net.up; chatUi(); setTimeout(showPad); $('tShare').hidden = joining || on; if (s === 'open') setTimeout(hintWide, 1500);
     if (joining) {
       guest = on; $('join').hidden = on; $('remote').hidden = !on; cv.hidden = on; $('sound').hidden = !on || heard; $('jGo').hidden = s !== 'bye';
       if (on) net.sendInputs(readInput);
@@ -4431,7 +4782,7 @@ if (GOOGLE_ID && !joining) { $('gBox').hidden = false; drive.load().catch(() => 
 
 // ---- phones and tablets (see src/touch.js)
 let touchOn = store.get('touch') ?? matchMedia('(pointer: coarse)').matches, awake = null;
-const touch = makeTouch($('pad'), $('lever'), $('knob'), TOUCH.map(b => [$('t' + b), b]), () => document.body.classList.contains('turn'), () => net.poke());
+const touch = makeTouch($('pad'), $('lever'), $('knob'), TOUCH.map(b => [$('t' + b), b]), () => document.body.classList.contains('turn'), () => net.poke(), () => !!G.hues);
 // Landscape by default: Android locks the screen in full screen; elsewhere the page is drawn sideways while the device is upright
 let upright = false, widened = false; const sideways = () => touchOn && !upright; // switching it off lasts until the next game starts
 function turn() { document.body.classList.toggle('turn', sideways() && (running || guest) && innerHeight > innerWidth); fit(); }
@@ -4447,7 +4798,7 @@ function hintWide() { if (touchOn && (running || guest) && sideways() && !widene
 addEventListener('resize', turn); $('pad').addEventListener('pointerup', wide);
 function showPad() {
   const play = running || guest; document.body.classList.toggle('touch', touchOn); document.body.classList.toggle('play', play); $('pad').hidden = !(touchOn && play); $('bTouch').setAttribute('aria-pressed', touchOn);
-  if (!touchOn || !play) menu(false); if ($('pad').hidden) touch.clear(); $('tShare').hidden = joining || net.up; $('bShare').hidden = joining; $('bTurn').hidden = !touchOn; $('bTurn').setAttribute('aria-pressed', sideways()); turn();
+  if (!touchOn || !play) menu(false); if ($('pad').hidden) touch.clear(); $('tShare').hidden = joining || net.up; $('bShare').hidden = joining; $('bTurn').hidden = !touchOn; $('bTurn').setAttribute('aria-pressed', sideways()); drawHues(); turn();
   if (play && !awake && navigator.wakeLock) { awake = navigator.wakeLock.request('screen').catch(() => null); awake.then(w => { if (w) w.onrelease = () => { awake = null; }; else awake = null; }); }
 }
 function menu(v) { document.body.classList.toggle('menu', v); $('tMenu').setAttribute('aria-pressed', v); }
@@ -4514,6 +4865,6 @@ if (store.get('vol') !== null) $('vol').value = store.get('vol'); if (store.get(
 document.addEventListener('visibilitychange', () => { if (document.hidden) snap(); down.clear(); lastT = 0; cntT = 0; if (!document.hidden) { showPad(); setTimeout(hintWide, 600); } if (ac && running && !paused) document.hidden && !net.up ? ac.suspend() : ac.resume(); });
 for (const k in GAMES) dbGet(GAMES[k].rom).then(f => { if (f) hasRom[k] = true; }); ui(); setVol();
 </script>
-<!-- 하드웨어 동작은 MAME(BSD-3-Clause)의 namcos12, psx, h8, c352, cps2, cps2crypt, qsound, stv, saturn, sh2, scsp, 315-5881, legionna, seibu_crtc, sei021x, seibusound, ymopl, okim6295, neogeo, neogeo_spr, upd1990a 드라이버 소스와 ymfm(Copyright (c) 2021, Aaron Giles, BSD-3-Clause)을 참고해 새로 구현했습니다. makeSeibuCop 함수만은 MAME seibucop(Olivier Galibert, Angelo Salese, David Haywood, Tomasz Slanina)을 옮긴 것이라 LGPL-2.1 이상을 따릅니다(https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html). 이 페이지의 소스가 그대로 수정 가능한 원본입니다. 롬은 포함하지 않습니다. -->
+<!-- 하드웨어 동작은 MAME(BSD-3-Clause)의 namcos12, psx, h8, c352, cps2, cps2crypt, qsound, stv, saturn, sh2, scsp, 315-5881, legionna, seibu_crtc, sei021x, seibusound, ymopl, okim6295, neogeo, neogeo_spr, upd1990a, pasha2, e132xs 드라이버 소스와 ymfm(Copyright (c) 2021, Aaron Giles, BSD-3-Clause)을 참고해 새로 구현했습니다. makeSeibuCop 함수만은 MAME seibucop(Olivier Galibert, Angelo Salese, David Haywood, Tomasz Slanina)을 옮긴 것이라 LGPL-2.1 이상을 따릅니다(https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html). 이 페이지의 소스가 그대로 수정 가능한 원본입니다. 롬은 포함하지 않습니다. -->
 </body>
 </html>
