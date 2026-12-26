@@ -51,11 +51,14 @@ dialog p{margin:14px 0 0;font-size:14px}
 #t5,#t8,#t6,#t9{right:var(--r)}#t4,#t7{right:calc(var(--r) + var(--b)*1.14)}#t6{width:calc(var(--b)*2.14)}#t9,#t11{width:calc(var(--b)*1.03);border-color:var(--hot);color:var(--hot)}#t11{right:calc(var(--r) + var(--b)*1.11)}#t6,#t9,#t11{height:calc(var(--b)*.8);border-radius:var(--b)}#t9.on,#t11.on{color:#1b1200}
 body.dnd :is(#t6,#t12,#t13){width:calc(var(--b)*1.03)}.tb.pill{border-color:var(--hot);color:var(--hot);height:calc(var(--b)*.8);border-radius:var(--b)}.tb.pill.on{color:#1b1200}#t12{bottom:calc(var(--d) + var(--b)*2.3);right:calc(var(--r) + var(--b)*1.11);font-size:calc(var(--b)*.2)}#t13{bottom:calc(var(--d) + var(--b)*3.22);right:calc(var(--r) + var(--b)*2.22)}
 body.wc98 #t4{right:var(--r);bottom:var(--d)}body.wc98 #t5{right:calc(var(--r) + var(--b)*1.14);bottom:var(--d)}body.wc98 #t6{right:calc(var(--r) + var(--b)*.57);bottom:calc(var(--d) + var(--b)*1.08);width:var(--b);height:var(--b);border-radius:50%}body.wc98 :is(#t9,#t11,#t12,#t13){width:calc(var(--b)*1.03);font-size:calc(var(--b)*.2);bottom:calc(var(--d) + var(--b)*2.2)}body.wc98 #t11{right:calc(var(--r) + var(--b)*1.11)}body.wc98 #t12{right:calc(var(--r) + var(--b)*2.22)}body.wc98 #t13{right:calc(var(--r) + var(--b)*2.22);bottom:calc(var(--d) + var(--b)*1.3)}
-body.flip #t6{width:calc(var(--b)*1.03);right:calc(var(--r) + var(--b)*.14);bottom:calc(var(--d) + var(--b)*2.05)}body:is(.oly92,.flip) :is(#t4,#t5){width:calc(var(--b)*1.3);height:calc(var(--b)*1.3)}body:is(.oly92,.flip) #t4{right:var(--r);bottom:calc(var(--d) + var(--b)*.55)}body:is(.oly92,.flip) #t5{right:calc(var(--r) + var(--b)*1.45);bottom:var(--d)}
+body:is(.oly92,.wind) :is(#t4,#t5){width:calc(var(--b)*1.3);height:calc(var(--b)*1.3)}body:is(.oly92,.wind) #t4{right:var(--r);bottom:calc(var(--d) + var(--b)*.55)}body:is(.oly92,.wind) #t5{right:calc(var(--r) + var(--b)*1.45);bottom:var(--d)}
 #say{position:absolute;left:50%;top:17%;transform:translateX(-50%);background:rgba(20,23,26,.8);border:1px solid var(--hot);border-radius:6px;padding:4px 14px;font-weight:700;width:max-content;max-width:92%;text-align:center;pointer-events:none;z-index:2}
 #chat{position:absolute;left:50%;top:30%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#fff6da;color:#1b1200;border:2px solid var(--hot);border-radius:14px;padding:8px 18px;pointer-events:none;z-index:2;box-shadow:0 6px 20px #000a;white-space:nowrap}#chat small{font-size:12px;color:#7a5a16}#chat b{font-size:20px}#chat.mine{top:auto;bottom:6%;background:rgba(20,23,26,.85);color:var(--text);border-color:#ffffff40;padding:4px 14px}#chat.mine b{font-size:15px}#chat.mine small{color:var(--dim)}
 #pad .sys{top:max(8px,env(safe-area-inset-top));display:flex;gap:8px}#sysL{left:var(--l)}#sysR{right:var(--r)}
 #pad button{background:rgba(20,23,26,.65);min-height:40px}
+/* the two messages to the friend have colours of their own, on the buttons and in the bubble; no game button uses them */
+:root{--go:#ffd84d;--out:#f3a6ff}#tGo#tGo,#bGo#bGo,#tOut#tOut,#bOut#bOut{color:#1b1200;font-weight:800;border:2px solid #fff;border-radius:18px}#tGo#tGo,#bGo#bGo,#chat[data-k=go]{background:var(--go)}#tOut#tOut,#bOut#bOut,#chat[data-k=out]{background:var(--out)}#tGo#tGo:active,#bGo#bGo:active,#tOut#tOut:active,#bOut#bOut:active{filter:brightness(1.25);transform:scale(.95)}
+#chat[data-k]{color:#1b1200;border-color:#fff}#chat[data-k] small{color:#3b2c10}
 body.touch{height:100dvh;overflow:hidden;overscroll-behavior:none}
 body.touch.play #bar{display:none}body.touch.play.menu #bar{display:flex;position:fixed;z-index:3;left:0;right:0;bottom:0;background:var(--bg);padding-bottom:max(8px,env(safe-area-inset-bottom))}
 body.touch #bar button{min-height:40px}
@@ -3412,7 +3415,7 @@ function makeYm2610(rom, irq) {
   };
 }
 
-// SNK Neo Geo MVS (one cartridge): Battle Flip Shot. Board layout, sprite and timing rules after MAME's neogeo.cpp and neogeo_spr.cpp (BSD-3-Clause).
+// SNK Neo Geo MVS (one cartridge): Windjammers. Board layout, sprite and timing rules after MAME's neogeo.cpp and neogeo_spr.cpp (BSD-3-Clause).
 
 // ---- picture: up to 381 sprite columns of 16-pixel tiles with shrinking, and one 8x8 text layer; 320 x 224
 function makeNeoVideo(gfx, gmask, fix, bfix, zoomY) {
@@ -3441,7 +3444,7 @@ function makeNeoVideo(gfx, gmask, fix, bfix, zoomY) {
       const F = v.cart ? fix : bfix, fm = F.length - 1; let q = o;
       for (let c = 0, a = 0x7000 | y >> 3; c < 40; c++, a += 32) { const e = V[a], b = (e & 0xfff) << 5 | y & 7, k = e >> 12 << 4; for (let j = 0; j < 4; j++, q += 2) { const p = F[(b | (j ^ 2) << 3) & fm]; if (p & 15) px[q] = pal[k | p & 15]; if (p >> 4) px[q + 1] = pal[k | p >> 4]; } }
     },
-    reset() { V.fill(0); P.fill(0); C.fill(0xff000000); D.fill(0xff000000); at = buf = mod = 0; v.bank = v.speed = v.anim = v.left = 0; v.dark = v.cart = v.still = false; dirty = true; }, frame: () => ({ w: W, h: H, px: px.slice() })
+    reset() { V.fill(0); P.fill(0); C.fill(0xff000000); D.fill(0xff000000); at = buf = mod = 0; v.bank = v.speed = v.anim = v.left = 0; v.dark = v.cart = v.still = false; dirty = true; }, frame() { const w = W - 16, o = new Uint32Array(w * H); for (let y = 0; y < H; y++) o.set(px.subarray(y * W + 8, y * W + 8 + w), y * w); return { w, h: H, px: o }; } // the outer 8 pixels of each side stay empty in this game
   };
   return v;
 }
@@ -3509,14 +3512,23 @@ function makeNeoGeo(roms) {
   return { input, frame, reset, eeprom: new Uint8Array(0), eeTake: () => false, ram, sram, cpu, z, ym, video, gpu: video, c352: sound };
 }
 
-// ---- ROMs: the cartridge (flipshot.zip) and the files every Neo Geo board carries (neogeo.zip), found by checksum
+// ---- joining in: the game only takes the start button of a second player while the disc is in play. One press is kept and
+// repeated until the player is in (the board's own note of who is playing, 0x10fdb6 and 0x10fdb7), for a minute at most.
+function makeJoiner(ram, mask) {
+  const want = [0, 0], was = [0, 0], playing = p => (p ? ram[0xfdb6 >> 1] & 255 : ram[0xfdb6 >> 1] >> 8) === 1;
+  return { news: null, stop() { want[0] = want[1] = 0; }, step(p, bits) {
+    const s = bits & 1024; if (s && !was[p]) want[p] = playing(p) ? 0 : 3600; was[p] = s; if (playing(p)) want[p] = 0; bits &= mask;
+    if (want[p]) { want[p]--; if (!s) bits = want[p] % 24 < 6 ? bits | 1024 : bits; } return bits;
+  } };
+}
+// ---- ROMs: the cartridge (wjammers.zip) and the files every Neo Geo board carries (neogeo.zip), found by checksum
 async function neoRoms(byCrc) {
-  const NEO_FILES = { cart: [[0x95779094, 0x100000, 'p1'], [0x6300185c, 0x20000, 's1'], [0xa9fe0144, 0x20000, 'm1'], [0x42ec743d, 0x200000, 'v1'], [0xc9eedcb2, 0x200000, 'c1'], [0x7d6d6e87, 0x200000, 'c2']], board: [[0x5a86cff2, 0x20000, 'lo'], [0xc2ea0cfd, 0x20000, 'sfix'], [0x94416d67, 0x20000, 'sm1']], start: [[0x9036d879, 0x20000, 'sp'], [0xc7f2fa45, 0x20000, 'sp'], [0x91b64be3, 0x20000, 'sp'], [0xe72943de, 0x20000, 'sp']] };
-  const r = {}; for (const [c, n, k] of [...NEO_FILES.cart, ...NEO_FILES.board]) { r[k] = await byCrc(c, n); if (!r[k]) throw new Error('배틀 플립샷에 필요한 파일이 빠져 있습니다. flipshot.zip과 neogeo.zip을 함께 넣어 주세요.'); }
+  const NEO_FILES = { cart: [[0x6692c140, 0x100000, 'p1'], [0x074b5723, 0x20000, 's1'], [0x52c23cfc, 0x20000, 'm1'], [0xce8b3698, 0x100000, 'v1'], [0x659f9b96, 0x100000, 'v2'], [0x39f73061, 0x100000, 'v3'], [0x5dee7963, 0x100000, 'v4'], [0xc7650204, 0x100000, 'c1'], [0xd9f3e71d, 0x100000, 'c2'], [0x40986386, 0x100000, 'c3'], [0x715e15ff, 0x100000, 'c4']], board: [[0x5a86cff2, 0x20000, 'lo'], [0xc2ea0cfd, 0x20000, 'sfix'], [0x94416d67, 0x20000, 'sm1']], start: [[0x9036d879, 0x20000, 'sp'], [0xc7f2fa45, 0x20000, 'sp'], [0x91b64be3, 0x20000, 'sp'], [0xe72943de, 0x20000, 'sp']] };
+  const r = {}; for (const [c, n, k] of [...NEO_FILES.cart, ...NEO_FILES.board]) { r[k] = await byCrc(c, n); if (!r[k]) throw new Error('윈드재머스에 필요한 파일이 빠져 있습니다. wjammers.zip과 neogeo.zip을 함께 넣어 주세요.'); }
   for (const [c, n] of NEO_FILES.start) { r.sp = await byCrc(c, n); if (r.sp) break; } if (!r.sp) throw new Error('neogeo.zip에 이 게임을 켤 수 있는 바이오스(sp-s2.sp1)가 없습니다.');
-  const words = d => { const w = new Uint16Array(d.length / 2); for (let i = 0; i < w.length; i++) w[i] = d[i * 2 + 1] << 8 | d[i * 2]; return w; }, gfx = new Uint8Array(0x800000); let p = 0;
-  for (let t = 0; t < 0x200000; t += 64) for (let y = 0; y < 16; y++) for (const h of [32, 0]) { const q = t + h + y * 2, a = r.c1[q], b = r.c2[q], c = r.c1[q + 1], d = r.c2[q + 1]; for (let x = 0; x < 8; x++) gfx[p++] = (d >> x & 1) << 3 | (b >> x & 1) << 2 | (c >> x & 1) << 1 | a >> x & 1; }
-  return { kind: 'flip', main: words(r.p1), bios: words(r.sp), fix: r.s1, bfix: r.sfix, zoom: r.lo, m1: r.m1, sm1: r.sm1, voice: r.v1, gfx };
+  const words = d => { const w = new Uint16Array(d.length / 2); for (let i = 0; i < w.length; i++) w[i] = d[i * 2 + 1] << 8 | d[i * 2]; return w; }, gfx = new Uint8Array(0x800000), join = l => { const o = new Uint8Array(l.length * 0x100000); l.forEach((k, i) => o.set(r[k], i * 0x100000)); return o; }, odd = join(['c1', 'c3']), even = join(['c2', 'c4']); let p = 0;
+  for (let t = 0; t < 0x200000; t += 64) for (let y = 0; y < 16; y++) for (const h of [32, 0]) { const q = t + h + y * 2, a = odd[q], b = even[q], c = odd[q + 1], d = even[q + 1]; for (let x = 0; x < 8; x++) gfx[p++] = (d >> x & 1) << 3 | (b >> x & 1) << 2 | (c >> x & 1) << 1 | a >> x & 1; }
+  return { kind: 'wind', main: words(r.p1), bios: words(r.sp), fix: r.s1, bfix: r.sfix, zoom: r.lo, m1: r.m1, sm1: r.sm1, voice: join(['v1', 'v2', 'v3', 'v4']), gfx };
 }
 
 // Hyperstone E1-16XT: a 32-bit processor with 16-bit instructions and a sliding window of 64 local registers.
@@ -3869,17 +3881,17 @@ async function joinWorldCup(cart, bios) { // the game and the start-up ROM of it
 async function trimOlympic(file) { // cupsoc.zip holds a dozen versions of the game; keep the one that is played here
   const z = await openZip(file), keep = new Map(); await seibuRoms((c, n) => { const f = z.all.find(x => x.crc === c && x.us === n); if (f) keep.set(f.name, f); return z.byCrc(c, n); }); return packZip([...keep], 'olysoc92.zip');
 }
-async function joinFlipShot(cart, board) { // the cartridge and the Neo Geo's own files, only what is needed of them
-  const a = await openZip(cart), b = await openZip(board), keep = new Map(); await neoRoms((c, n) => { for (const z of [a, b]) { const f = z.all.find(x => x.crc === c && x.us === n); if (f) { keep.set(f.name, f); return z.byCrc(c, n); } } }); return packZip([...keep], 'flipshot.zip');
+async function joinNeoGeo(cart, board) { // the cartridge and the Neo Geo's own files, only what is needed of them
+  const a = await openZip(cart), b = await openZip(board), keep = new Map(); await neoRoms((c, n) => { for (const z of [a, b]) { const f = z.all.find(x => x.crc === c && x.us === n); if (f) { keep.set(f.name, f); return z.byCrc(c, n); } } }); return packZip([...keep], 'wjammers.zip');
 }
 async function loadRoms(src) {
   const { get, byCrc, names } = await openZip(src), files = Object.fromEntries(names.map(n => [n, 1]));
   if (names.some(x => /^dd2[a-z]*\.\d/.test(x))) return cps2Roms(get, x => x in files);
   if (names.some(x => /^mpr-?2082\d/.test(x))) { if (!names.some(x => /20091\.ic8$/.test(x))) throw new Error('테크모 월드컵 98에는 stvbios.zip도 필요합니다.'); return stvRoms(get, await get(/20091\.ic8$/, 524288)); }
   if (names.some(x => /^(u025\.1|copx-d1\.bin)$/.test(x))) return seibuRoms(byCrc);
-  if (names.some(x => /^247-p1\./.test(x))) return neoRoms(byCrc);
+  if (names.some(x => /^065-p1\./.test(x))) return neoRoms(byCrc);
   if (names.some(x => /^pp2(\.u3|-u[12]\.u10)/.test(x))) return pashaRoms(byCrc);
-  if (!Object.keys(files).some(x => /flel/.test(x))) throw new Error('이 오락실에 있는 게임의 롬이 아닙니다. 철권 태그는 tektagt.zip, 던전앤드래곤 한글판은 ddsomjk.zip, 테크모 월드컵 98은 twcup98.zip과 stvbios.zip, 올림픽 사커 92는 cupsoc.zip, 배틀 플립샷은 flipshot.zip과 neogeo.zip, 빠샤빠샤 2는 pasha2.zip을 넣어 주세요.');
+  if (!Object.keys(files).some(x => /flel/.test(x))) throw new Error('이 오락실에 있는 게임의 롬이 아닙니다. 철권 태그는 tektagt.zip, 던전앤드래곤 한글판은 ddsomjk.zip, 테크모 월드컵 98은 twcup98.zip과 stvbios.zip, 올림픽 사커 92는 cupsoc.zip, 윈드재머스는 wjammers.zip과 neogeo.zip, 빠샤빠샤 2는 pasha2.zip을 넣어 주세요.');
   const MB = 1048576, main = new Uint8Array(4 * MB), bank = new Uint8Array(56 * MB), wave = new Uint8Array(16 * MB);
   const lace = (dst, off, step, unit, s) => { if (unit === 1) for (let i = 0, o = off; i < s.length; i++, o += step) dst[o] = s[i]; else { const D = new Uint16Array(dst.buffer), S = new Uint16Array(s.buffer); for (let i = 0, o = off >> 1; i < S.length; i++, o += step >> 1) D[o] = S[i]; } };
   lace(main, 0, 2, 1, await get(/\.2[le]$/, 2 * MB)); lace(main, 1, 2, 1, await get(/\.2[pj]$/, 2 * MB));
@@ -4098,13 +4110,13 @@ const GAMES = {
     hint: '방향키로 움직이고 A(슛, 태클), S(패스, 점프)로 조작합니다. 코인은 5, 시작은 1입니다.',
     help: '버튼은 두 개입니다. 공을 가졌을 때는 슛과 패스, 수비할 때는 슬라이딩 태클과 점프입니다. 팀은 방향키로 고르고 슛으로 정합니다. 진 뒤에 이어서 하려면 코인을 두 번 넣고 시작을 누르세요.'
   },
-  flip: {
-    name: '배틀 플립샷', full: '배틀 플립샷', zip: 'flipshot.zip', files: 'flipshot.zip과 neogeo.zip', rom: 'rom-flip', ee: 'eeprom-flip', shot: 'shot-flip', keys: 'keys-flip', drive: 'rom-flip', invite: '배틀 플립샷 한 판 하자! 링크를 열면 바로 2P로 접속됩니다.',
-    act: [...LEVER_ACT, ['필살기 (A)', 4, 'KeyA', 'KeyU', 'X / □'], ['슬라이딩 (B)', 5, 'KeyS', 'KeyI', 'A / ✕'], ['도발 (C)', 6, 'KeyD', 'KeyO', 'B / ○'], ...START_ACT],
-    pad: [[2, 4], [0, 5], [1, 6], ...LEVER_PAD],
-    touch: { 4: '필살기', 5: '슬라이딩', 6: '도발' },
-    hint: '방향키로 움직이고 A(필살기), S(슬라이딩), D(도발)로 조작합니다. 코인은 5, 시작은 1입니다.',
-    help: '공은 방패에 맞으면 저절로 튕겨 나갑니다. 상대 뒤에 있는 표적을 모두 맞혀 부수면 이깁니다. 슬라이딩은 방향을 누른 채 누르면 그쪽으로 미끄러져 멀리 있는 공을 받을 수 있습니다. 캐릭터는 방향키로 고르고 필살기 버튼으로 정합니다.'
+  wind: {
+    name: '윈드재머스', full: '윈드재머스', zip: 'wjammers.zip', files: 'wjammers.zip과 neogeo.zip', rom: 'rom-wind', ee: 'eeprom-wind', shot: 'shot-wind', keys: 'keys-wind', drive: 'rom-wind', invite: '윈드재머스 한 판 하자! 링크를 열면 바로 2P로 접속됩니다.',
+    act: [...LEVER_ACT, ['던지기 / 슬라이딩 (A)', 4, 'KeyA', 'KeyU', 'X / □'], ['띄우기 (B)', 5, 'KeyS', 'KeyI', 'A / ✕'], ...START_ACT],
+    pad: [[2, 4], [0, 5], ...LEVER_PAD],
+    touch: { 4: '던지기', 5: '띄우기' },
+    hint: '방향키로 움직이고 A(던지기, 슬라이딩), S(띄우기)로 조작합니다. 코인은 5, 시작은 1입니다. 친구는 코인과 시작을 누르고 잠시 기다리면 경기 중에 참가됩니다.',
+    help: '원반을 상대 골에 던져 넣으면 이깁니다. 원반을 잡았을 때는 방향을 누르며 던지고, 잡자마자 던질수록 빠릅니다. 원반이 없을 때 방향을 누른 채 던지기 버튼을 누르면 그쪽으로 미끄러져 받습니다. 높이 뜬 원반은 떨어지는 자리에 서서 기다리면 기가 모여 강한 기술을 던질 수 있습니다. 친구는 들어와서 코인과 시작을 한 번씩 누르고 기다리면 됩니다. 경기 중에 저절로 참가되고, 둘이 선수를 새로 고릅니다.'
   },
   pasha: { // hues: the colours of the three buttons, which the game keeps asking for
     name: '빠샤빠샤 2', full: '빠샤빠샤 2', zip: 'pasha2.zip', rom: 'rom-pasha', ee: 'eeprom-pasha', shot: 'shot-pasha', keys: 'keys-pasha', drive: 'rom-pasha', invite: '빠샤빠샤 2 한 판 하자! 링크를 열면 바로 2P로 접속됩니다.',
@@ -4117,11 +4129,11 @@ const GAMES = {
 };
 const zipNames = async file => { try { return new TextDecoder('latin1').decode(await file.slice(Math.max(0, file.size - 65536)).arrayBuffer()); } catch { return ''; } };
 const WC_CART = /mpr-?2082\d/i, WC_BIOS = /epr-?\d{5}a?\.ic8/i; // the two halves of the football game
-const FS_CART = /247-p1\./i, FS_BOARD = /sp-s2?\.sp1|asia-s3\.rom|sfix\.sfix/i;
-const PAIRS = { wc98: [WC_CART, WC_BIOS, 'twcup98.zip', 'stvbios.zip', (a, b) => joinWorldCup(a, b)], flip: [FS_CART, FS_BOARD, 'flipshot.zip', 'neogeo.zip', (a, b) => joinFlipShot(a, b)] }; // games that come in two zips
+const NEO_CART = /065-p1\./i, NEO_BOARD = /sp-s2?\.sp1|asia-s3\.rom|sfix\.sfix/i;
+const PAIRS = { wc98: [WC_CART, WC_BIOS, 'twcup98.zip', 'stvbios.zip', (a, b) => joinWorldCup(a, b)], wind: [NEO_CART, NEO_BOARD, 'wjammers.zip', 'neogeo.zip', (a, b) => joinNeoGeo(a, b)] }; // games that come in two zips
 const OLY =/u025\.1|copx-d1/i;
 async function whichGame(file) { // the names at the end of the zip tell
-  try { const t = await zipNames(file); return WC_CART.test(t) ? 'wc98' : OLY.test(t) ? 'oly92' : FS_CART.test(t) ? 'flip' : /pp2(\.u3|-u[12]\.u10)/i.test(t) ? 'pasha' : /dd2[a-z]*\.\d/i.test(t) ? 'dnd' : /flel/i.test(t) ? 'tekken' : null; } catch { return null; }
+  try { const t = await zipNames(file); return WC_CART.test(t) ? 'wc98' : OLY.test(t) ? 'oly92' : NEO_CART.test(t) ? 'wind' : /pp2(\.u3|-u[12]\.u10)/i.test(t) ? 'pasha' : /dd2[a-z]*\.\d/i.test(t) ? 'dnd' : /flel/i.test(t) ? 'tekken' : null; } catch { return null; }
 }
 
 // Runs the machine off the main thread. Started from a Blob, so the page also works from file://.
@@ -4131,7 +4143,7 @@ function workerMain() {
     dnd: { make: r => makeCps2(r), help: () => makeMoves(), coin: [300, 330], from: 370, to: 460, end: 550 },
     wc98: { make: r => { const m = makeStv(r); m.snd.gain(.12); return m; }, help: () => makeKicks(), coin: [1510, 1535], from: 1590, to: 1600, end: 1690 },
     oly92: { make: r => makeSeibuCup(r), help: () => ({ news: null, stop() { }, step: (p, bits) => bits & 1087 }), coin: [70], from: 110, to: 126, end: 160 } // lever, two buttons, start; the third button is a debugging aid of the makers
-    , flip: { make: r => makeNeoGeo(r), help: () => ({ news: null, stop() { }, step: (p, bits) => bits & 1151 }), coin: [240], from: 275, to: 320, end: 520, press: [430, 462, 16] }, // lever, A B C, start; A leaves the explanation of the buttons
+    , wind: { make: r => makeNeoGeo(r), help: m => makeJoiner(m.ram, 1087), coin: [240], from: 270, to: 320, end: 395, press: [352, 373, 16] }, // lever, A B, start; A leaves the lesson and picks a match against the computer, which a friend may join
     pasha: { make: r => makePasha(r), help: () => ({ news: null, stop() { }, step: (p, bits) => bits & 1136 }), coin: [60, 80], from: 120, to: 160, end: 175 } // red, green, blue, start; there is no lever
   };
   let m = null, eeAge = 0, combo = null, b = null;
@@ -4396,10 +4408,10 @@ function makeArcade(root, on) {
     <g fill="#ffcf4a" stroke="#a97713" stroke-width="1.5"><ellipse cx="50" cy="234" rx="13" ry="4.5"/><ellipse cx="50" cy="229" rx="13" ry="4.5"/><ellipse cx="50" cy="224" rx="13" ry="4.5"/><ellipse cx="190" cy="234" rx="13" ry="4.5"/></g>
     <path d="M30 276H210V384H30Z" fill="#67331f"/><text x="120" y="322" text-anchor="middle" font-size="20" font-weight="800" fill="#ffdf9a">동전 바꿔 드려요</text><text x="120" y="350" text-anchor="middle" font-size="15" font-weight="700" fill="#d9a276">롬 넣기 · 바꾸기</text><path d="M14 400H226V410H14Z" fill="#12141a"/></svg>`;
   const back = '<svg id="rear" viewBox="0 0 900 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + ['#ff3d68', '#35d0b2', '#ffcf4a', '#3b8dff', '#ff7b3d', '#35d0b2', '#ff3d68', '#ffcf4a', '#3b8dff', '#ff7b3d'].map((c, i) => `<g transform="translate(${i * 90 + 8} 0)"><path d="M6 14Q6 8 12 8H62Q68 8 68 14V120H6Z" fill="#0a1c22"/><rect x="11" y="13" width="52" height="9" rx="2" fill="${c}" opacity=".75"/><rect x="15" y="28" width="44" height="32" rx="3" fill="${c}" opacity=".32"/><path d="M4 68H70L74 82H0Z" fill="#071419"/></g>`).join('') + '</svg>';
-  const INFO = { tekken: ['철권 태그', '게임 중에 친구를 초대하면 둘이 대전합니다', '동전 넣고 시작'], dnd: ['던전앤드래곤', '게임 중에 친구를 초대하면 둘이 함께 모험합니다', '동전 넣고 시작'], wc98: ['테크모 월드컵 98', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], oly92: ['올림픽 사커 92', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], flip: ['배틀 플립샷', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], pasha: ['빠샤빠샤 2', '빨강, 초록, 파랑 버튼 세 개로 둘이 겨룹니다', '동전 넣고 시작'], desk: ['교환소', '게임 롬을 넣거나 바꿉니다', '들르기'] };
+  const INFO = { tekken: ['철권 태그', '게임 중에 친구를 초대하면 둘이 대전합니다', '동전 넣고 시작'], dnd: ['던전앤드래곤', '게임 중에 친구를 초대하면 둘이 함께 모험합니다', '동전 넣고 시작'], wc98: ['테크모 월드컵 98', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], oly92: ['올림픽 사커 92', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], wind: ['윈드재머스', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], pasha: ['빠샤빠샤 2', '빨강, 초록, 파랑 버튼 세 개로 둘이 겨룹니다', '동전 넣고 시작'], desk: ['교환소', '게임 롬을 넣거나 바꿉니다', '들르기'] };
   root.insertAdjacentHTML('afterbegin', `<div id="inside" inert>${back}<div id="floor"><i></i></div>${sign}
     <h1>기계를 고르세요</h1>
-    <div id="hall"><b></b><button class="cab" data-p="tekken" style="--c:#ff3d68">${machine('철권 태그', '#e0264f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="dnd" style="--c:#8b6cff">${machine('던전앤드래곤', '#5b3cc4')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="wc98" style="--c:#4fd66b">${machine('월드컵 98', '#1c8a43')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="oly92" style="--c:#ff9a2e">${machine('올림픽 사커 92', '#c4540b')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="flip" style="--c:#4db8ff">${machine('배틀 플립샷', '#1565b8')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="pasha" style="--c:#ffd23d">${machine('빠샤빠샤 2', '#b3208a', trio)}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="desk" style="--c:#35d0b2">${desk}</button><b></b></div>
+    <div id="hall"><b></b><button class="cab" data-p="tekken" style="--c:#ff3d68">${machine('철권 태그', '#e0264f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="dnd" style="--c:#8b6cff">${machine('던전앤드래곤', '#5b3cc4')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="wc98" style="--c:#4fd66b">${machine('월드컵 98', '#1c8a43')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="oly92" style="--c:#ff9a2e">${machine('올림픽 사커 92', '#c4540b')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="wind" style="--c:#4db8ff">${machine('윈드재머스', '#0a7fa8')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="pasha" style="--c:#ffd23d">${machine('빠샤빠샤 2', '#b3208a', trio)}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="desk" style="--c:#35d0b2">${desk}</button><b></b></div>
     <div id="pay"><p id="what"><strong></strong><span></span></p><button class="main" id="coin"></button></div></div>
     <button id="door" aria-label="오락실 들어가기"><span id="front">${sign}<span id="leaves"><i><u></u></i><i><u></u></i></span><em>들어가기</em></span></button>`);
   const q = s => root.querySelector(s), inside = q('#inside'), hall = q('#hall'), door = q('#door'), cabs = [...root.querySelectorAll('.cab')], calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -4466,14 +4478,15 @@ function makeArcade(root, on) {
     run(74 + Math.sin(t / 900) * 14, 122, '#2461c9', 1, 1); run(232 + Math.sin(t / 700) * 18, 116, '#d9362b', -1, 2); run(150 + Math.sin(t / 1300) * 10, 196, '#d9362b', 1, 0); run(88 - Math.cos(t / 800) * 12, 212, '#2461c9', 1, 3);
     const bx = 182 + Math.sin(t / 1300) * 10 + Math.abs(Math.sin(t / 150)) * 8 + (f > 4 ? (f - 4) * 170 : 0), by = 196 - (f > 4 ? Math.sin((f - 4) * 3.14) * 60 : 0); x.fillStyle = '#0004'; x.beginPath(); x.ellipse(bx, 199, 7, 3, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(bx, by, 6, 0, 7); x.fill(); x.fillStyle = '#1a1c22'; x.beginPath(); x.arc(bx + Math.cos(t / 80) * 3, by + Math.sin(t / 80) * 3, 2, 0, 7); x.fill();
   }
-  function rally(x, t) { // two shields and a ball on a neon court; our own drawing
-    x.fillStyle = '#150f33'; x.fillRect(0, 0, 320, 240); x.strokeStyle = '#3a2c7d'; x.lineWidth = 1; for (let i = 0; i < 11; i++) { x.beginPath(); x.moveTo(160 + (i - 5) * 22, 40); x.lineTo(160 + (i - 5) * 46, 240); x.stroke(); } for (let i = 0; i < 8; i++) { const y = 40 + i * i * 4.1; x.beginPath(); x.moveTo(0, y); x.lineTo(320, y); x.stroke(); }
-    x.lineWidth = 4; x.strokeStyle = '#ff4fa0'; x.beginPath(); x.moveTo(72, 40); x.lineTo(248, 40); x.stroke(); x.beginPath(); x.moveTo(72, 40); x.lineTo(4, 238); x.moveTo(248, 40); x.lineTo(316, 238); x.stroke();
-    const tri = (v, a, b) => { v = Math.abs((v % (2 * (b - a)) + 2 * (b - a)) % (2 * (b - a)) - (b - a)); return a + v; }, ball = q => [tri(q / 7, 84, 236), tri(q / 11, 74, 206)], [bx, by] = ball(t), side = (X, d, c, w) => {
-      const y = 96 + (tri((t + w) / 11, 74, 206) - 74) * .75; x.fillStyle = '#0006'; x.beginPath(); x.ellipse(X, y + 32, 20, 6, 0, 0, 7); x.fill(); x.lineCap = 'round'; x.strokeStyle = '#2b2350'; x.lineWidth = 8; x.beginPath(); x.moveTo(X - 7, y + 30); x.lineTo(X, y + 8); x.lineTo(X + 8, y + 30); x.stroke();
-      x.fillStyle = c; x.beginPath(); x.roundRect(X - 12, y - 20, 24, 32, 9); x.fill(); x.fillStyle = '#f2c79c'; x.beginPath(); x.arc(X + d * 2, y - 30, 10, 0, 7); x.fill(); x.fillStyle = c; x.beginPath(); x.arc(X, y - 33, 11, 3, 6.4); x.fill(); const hit = Math.abs(bx - X - d * 20) < 16 && Math.abs(by - y) < 40; x.fillStyle = hit ? '#fff' : '#8ff0ff'; x.beginPath(); x.ellipse(X + d * 20, y - 6, 7, 22, 0, 0, 7); x.fill(); };
-    for (let i = 0; i < 4; i++) for (const s of [0, 1]) { const y = 62 + i * 46, X = 160 + (s ? 1 : -1) * (100 + i * 14), on = (Math.floor(t / 2600) + i + s) % 4; x.fillStyle = on ? s ? '#ffcf4a' : '#7ff5a8' : '#33285f'; x.beginPath(); x.arc(X, y, 7, 0, 7); x.fill(); }
-    side(66, 1, '#ff6a3d', 0); side(254, -1, '#3d8bff', 180); for (let i = 6; i >= 0; i--) { const [a, b] = ball(t - i * 26); x.globalAlpha = i ? .4 - i * .05 : 1; x.fillStyle = i ? '#ff8a5c' : '#fff3c4'; x.beginPath(); x.arc(a, b, 8 - i * .8, 0, 7); x.fill(); } x.globalAlpha = 1;
+  function disc(x, t) { // two players throw a flying disc over a net on the beach; our own drawing
+    const g = x.createLinearGradient(0, 0, 0, 74); g.addColorStop(0, '#38b6ff'); g.addColorStop(1, '#c9f1ff'); x.fillStyle = g; x.fillRect(0, 0, 320, 74); x.fillStyle = '#fff3b0'; x.beginPath(); x.arc(262, 26, 15, 0, 7); x.fill(); x.fillStyle = '#0f86b5'; x.fillRect(0, 54, 320, 20); x.fillStyle = '#ffffffaa'; for (let i = 0; i < 9; i++) x.fillRect((i * 43 + t / 60) % 340 - 20, 58 + i * 5 % 13, 18, 2);
+    x.fillStyle = '#f0d08c'; x.fillRect(0, 74, 320, 166); x.fillStyle = '#d9b46a'; for (let i = 0; i < 40; i++) x.fillRect(i * 53 % 320, 80 + i * 31 % 156, 3, 2); x.strokeStyle = '#fff'; x.lineWidth = 4; x.strokeRect(20, 92, 280, 132);
+    x.fillStyle = '#e8453c'; x.fillRect(12, 94, 8, 128); x.fillStyle = '#2f6fe0'; x.fillRect(300, 94, 8, 128); x.fillStyle = '#4a3b2a'; x.fillRect(158, 84, 4, 148); x.strokeStyle = '#ffffffcc'; x.lineWidth = 1; for (let y = 90; y < 230; y += 8) { x.beginPath(); x.moveTo(152, y); x.lineTo(168, y); x.stroke(); }
+    const k = Math.floor(t / 1100), f = t % 1100 / 1100, Y = i => 132 + (i * 37 % 64 + 64) % 64, go = Math.min(1, f / .72), right = k & 1, e = go * go * (3 - 2 * go), X0 = right ? 256 : 64, X1 = 320 - X0, dx = X0 + (X1 - X0) * go, dy = Y(k) + (Y(k + 1) - Y(k)) * go - 26 + Math.sin(go * 3.14) * (k % 3 - 1) * 26;
+    const man = (X, y, d, c, hold) => { const r = Math.sin(t / 90) * (hold ? 0 : 6); x.fillStyle = '#0003'; x.beginPath(); x.ellipse(X, y + 2, 19, 6, 0, 0, 7); x.fill(); x.lineCap = 'round'; const L = (col, w, ...p) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(X + p[i] * d, y + p[i + 1]); x.stroke(); };
+      L('#e2a778', 6, -2, -18, -8 + r, 0); L('#e2a778', 6, 2, -18, 9 - r, 0); L('#fff', 9, -3, -20, 3, -20); L(c, 14, 0, -38, 0, -28); L('#e2a778', 5, 3, -40, 14, -34, hold ? 24 : 19, hold ? -28 : -40); L('#e2a778', 5, -3, -40, -11, -30); x.fillStyle = '#e2a778'; x.beginPath(); x.arc(X + d, y - 52, 8, 0, 7); x.fill(); x.fillStyle = c; x.fillRect(X - 9, y - 58, 18, 4); };
+    const from = Y(k), to = Y(k + 1), me = right ? [Y(k - 1) + (to - Y(k - 1)) * e, from] : [from, Y(k - 1) + (to - Y(k - 1)) * e]; man(44, me[0], 1, '#e8453c', right ? go === 1 : f < .12); man(276, me[1], -1, '#2f6fe0', right ? f < .12 : go === 1);
+    for (let i = 4; i >= 0; i--) { const q = Math.max(0, go - i * .05), px = X0 + (X1 - X0) * q, py = Y(k) + (Y(k + 1) - Y(k)) * q - 26 + Math.sin(q * 3.14) * (k % 3 - 1) * 26; x.globalAlpha = i ? .32 - i * .06 : 1; x.fillStyle = i ? '#fff' : '#ff8a1f'; x.beginPath(); x.ellipse(i ? px : dx, i ? py : dy, 11, 5, 0, 0, 7); x.fill(); } x.globalAlpha = 1; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.ellipse(dx, dy - 1, 6, 2.4, 0, 0, 7); x.stroke();
   }
   function colours(x, t) { // a balloon comes down and a hand slaps the button of its colour; our own drawing
     const C = ['#e8293b', '#14a349', '#2b6fe8'], n = Math.floor(t / 1500), k = [0, 2, 1, 1, 0, 2, 0, 1][n % 8], f = t % 1500 / 1500, X = 64 + k * 96, hit = f > .62;
@@ -4487,7 +4500,7 @@ function makeArcade(root, on) {
     const T = (s, y, n, c) => { x.font = `900 ${n}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = '#000'; x.lineJoin = 'round'; x.strokeText(s, 160, y); x.fillStyle = c; x.fillText(s, 160, y); };
     x.fillStyle = '#05060a'; x.fillRect(0, 0, 320, 240);
     if (part !== null && p === place()) { T(part < 0 ? '동전을 넣었습니다' : '게임을 준비하는 중', 104, 24, '#ffcf4a'); for (let i = 0; i < 20; i++) { x.fillStyle = i < part * 20 ? '#ff3d68' : '#272b36'; x.fillRect(41 + i * 12, 128, 9, 16); } if (part >= 0) T(Math.round(part * 100) + '%', 176, 20, '#fff'); return; }
-    if (pics[p]) x.drawImage(pics[p], 0, 0, 320, 240); else if (p === 'dnd') quest(x, t); else if (p === 'wc98') pitch(x, t); else if (p === 'oly92') derby(x, t); else if (p === 'flip') rally(x, t); else if (p === 'pasha') colours(x, t);
+    if (pics[p]) x.drawImage(pics[p], 0, 0, 320, 240); else if (p === 'dnd') quest(x, t); else if (p === 'wc98') pitch(x, t); else if (p === 'oly92') derby(x, t); else if (p === 'wind') disc(x, t); else if (p === 'pasha') colours(x, t);
     else {
       const k = Math.floor(t / 650) % 6, g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, '#4a1230'); g.addColorStop(1, '#f0733c'); x.fillStyle = g; x.fillRect(0, 0, 320, 180); x.fillStyle = '#ffd98a'; x.beginPath(); x.arc(160, 118, 42, 0, 7); x.fill();
       x.fillStyle = '#2b1420'; x.fillRect(0, 180, 320, 60); x.fillStyle = '#0006'; for (let i = 0; i < 9; i++) x.fillRect(i * 40 - (t / 40 % 40), 180, 3, 60);
@@ -4515,7 +4528,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1226.2146';
+const BUILD = '1226.2204';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -4609,7 +4622,7 @@ const FPS = 59.94; let worker = null, running = false, paused = false, acc = 0, 
 const cv = $('screen'), cx = cv.getContext('2d', { alpha: false });
 function startWorker() {
   if (worker) worker.terminate(); flying = 0;
-  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeM68K, makeZ80, cps2Decrypt, makeCps2Video, makeQSound, makeEeprom, makeCps2, cps2Roms, makeSH2, makeVDP1, makeVDP2, makeSCSP, make5881, makeStv, stvRoms, makeOpl2, makeOki, makeSeibuCop, makeSeibuVideo, makeSeibuCup, seibuRoms, makeYm2610, makeNeoVideo, makeCalendar, makeNeoGeo, neoRoms, makeE1, makePasha, pashaRoms, makeCombo, makeMoves, makeKicks, openZip, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ',THROWS=' + JSON.stringify(THROWS) + ';workerMain();'], { type: 'text/javascript' })));
+  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeM68K, makeZ80, cps2Decrypt, makeCps2Video, makeQSound, makeEeprom, makeCps2, cps2Roms, makeSH2, makeVDP1, makeVDP2, makeSCSP, make5881, makeStv, stvRoms, makeOpl2, makeOki, makeSeibuCop, makeSeibuVideo, makeSeibuCup, seibuRoms, makeYm2610, makeNeoVideo, makeCalendar, makeNeoGeo, makeJoiner, neoRoms, makeE1, makePasha, pashaRoms, makeCombo, makeMoves, makeKicks, openZip, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ',THROWS=' + JSON.stringify(THROWS) + ';workerMain();'], { type: 'text/javascript' })));
   worker.onmessage = e => {
     const d = e.data;
     if (d.t === 'f') {
@@ -4713,7 +4726,7 @@ const net = makeNet({
 // ---- two ready-made messages; pressing one shows it in a small window on the other player's screen
 const CHAT = { go: '계속해', out: '나갈래' }; let chatT = 0, chatAt = 0;
 function chatUi() { if (!net.up) $('chat').hidden = true; }
-function chat(text, mine, alone) { const e = $('chat'); e.className = mine ? 'mine' : ''; e.firstChild.textContent = alone ? '친구가 아직 없어요' : mine ? '보냄' : '친구'; e.lastChild.textContent = text; e.hidden = false; clearTimeout(chatT); chatT = setTimeout(() => { e.hidden = true; }, alone ? 2500 : mine ? 1500 : 4000); }
+function chat(text, mine, alone) { const e = $('chat'); e.className = mine ? 'mine' : ''; e.dataset.k = text === CHAT.go ? 'go' : 'out'; e.firstChild.textContent = alone ? '친구가 아직 없어요' : mine ? '보냄' : '친구'; e.lastChild.textContent = text; e.hidden = false; clearTimeout(chatT); chatT = setTimeout(() => { e.hidden = true; }, alone ? 2500 : mine ? 1500 : 4000); }
 function send(k) { if (performance.now() - chatAt < 400) return; chatAt = performance.now(); if (!net.up) { chat(CHAT[k], true, true); return; } net.tell({ say: k }); if ($('chat').hidden || $('chat').className) chat(CHAT[k], true); } // the friend's message is not covered by my own
 for (const [b, k] of [['bGo', 'go'], ['tGo', 'go'], ['bOut', 'out'], ['tOut', 'out']]) $(b).onclick = () => { $(b).blur(); send(k); };
 let heard = false; const hear = () => { if (!joining || !guest || heard) return; heard = true; $('sound').hidden = true; $('remoteA').play().catch(() => { heard = false; $('sound').hidden = false; }); };
