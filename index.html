@@ -62,7 +62,7 @@ body.touch #bar button{min-height:40px}
 body.touch:not(.play) #stage{display:block;overflow:auto;-webkit-overflow-scrolling:touch}body.touch:not(.play) :is(#screen,#remote){display:none}body.touch:not(.play) #join{position:static;margin:auto;min-height:100%}body:not(.play) #bar{display:none}
 body.turn{position:fixed;left:100vw;top:0;width:100dvh;height:100dvw!important;transform-origin:0 0;transform:rotate(90deg)}body.turn dialog{inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);width:min(620px,92vh);max-width:none;max-height:92vw}
 body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inset-bottom));--d:max(18px,env(safe-area-inset-left))}
-@media (orientation:portrait){body.touch.play:not(.turn) #stage{align-items:start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 48px)}body:not(.turn) #pad button{padding:5px 7px;font-size:13px}body:not(.turn) #pad .sys{gap:5px}body:not(.turn) #pad{--b:clamp(60px,16vw,104px);--d:max(9vh,env(safe-area-inset-bottom))}}
+@media (orientation:portrait){body.touch.play:not(.turn) #stage{align-items:start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 48px)}body:not(.turn) #pad button{padding:5px 7px;font-size:13px}body:not(.turn) #pad .sys{gap:5px}body:not(.turn) :is(#tGo,#tOut){position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 58px + 75vw)}body:not(.turn) #tOut{left:calc(var(--l) + 66px)}body.wc98:not(.turn) :is(#t9,#t11,#t12){bottom:calc(var(--d) + var(--b)*2.45)}body.wc98:not(.turn) #t13{bottom:calc(var(--d) + var(--b)*3.37)}body:not(.turn) #pad{--b:clamp(60px,16vw,104px);--d:max(9vh,env(safe-area-inset-bottom))}}
 /* the arcade (see src/arcade.js) */
 #start{display:block;padding:0;overflow:hidden;background:#0b1d22;--cream:#fff1cf}
 #join{background:radial-gradient(60% 50% at 50% 40%,#17454c,#0b1d22)}
@@ -112,7 +112,7 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
   <div id="pad" hidden>
     <div id="lever"><div id="knob"></div></div>
     <div id="t13" class="tb pill"></div><div id="t11" class="tb pill"></div><div id="t9" class="tb pill"></div><div id="t12" class="tb pill"></div><div id="t6" class="tb"></div><div id="t4" class="tb"></div><div id="t5" class="tb"></div><div id="t7" class="tb"></div><div id="t8" class="tb"></div>
-    <div id="sysL" class="sys"><button id="tCoin">코인</button><button id="tStart">시작</button><button id="tGo" hidden>계속해</button><button id="tOut" hidden>나갈래</button></div>
+    <div id="sysL" class="sys"><button id="tCoin">코인</button><button id="tStart">시작</button><button id="tGo">계속해</button><button id="tOut">나갈래</button></div>
     <div id="sysR" class="sys"><button id="tShare">공유하기</button><button id="tMenu" aria-pressed="false">메뉴</button><button id="tQuit">게임 종료</button></div>
   </div>
   <button id="sound" class="main" hidden>눌러서 소리 켜기</button>
@@ -121,7 +121,7 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
 <div id="bar">
   <button id="bCoin">코인 넣기</button><button id="bStart">1P 시작</button>
   <button id="bPause" aria-pressed="false">일시정지</button><button id="bFast" aria-pressed="false">빨리 감기</button><button id="bFull">전체 화면</button>
-  <button id="bNet" aria-pressed="false">친구 초대</button><button id="bShare" hidden>공유하기</button><button id="bGo" hidden>계속해</button><button id="bOut" hidden>나갈래</button><button id="bTouch" aria-pressed="false">화면 버튼</button><button id="bTurn" aria-pressed="false" hidden>가로 고정</button><button id="bKeys">조작키</button><button id="bSharp" aria-pressed="false">선명한 픽셀</button>
+  <button id="bNet" aria-pressed="false">친구 초대</button><button id="bShare" hidden>공유하기</button><button id="bGo">계속해</button><button id="bOut">나갈래</button><button id="bTouch" aria-pressed="false">화면 버튼</button><button id="bTurn" aria-pressed="false" hidden>가로 고정</button><button id="bKeys">조작키</button><button id="bSharp" aria-pressed="false">선명한 픽셀</button>
   <button id="bTest" aria-pressed="false">테스트 메뉴</button><button id="bReset">재시작</button><button id="bQuit">게임 종료</button>
   <label>음량<input type="range" id="vol" min="0" max="100" value="70"></label>
   <span id="cloud" role="status"></span>
@@ -151,7 +151,7 @@ body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area
   <p id="nWhy" class="bad" role="status" hidden></p>
   <div class="row"><button class="main" id="nShare" hidden>공유하기</button><button class="main" id="nOpen" hidden>크롬으로 열기</button><button id="nSms">문자로 보내기</button><button id="nMail">메일로 보내기</button><button class="main" id="nCopy">링크 복사</button><span id="nMsg" role="status"></span></div>
   <p>링크는 계속 같은 것을 쓰면 됩니다. 다음에도 내가 게임을 켜 두면 친구가 같은 링크로 들어옵니다. 휴대폰이나 아이패드에서 다른 앱으로 넘어가면 친구 화면도 멈춥니다. 연결되면 서로의 IP 주소가 상대에게 전달됩니다.</p>
-  <p>친구가 들어오면 화면에 계속해, 나갈래 버튼이 나옵니다. 누르면 친구 화면에 작은 창으로 뜹니다.</p>
+  <p>게임 중에 계속해, 나갈래 버튼을 누르면 친구 화면에 작은 창으로 뜹니다.</p>
   <div class="row">친구 화면 <button id="nSharp">선명하게</button><button id="nFast">빠르게</button></div>
   <div class="row"><button id="nEnd" hidden>친구 내보내기</button><button id="nNew">링크 새로 만들기</button></div>
 </dialog>
@@ -3906,7 +3906,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1226.2029';
+const BUILD = '1226.2045';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -4089,9 +4089,9 @@ const net = makeNet({
 });
 // ---- two ready-made messages; pressing one shows it in a small window on the other player's screen
 const CHAT = { go: '계속해', out: '나갈래' }; let chatT = 0, chatAt = 0;
-function chatUi() { for (const b of ['bGo', 'tGo', 'bOut', 'tOut']) $(b).hidden = !net.up; if (!net.up) $('chat').hidden = true; }
-function chat(text, mine) { const e = $('chat'); e.className = mine ? 'mine' : ''; e.firstChild.textContent = mine ? '보냄' : '친구'; e.lastChild.textContent = text; e.hidden = false; clearTimeout(chatT); chatT = setTimeout(() => { e.hidden = true; }, mine ? 1500 : 4000); }
-function send(k) { if (!net.up || performance.now() - chatAt < 400) return; chatAt = performance.now(); net.tell({ say: k }); if ($('chat').hidden || $('chat').className) chat(CHAT[k], true); } // the friend's message is not covered by my own
+function chatUi() { if (!net.up) $('chat').hidden = true; }
+function chat(text, mine, alone) { const e = $('chat'); e.className = mine ? 'mine' : ''; e.firstChild.textContent = alone ? '친구가 아직 없어요' : mine ? '보냄' : '친구'; e.lastChild.textContent = text; e.hidden = false; clearTimeout(chatT); chatT = setTimeout(() => { e.hidden = true; }, alone ? 2500 : mine ? 1500 : 4000); }
+function send(k) { if (performance.now() - chatAt < 400) return; chatAt = performance.now(); if (!net.up) { chat(CHAT[k], true, true); return; } net.tell({ say: k }); if ($('chat').hidden || $('chat').className) chat(CHAT[k], true); } // the friend's message is not covered by my own
 for (const [b, k] of [['bGo', 'go'], ['tGo', 'go'], ['bOut', 'out'], ['tOut', 'out']]) $(b).onclick = () => { $(b).blur(); send(k); };
 let heard = false; const hear = () => { if (!joining || !guest || heard) return; heard = true; $('sound').hidden = true; $('remoteA').play().catch(() => { heard = false; $('sound').hidden = false; }); };
 addEventListener('pointerup', hear); addEventListener('click', hear); addEventListener('keydown', hear);
