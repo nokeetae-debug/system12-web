@@ -56,6 +56,8 @@ body:is(.oly92,.wind) :is(#t4,#t5){width:calc(var(--b)*1.3);height:calc(var(--b)
 #chat{position:absolute;left:50%;top:30%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#fff6da;color:#1b1200;border:2px solid var(--hot);border-radius:14px;padding:8px 18px;pointer-events:none;z-index:2;box-shadow:0 6px 20px #000a;white-space:nowrap}#chat small{font-size:12px;color:#7a5a16}#chat b{font-size:20px}#chat.mine{top:auto;bottom:6%;background:rgba(20,23,26,.85);color:var(--text);border-color:#ffffff40;padding:4px 14px}#chat.mine b{font-size:15px}#chat.mine small{color:var(--dim)}
 #pad .sys{top:max(8px,env(safe-area-inset-top));display:flex;gap:8px}#sysL{left:var(--l)}#sysR{right:var(--r)}
 #pad button{background:rgba(20,23,26,.65);min-height:40px}
+.chat{display:inline-flex;align-items:center;gap:5px;border:2px solid #ffffffb3;border-radius:22px;padding:2px 3px 2px 9px;background:#14171ad9;color:#fff;white-space:nowrap}.chat em{font-style:normal;font-weight:800;font-size:14px;display:flex;align-items:center;gap:4px}.chat svg{width:15px;height:15px;fill:currentColor}#pad .chat button{padding-left:9px;padding-right:9px;min-height:36px}#pad #slot{left:var(--l);top:calc(max(8px,env(safe-area-inset-top)) + 52px)}
+@media (orientation:landscape) and (max-width:620px){#pad .sys button{padding:5px 6px;font-size:12px}#pad .sys{gap:4px}}@media (orientation:portrait) and (max-height:620px){body.turn #pad .sys button{padding:5px 6px;font-size:12px}}
 /* the two messages to the friend have colours of their own, on the buttons and in the bubble; no game button uses them */
 :root{--go:#ffd84d;--out:#f3a6ff}#tGo#tGo,#bGo#bGo,#tOut#tOut,#bOut#bOut{color:#1b1200;font-weight:800;border:2px solid #fff;border-radius:18px}#tGo#tGo,#bGo#bGo,#chat[data-k=go]{background:var(--go)}#tOut#tOut,#bOut#bOut,#chat[data-k=out]{background:var(--out)}#tGo#tGo:active,#bGo#bGo:active,#tOut#tOut:active,#bOut#bOut:active{filter:brightness(1.25);transform:scale(.95)}
 #chat[data-k]{color:#1b1200;border-color:#fff}#chat[data-k] small{color:#3b2c10}
@@ -65,7 +67,7 @@ body.touch #bar button{min-height:40px}
 body.touch:not(.play) #stage{display:block;overflow:auto;-webkit-overflow-scrolling:touch}body.touch:not(.play) :is(#screen,#remote){display:none}body.touch:not(.play) #join{position:static;margin:auto;min-height:100%}body:not(.play) #bar{display:none}
 body.turn{position:fixed;left:100vw;top:0;width:100dvh;height:100dvw!important;transform-origin:0 0;transform:rotate(90deg)}body.turn dialog{inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);width:min(620px,92vh);max-width:none;max-height:92vw}
 body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inset-bottom));--d:max(18px,env(safe-area-inset-left))}
-@media (orientation:portrait){body.touch.play:not(.turn) #stage{align-items:start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 48px)}body:not(.turn) #pad button{padding:5px 7px;font-size:13px}body:not(.turn) #pad .sys{gap:5px}body:not(.turn) :is(#tGo,#tOut){position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 58px + 75vw)}body:not(.turn) #tOut{left:calc(var(--l) + 66px)}body.wc98:not(.turn) :is(#t9,#t11,#t12){bottom:calc(var(--d) + var(--b)*2.45)}body.wc98:not(.turn) #t13{bottom:calc(var(--d) + var(--b)*3.37)}body:not(.turn) #pad{--b:clamp(60px,16vw,104px);--d:max(9vh,env(safe-area-inset-bottom))}}
+@media (orientation:portrait){body.touch.play:not(.turn) #stage{align-items:start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 48px)}body:not(.turn) #pad button{padding:5px 7px;font-size:13px}body:not(.turn) #pad .sys{gap:5px}body:not(.turn) #tChat{position:fixed;left:var(--l);top:calc(max(8px,env(safe-area-inset-top)) + 58px + 75vw)}body:not(.turn) #slot#slot{position:fixed;left:auto;right:var(--r);top:calc(max(8px,env(safe-area-inset-top)) + 61px + 75vw)}body.wc98:not(.turn) :is(#t9,#t11,#t12){bottom:calc(var(--d) + var(--b)*2.45)}body.wc98:not(.turn) #t13{bottom:calc(var(--d) + var(--b)*3.37)}body:not(.turn) #pad{--b:clamp(60px,16vw,104px);--d:max(9vh,env(safe-area-inset-bottom))}}
 /* three buttons that are told apart by colour: --h their size, --hr their distance from the edge (see fit) */
 body.pasha #lever{width:0;height:0;visibility:hidden}body.pasha.side #pad .sys{gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(var(--h)*3.3)}body.pasha.side #sysL{left:auto;right:var(--r);top:var(--st)!important}body.pasha :is(#t4,#t5,#t6){width:var(--h);height:var(--h);border-radius:50%;border:3px solid #ffffffd9;color:#fff;font-size:calc(var(--h)*.27);bottom:calc(var(--d) + var(--h)*.62);box-shadow:inset 0 calc(var(--h)*-.09) 0 #0004}
 body.pasha #t4{right:calc(var(--hr) + var(--h)*2.24);background:#d81f30}body.pasha #t5{right:calc(var(--hr) + var(--h)*1.12);bottom:calc(var(--d) + var(--h)*.2);background:#0b8a3a}body.pasha #t6{right:var(--hr);background:#1c5fd8}
@@ -122,7 +124,8 @@ body.pasha :is(#t4,#t5,#t6).on{color:#fff;border-color:#ffe169;filter:brightness
   <div id="pad" hidden>
     <div id="lever"><div id="knob"></div></div>
     <div id="t13" class="tb pill"></div><div id="t11" class="tb pill"></div><div id="t9" class="tb pill"></div><div id="t12" class="tb pill"></div><div id="t6" class="tb"></div><div id="t4" class="tb"></div><div id="t5" class="tb"></div><div id="t7" class="tb"></div><div id="t8" class="tb"></div>
-    <div id="sysL" class="sys"><button id="tCoin">코인</button><button id="tStart">시작</button><button id="tGo">계속해</button><button id="tOut">나갈래</button></div>
+    <div id="sysL" class="sys"><button id="tCoin">코인</button><button id="tStart">시작</button><span id="tChat" class="chat" role="group" aria-label="친구에게 보내는 챗"><em><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h10a2.5 2.5 0 0 1 2.5 2.5v5A2.5 2.5 0 0 1 13 11H7l-4 4v-4A2.5 2.5 0 0 1 .5 8.5v-5A2.5 2.5 0 0 1 3 1Z"/></svg>챗</em><button id="tGo">계속해</button><button id="tOut">나갈래</button></span></div>
+    <div id="slot" class="sys" hidden><button id="tSave">저장</button><button id="tLoad">불러오기</button></div>
     <div id="sysR" class="sys"><button id="tShare">공유하기</button><button id="tMenu" aria-pressed="false">메뉴</button><button id="tQuit">게임 종료</button></div>
   </div>
   <button id="sound" class="main" hidden>눌러서 소리 켜기</button>
@@ -132,7 +135,7 @@ body.pasha :is(#t4,#t5,#t6).on{color:#fff;border-color:#ffe169;filter:brightness
   <div id="hues" hidden></div>
   <button id="bCoin">코인 넣기</button><button id="bStart">1P 시작</button>
   <button id="bPause" aria-pressed="false">일시정지</button><button id="bFast" aria-pressed="false">빨리 감기</button><button id="bFull">전체 화면</button>
-  <button id="bNet" aria-pressed="false">친구 초대</button><button id="bShare" hidden>공유하기</button><button id="bGo">계속해</button><button id="bOut">나갈래</button><button id="bTouch" aria-pressed="false">화면 버튼</button><button id="bTurn" aria-pressed="false" hidden>가로 고정</button><button id="bKeys">조작키</button><button id="bSharp" aria-pressed="false">선명한 픽셀</button>
+  <button id="bNet" aria-pressed="false">친구 초대</button><button id="bShare" hidden>공유하기</button><span class="chat" role="group" aria-label="친구에게 보내는 챗"><em><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h10a2.5 2.5 0 0 1 2.5 2.5v5A2.5 2.5 0 0 1 13 11H7l-4 4v-4A2.5 2.5 0 0 1 .5 8.5v-5A2.5 2.5 0 0 1 3 1Z"/></svg>챗</em><button id="bGo">계속해</button><button id="bOut">나갈래</button></span><button id="bSave" hidden>저장</button><button id="bLoad" hidden>불러오기</button><button id="bTouch" aria-pressed="false">화면 버튼</button><button id="bTurn" aria-pressed="false" hidden>가로 고정</button><button id="bKeys">조작키</button><button id="bSharp" aria-pressed="false">선명한 픽셀</button>
   <button id="bTest" aria-pressed="false">테스트 메뉴</button><button id="bReset">재시작</button><button id="bQuit">게임 종료</button>
   <label>음량<input type="range" id="vol" min="0" max="100" value="70"></label>
   <span id="cloud" role="status"></span>
@@ -162,7 +165,7 @@ body.pasha :is(#t4,#t5,#t6).on{color:#fff;border-color:#ffe169;filter:brightness
   <p id="nWhy" class="bad" role="status" hidden></p>
   <div class="row"><button class="main" id="nShare" hidden>공유하기</button><button class="main" id="nOpen" hidden>크롬으로 열기</button><button id="nSms">문자로 보내기</button><button id="nMail">메일로 보내기</button><button class="main" id="nCopy">링크 복사</button><span id="nMsg" role="status"></span></div>
   <p>링크는 계속 같은 것을 쓰면 됩니다. 다음에도 내가 게임을 켜 두면 친구가 같은 링크로 들어옵니다. 휴대폰이나 아이패드에서 다른 앱으로 넘어가면 친구 화면도 멈춥니다. 연결되면 서로의 IP 주소가 상대에게 전달됩니다.</p>
-  <p>게임 중에 계속해, 나갈래 버튼을 누르면 친구 화면에 작은 창으로 뜹니다.</p>
+  <p>게임 중에 챗의 계속해, 나갈래를 누르면 친구 화면에 작은 창으로 뜹니다.</p>
   <div class="row">친구 화면 <button id="nSharp">선명하게</button><button id="nFast">빠르게</button></div>
   <div class="row"><button id="nEnd" hidden>친구 내보내기</button><button id="nNew">링크 새로 만들기</button></div>
 </dialog>
@@ -1836,6 +1839,8 @@ function makeM68K(bus, op16) {
     // lazy: skip waiting loops. The board counts writes, remembers the last address and notes device reads; wake() after it changed memory itself.
     R, lazy: false, writes: 0, last: 0, io: false, tick() { }, wake() { if (waiting) { waiting = false; mark = -1; } }, get pc() { return pc; }, get sr() { return getSR(); }, get cyc() { return cyc; }, set cyc(v) { cyc = v; },
     reset() { R.fill(0); S = 1; I = 7; other = irq = cyc = 0; stopped = waiting = false; mark = -1; setCCR(0); R[15] = o32(0); pc = o32(4); look = true; },
+    save: () => ({ R: R.slice(), pc, fN, fZ, fV, fC, fX, S, I, other, cyc, stopped, irq }),
+    load(o) { R.set(o.R); ({ pc, fN, fZ, fV, fC, fX, S, I, other, cyc, stopped, irq } = o); waiting = false; mark = -1; look = true; },
     raise(bits) { irq |= bits; look = true; }, level(n) { irq = n; look = true; }, // a passing request, or a line that stays at one level
     run(end) {
       if (waiting) { if (!look) { if (this.writes) this.tick(this.last, (end - cyc) / period | 0); cyc = end; return; } waiting = false; mark = -1; }
@@ -1939,6 +1944,7 @@ function makeZ80(rd, wr, vec, inp, out) { // vec: boards that name the interrupt
   return {
     get cyc() { return cyc; }, set cyc(v) { cyc = v; }, get pc() { return pc; },
     reset() { pc = im = iff = iff2 = ir = 0; sp = 0xffff; halt = irq = nmi = false; }, nmi() { nmi = true; },
+    save: () => ({ r: r.slice(), alt: alt.slice(), ix, iy, sp, pc, im, iff, iff2, ir, halt, irq, nmi, cyc, held }), load(o) { r.set(o.r); alt.set(o.alt); ({ ix, iy, sp, pc, im, iff, iff2, ir, halt, irq, nmi, cyc, held } = o); },
     irq() { irq = true; }, line(on) { irq = on; }, // a passing request, or a line that the board holds
     run(end) {
       while (cyc < end) {
@@ -2033,7 +2039,7 @@ function makeCps2Video(gfx, vram, objs, port, A, B) {
     for (let k = 0; k < 3; k++) { const n = l[k]; if (!n || !(lc & 1 << n) || n > 1 && !(vc & (n === 2 ? 4 : 8))) continue; for (let y = y0; y < y1; y++) layer(n, y, 1 << k); }
     sprites(y0, y1, masks); for (let i = y0 * W; i < y1 * W; i++) px[i] = pal[idx[i]];
   }
-  return { palette, upTo, start() { next = 0; }, latch(bank) { priCtrl = port[2]; obj.set(objs[bank]); }, frame: () => ({ w: W, h: HGT, px: px.slice() }) };
+  return { save: () => ({ pal: pal.slice(), obj: obj.slice(), priCtrl }), load(o) { pal.set(o.pal); obj.set(o.obj); priCtrl = o.priCtrl; }, palette, upTo, start() { next = 0; }, latch(bank) { priCtrl = port[2]; obj.set(objs[bank]); }, frame: () => ({ w: W, h: HGT, px: px.slice() }) };
 }
 
 // ---- QSound: 16 sample voices with panning and one echo line, 24 kHz
@@ -2041,6 +2047,7 @@ function makeQSound(rom) {
   const RATE = 60e6 / 2 / 1248, V = Array.from({ length: 16 }, () => ({ bank: 0x8000, addr: 0, phase: 0, rate: 0, loop: 0, end: 0, vol: 0, echo: 0, l: 1, r: 1 })), line = new Float64Array(1024); let latch = 0, feed = 0, len = 6, at = 0, was = 0, L = [], Q = [], pl = 0, pq = 0, frac = 0;
   const pan = (v, p) => { p = Math.max(0, Math.min(32, p - 0x110)); v.r = Math.sqrt(p / 32); v.l = Math.sqrt(1 - p / 32); }, s16 = d => d << 16 >> 16; for (const v of V) pan(v, 0x120);
   return {
+    save: () => ({ V: V.map(v => ({ ...v })), line: line.slice(), latch, feed, len, at, was, pl, pq, frac }), load(o) { V.forEach((v, i) => Object.assign(v, o.V[i])); line.set(o.line); ({ latch, feed, len, at, was, pl, pq, frac } = o); L = []; Q = []; },
     write(o, d) {
       if (o === 0) { latch = latch & 255 | d << 8; return; } if (o === 1) { latch = latch & 0xff00 | d; return; }
       if (d < 0x80) { const v = V[d >> 3]; switch (d & 7) { case 0: V[(d >> 3) + 1 & 15].bank = latch; break; case 1: v.addr = s16(latch); break; case 2: v.rate = latch; break; case 3: v.phase = latch; break; case 4: v.loop = s16(latch); break; case 5: v.end = s16(latch); break; case 6: v.vol = s16(latch); } }
@@ -2068,7 +2075,7 @@ function makeQSound(rom) {
 function makeEeprom(mem, dirty) {
   let cs = 0, clk = 0, bits = 0, n = 0, out = 0, left = 0, dout = 1, lock = true, wait = -1;
   const rd = a => mem[a * 2] << 8 | mem[a * 2 + 1], wr = (a, v) => { mem[a * 2] = v >> 8; mem[a * 2 + 1] = v; dirty(); };
-  return { get out() { return dout; }, set(di, ck, sel) {
+  return { save: () => ({ cs, clk, bits, n, out, left, dout, lock, wait }), load(o) { ({ cs, clk, bits, n, out, left, dout, lock, wait } = o); }, get out() { return dout; }, set(di, ck, sel) {
     if (!sel) { cs = clk = 0; n = bits = left = 0; wait = -1; dout = 1; clk = ck; return; } cs = 1;
     if (ck && !clk) {
       if (left) { dout = out >> --left & 1; }
@@ -2120,8 +2127,12 @@ function makeCps2(roms) {
       qAcc += snd.RATE / 15625; if (qAcc >= 16) { snd.run(16); qAcc -= 16; } const zt = zNow(); if (zOn) { while (zNext <= zt) { z.run(zNext); z.irq(); zNext += 32000; } z.run(zt); } else { z.cyc = zt; if (zNext <= zt) zNext = zt + 32000; }
     }
   }
+  // the whole board between two frames, to go on from later; the settings memory is left as it is
+  const mem = { ram, vram, extra, obj0: objs[0], obj1: objs[1], port, A, B, share, zram }; let tag = 0x811c9dc5; for (let i = 0; i < main.length; i++) tag = Math.imul(tag ^ main[i], 0x01000193);
+  const save = () => ({ v: 1, tag, mem: Object.fromEntries(Object.entries(mem).map(([k, a]) => [k, a.slice()])), reg: { objBank, bank, zOn, cnt: cnt.slice(), rel: rel.slice(), zNext, qAcc }, cpu: cpu.save(), z: z.save(), video: video.save(), snd: snd.save(), ee: ee.save() });
+  const load = o => { if (!o || o.v !== 1 || o.tag !== tag) return false; for (const k in mem) mem[k].set(o.mem[k]); ({ objBank, bank, zOn, zNext, qAcc } = o.reg); cnt = o.reg.cnt.slice(); rel = o.reg.rel.slice(); cpu.load(o.cpu); z.load(o.z); video.load(o.video); snd.load(o.snd); ee.load(o.ee); return true; };
   reset();
-  return { input, frame, reset, eeprom, ram, cpu, z, share, vram, port, A, B, objs, gpu: video, c352: snd, eeTake() { const d = eeDirty; eeDirty = false; return d; } };
+  return { save, load, input, frame, reset, eeprom, ram, cpu, z, share, vram, port, A, B, objs, gpu: video, c352: snd, eeTake() { const d = eeDirty; eeDirty = false; return d; } };
 }
 
 // ---- ROM zip: the Japanese set, patched into Korean or not, or the European one
@@ -4474,9 +4485,9 @@ const GAMES = {
     name: '던전앤드래곤', full: '던전앤드래곤 섀도 오버 미스타라', zip: 'ddsomjk.zip', rom: 'rom-dnd', ee: 'eeprom-dnd', shot: 'shot-dnd', keys: 'keys-dnd', drive: 'rom-dnd', invite: '던전앤드래곤 같이 하자! 링크를 열면 바로 2P로 접속됩니다.',
     act: [...LEVER_ACT, ['공격', 7, 'KeyA', 'KeyU', 'A / ✕'], ['점프', 8, 'KeyS', 'KeyI', 'B / ○'], ['아이템 선택', 4, 'KeyZ', 'KeyJ', 'X / □'], ['아이템 사용', 5, 'KeyX', 'KeyK', 'Y / △'], ['대시', 6, 'KeyD', 'KeyO', 'RB / R1'], ['필살기', 9, 'KeyC', 'KeyP', 'LB / L1'], ['대공 공격', 11, 'KeyV', 'KeyL', 'LT / L2'], ['슬라이딩', 12, 'KeyF', 'KeyY', 'RT / R2'], ['메가 크래시', 13, 'KeyB', 'KeyN', '오른쪽 스틱 누르기'], ...START_ACT],
     pad: [[0, 7], [1, 8], [2, 4], [3, 5], [5, 6], [4, 9], [6, 11], [7, 12], [11, 13], ...LEVER_PAD],
-    touch: { 7: '공격', 8: '점프', 4: '선택', 5: '사용', 6: '대시', 12: '슬라이딩', 9: '필살', 11: '대공', 13: '메가' },
+    touch: { 7: '공격', 8: '점프', 4: '선택', 5: '사용', 6: '대시', 12: '슬라이딩', 9: '필살', 11: '대공' },
     hint: '방향키로 움직이고 A(공격), S(점프), Z(아이템 선택), X(아이템 사용), D(대시), C(필살기), V(대공), F(슬라이딩), B(메가 크래시)로 조작합니다. 코인은 5, 시작은 1입니다.',
-    help: '아이템과 마법은 선택으로 고르고 사용으로 씁니다. 고르는 동안 점프를 누르면 다음 쪽으로 넘어갑니다. 대시, 필살기(↓↘→ 공격), 대공(↓↑ 공격), 슬라이딩(↓↘→ 점프), 메가 크래시(공격과 점프 동시)는 한 번만 누르면 보는 방향으로 나갑니다. 메가 크래시는 주변 적을 모두 치는 대신 체력이 조금 줄어듭니다. 전사처럼 방패를 든 캐릭터는 공격을 누른 채 뒤로 밀면 막습니다.'
+    help: '아이템과 마법은 선택으로 고르고 사용으로 씁니다. 고르는 동안 점프를 누르면 다음 쪽으로 넘어갑니다. 대시, 필살기(↓↘→ 공격), 대공(↓↑ 공격), 슬라이딩(↓↘→ 점프)은 한 번만 누르면 보는 방향으로 나갑니다. 공격과 점프를 동시에 누르면 나가는 메가 크래시는 주변 적을 모두 치는 대신 체력이 조금 줄어듭니다. 전사처럼 방패를 든 캐릭터는 공격을 누른 채 뒤로 밀면 막습니다. 저장을 누르면 지금 이 순간이 이 기기에 하나 저장되고, 불러오기를 누르면 그 자리에서 이어 합니다. 게임을 껐다 켜도 남아 있습니다.'
   },
   wc98: {
     name: '월드컵 98', full: '테크모 월드컵 98', zip: 'twcup98.zip', files: 'twcup98.zip과 stvbios.zip', rom: 'rom-wc98', ee: 'eeprom-wc98', shot: 'shot-wc98', keys: 'keys-wc98', drive: 'rom-wc98', invite: '테크모 월드컵 98 한 판 하자! 링크를 열면 바로 2P로 접속됩니다.',
@@ -4565,6 +4576,8 @@ function workerMain() {
         combo = b.help(m); skipIntro(); self.postMessage({ t: 'ready' });
       } else if (!m) return;
       else if (d.t === 'reset') { m.reset(); combo.stop(); skipIntro(); self.postMessage({ t: 'ready' }); }
+      else if (d.t === 'save') { if (m.save) self.postMessage({ t: 'saved', d: m.save() }); }
+      else if (d.t === 'restore') { const ok = !!m.load && m.load(d.d); if (ok) { combo.stop(); m.c352.take(); } self.postMessage({ t: 'restored', ok }); }
       else if (d.t === 'f') {
         const t0 = performance.now(), light = 'blind' in m; let seen = true; m.input.sys = d.sys;
         for (let i = 0; i < d.n; i++) { m.input.p1 = combo.step(0, d.p1); m.input.p2 = combo.step(1, d.p2);
@@ -4934,7 +4947,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1226.2233';
+const BUILD = '1226.2246';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5037,6 +5050,8 @@ function startWorker() {
     } else if (d.t === 'ee') dbSet(G.ee, d.d).catch(() => {});
     else if (d.t === 'load') { const s = '게임을 준비하는 중입니다… ' + Math.round(d.p * 100) + '%'; if (arcade) arcade.load(d.p); $('msg').textContent = $('paused').textContent = s; }
     else if (d.t === 'ready') onReady();
+    else if (d.t === 'saved') keepState(d.d);
+    else if (d.t === 'restored') { toast(d.ok ? '저장한 곳에서 이어 합니다' : '다른 롬에서 저장한 것이라 불러올 수 없습니다', 2200); if (d.ok) net.tell({ slot: 'load' }); }
     else if (d.t === 'err') { console.error(d.s); fail(d.m); }
   };
   worker.onerror = e => fail(e.message);
@@ -5063,8 +5078,14 @@ async function onReady() {
   $('msg').textContent = ''; $('start').hidden = $('paused').hidden = true; $('paused').textContent = '일시정지'; paused = false; running = true; acc = 0; lastT = 0; if (arcade) arcade.stand(); ui();
   if (romFile && $('keep').checked) try { await dbSet(G.rom, romFile); hasRom[game] = true; } catch (x) { console.warn('ROM not stored', x); }
   if (romFile && toDrive) saveToDrive(romFile, G.drive); romFile = null;
+  if (SLOT[game]) { const s = await dbGet(SLOT[game]); hasState = !!s; slotUi(); }
   if (store.get('room')) openRoom(); // the same invite link works every time the game is on
 }
+// ---- one saved moment of the game, kept in this browser
+const SLOT = { dnd: 'state-dnd' }; let hasState = false;
+function slotUi() { const on = !!SLOT[game] && running && !joining; for (const b of ['slot', 'bSave', 'bLoad']) $(b).hidden = !on; for (const b of ['tLoad', 'bLoad']) $(b).disabled = !hasState; }
+async function keepState(s) { try { await dbSet(SLOT[game], s); hasState = true; toast('여기까지 저장했습니다', 1800); net.tell({ slot: 'save' }); } catch (x) { console.warn(x); toast('저장하지 못했습니다. 기기의 저장 공간을 확인하세요.', 3000); } slotUi(); }
+async function goBack() { const s = await dbGet(SLOT[game]); if (!s || !running) return; if (paused) setPause(false); worker.postMessage({ t: 'restore', d: s }); }
 function runFast() { while (flying < 2) { flying++; worker.postMessage({ t: 'f', n: 4, id: ++seq, ...readInput() }); } } // also re-armed by each reply
 let lastDraw = 0; function tick(t) { requestAnimationFrame(tick); lastDraw = performance.now(); step(t); if (arcade) arcade.paint(t); }
 // A covered window gets no screen refreshes; while a friend is watching, a worker's clock keeps the game going
@@ -5089,7 +5110,7 @@ function fit() {
   cv.style.margin = $('remote').style.margin = `0 ${room}px 0 ${left}px`; cv.style.width = w + 'px'; cv.style.height = w * 3 / 4 + 'px'; $('remote').style.width = cv.style.width; $('remote').style.height = cv.style.height; }
 new ResizeObserver(fit).observe($('stage')); fit();
 function setPause(v) { paused = v; $('paused').hidden = !v; $('bPause').setAttribute('aria-pressed', v); if (ac) v ? ac.suspend() : ac.resume(); cntT = 0; down.clear(); }
-function ui() { for (const b of ['bCoin', 'bStart', 'bQuit']) $(b).disabled = !running && !guest; $('bNet').disabled = guest || joining; $('bStart').textContent = guest ? '2P 시작' : '1P 시작'; for (const b of ['bPause', 'bFast', 'bTest', 'bReset']) $(b).disabled = !running; $('pick').disabled = false; if (!running && !guest) $('stat').textContent = ''; showPad(); }
+function ui() { for (const b of ['bCoin', 'bStart', 'bQuit']) $(b).disabled = !running && !guest; $('bNet').disabled = guest || joining; $('bStart').textContent = guest ? '2P 시작' : '1P 시작'; for (const b of ['bPause', 'bFast', 'bTest', 'bReset']) $(b).disabled = !running; $('pick').disabled = false; if (!running && !guest) $('stat').textContent = ''; slotUi(); showPad(); }
 
 // ---- playing with a friend (see src/net.js)
 const sc = document.createElement('canvas'); sc.width = 800; sc.height = 600; const sx = sc.getContext('2d', { alpha: false }); let guest = false, vs = null, reel = null;
@@ -5110,7 +5131,7 @@ const net = makeNet({
     if (!vs && window.MediaStreamTrackGenerator && window.VideoFrame) try { vs = new MediaStreamTrackGenerator({ kind: 'video' }); reel = vs.writable.getWriter(); } catch { vs = reel = null; }
     if (!vs) vs = sc.captureStream(60).getVideoTracks()[0]; setTimeout(still); return new MediaStream([vs.clone(), ...(tap ? tap.stream.getAudioTracks().map(t => t.clone()) : [])]); },
   onTrack(t) { const v = $(t.kind === 'video' ? 'remote' : 'remoteA'); v.srcObject = new MediaStream([t]); if (t.kind === 'video' || heard) v.play().catch(() => {}); },
-  onNote(o) { if (Object.hasOwn(CHAT, o.say)) { chat(CHAT[o.say], false); return; } if (!joining) return; if (typeof o.game === 'string' && Object.hasOwn(GAMES, o.game)) { useGame(o.game); down.clear(); showPad(); } }, // which game the friend is running
+  onNote(o) { if (Object.hasOwn(CHAT, o.say)) { chat(CHAT[o.say], false); return; } if (!joining) return; if (o.slot === 'save' || o.slot === 'load') { toast(o.slot === 'save' ? '친구가 여기까지 저장했습니다' : '친구가 저장한 곳에서 이어 합니다', 2200); return; } if (typeof o.game === 'string' && Object.hasOwn(GAMES, o.game)) { useGame(o.game); down.clear(); showPad(); } }, // which game the friend is running
   onState(s) {
     const on = net.up; chatUi(); setTimeout(showPad); $('tShare').hidden = joining || on; if (s === 'open') setTimeout(hintWide, 1500);
     if (joining) {
@@ -5132,7 +5153,7 @@ const net = makeNet({
 // ---- two ready-made messages; pressing one shows it in a small window on the other player's screen
 const CHAT = { go: '계속해', out: '나갈래' }; let chatT = 0, chatAt = 0;
 function chatUi() { if (!net.up) $('chat').hidden = true; }
-function chat(text, mine, alone) { const e = $('chat'); e.className = mine ? 'mine' : ''; e.dataset.k = text === CHAT.go ? 'go' : 'out'; e.firstChild.textContent = alone ? '친구가 아직 없어요' : mine ? '보냄' : '친구'; e.lastChild.textContent = text; e.hidden = false; clearTimeout(chatT); chatT = setTimeout(() => { e.hidden = true; }, alone ? 2500 : mine ? 1500 : 4000); }
+function chat(text, mine, alone) { const e = $('chat'); e.className = mine ? 'mine' : ''; e.dataset.k = text === CHAT.go ? 'go' : 'out'; e.firstChild.textContent = alone ? '친구가 아직 없어요' : mine ? '보낸 챗' : '친구 챗'; e.lastChild.textContent = text; e.hidden = false; clearTimeout(chatT); chatT = setTimeout(() => { e.hidden = true; }, alone ? 2500 : mine ? 1500 : 4000); }
 function send(k) { if (performance.now() - chatAt < 400) return; chatAt = performance.now(); if (!net.up) { chat(CHAT[k], true, true); return; } net.tell({ say: k }); if ($('chat').hidden || $('chat').className) chat(CHAT[k], true); } // the friend's message is not covered by my own
 for (const [b, k] of [['bGo', 'go'], ['tGo', 'go'], ['bOut', 'out'], ['tOut', 'out']]) $(b).onclick = () => { $(b).blur(); send(k); };
 let heard = false; const hear = () => { if (!joining || !guest || heard) return; heard = true; $('sound').hidden = true; $('remoteA').play().catch(() => { heard = false; $('sound').hidden = false; }); };
@@ -5274,6 +5295,9 @@ function quit() {
   if (joining) { guest = false; $('remote').hidden = $('sound').hidden = true; $('join').hidden = $('jGo').hidden = false; jSay('게임을 종료했습니다', '다시 하려면 아래 버튼을 누르세요.'); ui(); return; }
   if (worker) worker.terminate(); worker = null; if (paused) setPause(false); running = fast = testSw = false; for (const b of ['bFast', 'bTest', 'bNet']) $(b).setAttribute('aria-pressed', false);
   $('bNet').textContent = '친구 초대'; $('nEnd').hidden = true; $('msg').textContent = ''; $('start').hidden = false; ui();
+}
+for (const [b, name, sure, go] of [['tSave', '저장', () => hasState, () => worker.postMessage({ t: 'save' })], ['tLoad', '불러오기', () => true, goBack]].flatMap(([b, ...r]) => [[b, ...r], ['b' + b.slice(1), ...r]])) { // a second tap where something would be lost
+  let t = 0; const calm = () => { clearTimeout(t); t = 0; $(b).textContent = name; $(b).setAttribute('aria-pressed', false); }; $(b).onclick = () => { $(b).blur(); if (!running) return; if (t || !sure()) { calm(); go(); } else { $(b).textContent = '한 번 더'; $(b).setAttribute('aria-pressed', true); t = setTimeout(calm, 3000); } };
 }
 for (const b of ['tQuit', 'bQuit']) { let t = 0; const calm = () => { clearTimeout(t); t = 0; $(b).textContent = '게임 종료'; $(b).setAttribute('aria-pressed', false); }; $(b).onclick = () => { $(b).blur(); if (t) { calm(); quit(); } else { $(b).textContent = '한 번 더'; $(b).setAttribute('aria-pressed', true); t = setTimeout(calm, 3000); } }; } // two taps, so a slip in a fight does not end it
 let wasPaused = false; click('bKeys', () => { wasPaused = paused; if (running && !paused) setPause(true); capture = null; drawKeys(); $('keys').showModal(); });
