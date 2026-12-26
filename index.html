@@ -56,7 +56,8 @@ body:is(.oly92,.wind) :is(#t4,#t5){width:calc(var(--b)*1.3);height:calc(var(--b)
 #chat{position:absolute;left:50%;top:30%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#fff6da;color:#1b1200;border:2px solid var(--hot);border-radius:14px;padding:8px 18px;pointer-events:none;z-index:2;box-shadow:0 6px 20px #000a;white-space:nowrap}#chat small{font-size:12px;color:#7a5a16}#chat b{font-size:20px}#chat.mine{top:auto;bottom:6%;background:rgba(20,23,26,.85);color:var(--text);border-color:#ffffff40;padding:4px 14px}#chat.mine b{font-size:15px}#chat.mine small{color:var(--dim)}
 #pad .sys{top:max(8px,env(safe-area-inset-top));display:flex;gap:8px}#sysL{left:var(--l)}#sysR{right:var(--r)}
 #pad button{background:rgba(20,23,26,.65);min-height:40px}
-.chat{display:inline-flex;align-items:center;gap:5px;border:2px solid #ffffffb3;border-radius:22px;padding:2px 3px 2px 9px;background:#14171ad9;color:#fff;white-space:nowrap}.chat em{font-style:normal;font-weight:800;font-size:14px;display:flex;align-items:center;gap:4px}.chat svg{width:15px;height:15px;fill:currentColor}#pad .chat button{padding-left:9px;padding-right:9px;min-height:36px}#tChat{position:absolute;right:0;top:calc(100% + 6px);gap:3px;padding:1px 2px 1px 6px}#tChat em{font-size:12px;gap:2px}#tChat svg{width:12px;height:12px}#pad #tChat button{padding:3px 5px;font-size:12px;min-height:34px}#pad #slot button{padding-left:9px;padding-right:9px}body.pasha.side #tChat{position:static}@media (orientation:landscape) and (max-height:345px){#tChat{top:calc(100% + 1px)}#pad #tChat button{min-height:24px;padding:0 5px}}@media (orientation:portrait) and (max-width:345px){body.turn #tChat{top:calc(100% + 1px)}body.turn #pad #tChat button{min-height:24px;padding:0 5px}}
+.chat{display:inline-flex;align-items:center;gap:5px;border:2px solid #ffffffb3;border-radius:22px;padding:2px 3px 2px 9px;background:#14171ad9;color:#fff;white-space:nowrap}.chat em{font-style:normal;font-weight:800;font-size:14px;display:flex;align-items:center;gap:4px}.chat svg{width:15px;height:15px;fill:currentColor}#pad .chat button{padding-left:9px;padding-right:9px;min-height:36px}#tChat{position:absolute;right:0;top:calc(100% + 6px);gap:2px;padding:1px 1px 1px 5px;border-width:1px}#tChat em{font-size:11px;gap:2px}#tChat svg{width:10px;height:10px}#pad #tChat button{padding:2px 5px;font-size:11px;min-height:28px;border-width:1px}#pad #slot button{padding-left:9px;padding-right:9px}body.pasha.side #tChat{position:static}@media (orientation:landscape) and (max-height:345px){#tChat{top:calc(100% + 1px)}#pad #tChat button{min-height:24px;padding:0 5px}}@media (orientation:portrait) and (max-width:345px){body.turn #tChat{top:calc(100% + 1px)}body.turn #pad #tChat button{min-height:24px;padding:0 5px}}
+#pad #tAuto{position:absolute;left:0;top:calc(100% + 6px);min-width:58px;white-space:nowrap}#pad #tSave[hidden]~#tAuto{position:static}#pad #slot #tAuto[aria-pressed=true],#bAuto#bAuto[aria-pressed=true]{background:#19c37d;border-color:#d6ffe9;color:#04180e;font-weight:800;animation:auto 1.4s ease-in-out infinite}@keyframes auto{50%{box-shadow:0 0 0 5px #19c37d55}}@media (prefers-reduced-motion:reduce){#tAuto,#bAuto{animation:none!important}}
 #pad #slot{left:var(--l);top:calc(max(8px,env(safe-area-inset-top)) + 52px)}
 @media (orientation:landscape) and (max-width:620px){#pad .sys button{padding:5px 6px;font-size:12px}#pad .sys{gap:4px}}@media (orientation:portrait) and (max-height:620px){body.turn #pad .sys button{padding:5px 6px;font-size:12px}}
 /* the two messages to the friend have colours of their own, on the buttons and in the bubble; no game button uses them */
@@ -68,7 +69,7 @@ body.touch #bar button{min-height:40px}
 body.touch:not(.play) #stage{display:block;overflow:auto;-webkit-overflow-scrolling:touch}body.touch:not(.play) :is(#screen,#remote){display:none}body.touch:not(.play) #join{position:static;margin:auto;min-height:100%}body:not(.play) #bar{display:none}
 body.turn{position:fixed;left:100vw;top:0;width:100dvh;height:100dvw!important;transform-origin:0 0;transform:rotate(90deg)}body.turn dialog{inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%) rotate(90deg);width:min(620px,92vh);max-width:none;max-height:92vw}
 body.turn #pad{--l:max(14px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inset-bottom));--d:max(18px,env(safe-area-inset-left))}
-@media (orientation:portrait){body.touch.play:not(.turn) #stage{align-items:start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 48px)}body:not(.turn) #pad button{padding:5px 7px;font-size:13px}body:not(.turn) #pad .sys{gap:5px}body:not(.turn) #tChat#tChat{position:fixed;left:var(--l);right:auto;top:calc(max(8px,env(safe-area-inset-top)) + 58px + 75vw)}body:not(.turn) #slot#slot{position:fixed;left:auto;right:var(--r);top:calc(max(8px,env(safe-area-inset-top)) + 61px + 75vw)}body.wc98:not(.turn) :is(#t9,#t11,#t12){bottom:calc(var(--d) + var(--b)*2.45)}body.wc98:not(.turn) #t13{bottom:calc(var(--d) + var(--b)*3.37)}body:not(.turn) #pad{--b:clamp(60px,16vw,104px);--d:max(9vh,env(safe-area-inset-bottom))}}
+@media (orientation:portrait){body.touch.play:not(.turn) #stage{align-items:start;padding-top:calc(max(8px,env(safe-area-inset-top)) + 48px)}body:not(.turn) #pad button{padding:5px 7px;font-size:13px}body:not(.turn) #pad .sys{gap:5px}body:not(.turn) #tChat#tChat{position:fixed;left:var(--l);right:auto;top:calc(max(8px,env(safe-area-inset-top)) + 58px + 75vw)}body:not(.turn) #slot #tAuto{left:auto;right:0}body:not(.turn) #slot#slot{position:fixed;left:auto;right:var(--r);top:calc(max(8px,env(safe-area-inset-top)) + 61px + 75vw)}body.wc98:not(.turn) :is(#t9,#t11,#t12){bottom:calc(var(--d) + var(--b)*2.45)}body.wc98:not(.turn) #t13{bottom:calc(var(--d) + var(--b)*3.37)}body:not(.turn) #pad{--b:clamp(60px,16vw,104px);--d:max(9vh,env(safe-area-inset-bottom))}}
 /* three buttons that are told apart by colour: --h their size, --hr their distance from the edge (see fit) */
 body.pasha #lever{width:0;height:0;visibility:hidden}body.pasha.side #pad .sys{gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(var(--h)*3.3)}body.pasha.side #sysL{left:auto;right:var(--r);top:var(--st)!important}body.pasha :is(#t4,#t5,#t6){width:var(--h);height:var(--h);border-radius:50%;border:3px solid #ffffffd9;color:#fff;font-size:calc(var(--h)*.27);bottom:calc(var(--d) + var(--h)*.62);box-shadow:inset 0 calc(var(--h)*-.09) 0 #0004}
 body.pasha #t4{right:calc(var(--hr) + var(--h)*2.24);background:#d81f30}body.pasha #t5{right:calc(var(--hr) + var(--h)*1.12);bottom:calc(var(--d) + var(--h)*.2);background:#0b8a3a}body.pasha #t6{right:var(--hr);background:#1c5fd8}
@@ -126,7 +127,7 @@ body.pasha :is(#t4,#t5,#t6).on{color:#fff;border-color:#ffe169;filter:brightness
     <div id="lever"><div id="knob"></div></div>
     <div id="t13" class="tb pill"></div><div id="t11" class="tb pill"></div><div id="t9" class="tb pill"></div><div id="t12" class="tb pill"></div><div id="t6" class="tb"></div><div id="t4" class="tb"></div><div id="t5" class="tb"></div><div id="t7" class="tb"></div><div id="t8" class="tb"></div>
     <div id="sysL" class="sys"><button id="tCoin">코인</button><button id="tStart">시작</button></div>
-    <div id="slot" class="sys" hidden><button id="tSave">저장</button><button id="tLoad">불러오기</button></div>
+    <div id="slot" class="sys" hidden><button id="tSave">저장</button><button id="tLoad">불러오기</button><button id="tAuto" class="auto" aria-pressed="false">자동</button></div>
     <div id="sysR" class="sys"><button id="tShare">공유하기</button><button id="tMenu" aria-pressed="false">메뉴</button><button id="tQuit">게임 종료</button><span id="tChat" class="chat" role="group" aria-label="친구에게 보내는 챗"><em><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h10a2.5 2.5 0 0 1 2.5 2.5v5A2.5 2.5 0 0 1 13 11H7l-4 4v-4A2.5 2.5 0 0 1 .5 8.5v-5A2.5 2.5 0 0 1 3 1Z"/></svg>챗</em><button id="tGo">계속해</button><button id="tOut">나갈래</button></span></div>
   </div>
   <button id="sound" class="main" hidden>눌러서 소리 켜기</button>
@@ -136,7 +137,7 @@ body.pasha :is(#t4,#t5,#t6).on{color:#fff;border-color:#ffe169;filter:brightness
   <div id="hues" hidden></div>
   <button id="bCoin">코인 넣기</button><button id="bStart">1P 시작</button>
   <button id="bPause" aria-pressed="false">일시정지</button><button id="bFast" aria-pressed="false">빨리 감기</button><button id="bFull">전체 화면</button>
-  <button id="bNet" aria-pressed="false">친구 초대</button><button id="bShare" hidden>공유하기</button><span class="chat" role="group" aria-label="친구에게 보내는 챗"><em><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h10a2.5 2.5 0 0 1 2.5 2.5v5A2.5 2.5 0 0 1 13 11H7l-4 4v-4A2.5 2.5 0 0 1 .5 8.5v-5A2.5 2.5 0 0 1 3 1Z"/></svg>챗</em><button id="bGo">계속해</button><button id="bOut">나갈래</button></span><button id="bSave" hidden>저장</button><button id="bLoad" hidden>불러오기</button><button id="bTouch" aria-pressed="false">화면 버튼</button><button id="bTurn" aria-pressed="false" hidden>가로 고정</button><button id="bKeys">조작키</button><button id="bSharp" aria-pressed="false">선명한 픽셀</button>
+  <button id="bNet" aria-pressed="false">친구 초대</button><button id="bShare" hidden>공유하기</button><span class="chat" role="group" aria-label="친구에게 보내는 챗"><em><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h10a2.5 2.5 0 0 1 2.5 2.5v5A2.5 2.5 0 0 1 13 11H7l-4 4v-4A2.5 2.5 0 0 1 .5 8.5v-5A2.5 2.5 0 0 1 3 1Z"/></svg>챗</em><button id="bGo">계속해</button><button id="bOut">나갈래</button></span><button id="bSave" hidden>저장</button><button id="bLoad" hidden>불러오기</button><button id="bAuto" class="auto" aria-pressed="false" hidden>자동</button><button id="bTouch" aria-pressed="false">화면 버튼</button><button id="bTurn" aria-pressed="false" hidden>가로 고정</button><button id="bKeys">조작키</button><button id="bSharp" aria-pressed="false">선명한 픽셀</button>
   <button id="bTest" aria-pressed="false">테스트 메뉴</button><button id="bReset">재시작</button><button id="bQuit">게임 종료</button>
   <label>음량<input type="range" id="vol" min="0" max="100" value="70"></label>
   <span id="cloud" role="status"></span>
@@ -4462,6 +4463,83 @@ function makeMoves(OWN) { // OWN: another game's book
   };
 }
 
+// Automatic player for Dungeons & Dragons: Shadow over Mystara. It reads the positions of the characters from the work memory
+// and answers with the buttons a player would press. step(player, bits) once per frame, before the one-button moves.
+function makeAuto(ram) {
+  const ME = 0xff85de, MINE = 0x200, FOE = 0xffa99e, SIZE = 0xc0, FOES = 24; // records: +0 in play, +8 x, +16 depth, +96 full and +98 current health
+  const g = a => ram[a - 0xff0000 >> 1] & 65535, gs = a => ram[a - 0xff0000 >> 1] << 16 >> 16;
+  const LOOT = [0xffe2de, 0x60, 30], BOX = [0xffee5e, 0x80, 10], BAG = 0x140, COUNT = 0x148, SPELLS = 0x150, RING = 0x15c; // things on the ground (+2 kind), chests; the bag: item numbers with the chosen one first, and how many are left
+  const byte = a => g(a & ~1) >> (a & 1 ? 0 : 8) & 255, PICK = 16, USE = 32, UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8, HIT = 128, JUMP = 256, DASH = 64, START = 1024;
+  const fresh = () => ({ t: 0, idle: 0, far: -1e9, since: 0, back: false, turnup: false, last: 0, foe: 0, hurt: 0, low: 0, cd: 0, vain: 0, taps: 0, turn: 0, miss: 0, spells: 0, want: 0, asked: 0, pause: 0, skip: new Map(), spots: [] });
+  const me = [fresh(), fresh()], on = [false, false];
+  const live = a => g(a) >> 8 === 1 && gs(a + 98) > 0 && gs(a + 16) > 0;
+  function useItem(s, P, t, side, ax, ay) { // use what the bag holds, one after the other; 0: nothing to do just now
+    if (t < s.cd) return 0; const ring = byte(P + RING), page = byte(P + RING + 1), line = ay <= 9 && ax >= 36 && ax <= 210; // the ring of pictures is open; pages 0 and 1 spells, 2 things
+    const tap = (b, wait) => { s.cd = t + wait; s.pause = t + 4; s.press = b; return b; }, full = i => byte(P + COUNT + i) > 0 && byte(P + COUNT + i) < 100;
+    const fire = wait => { s.cd = t + wait; s.pause = t + 7; s.press = USE; return side; };
+    if (page === 2) {
+      if (full(0)) { s.taps = 0; return !ring && line ? fire(110) : 0; }
+      let any = false; for (let i = 1; i < 8; i++) any = any || full(i);
+      if (!any || ++s.taps > 16) { s.taps = 0; s.cd = t + 600; return 0; } return tap(PICK, 26);
+    }
+    let left = 0; for (let i = 0; i < 8; i++) left += byte(P + SPELLS + i);
+    if (!left || s.miss > 6) { if (!ring) return tap(PICK, 26); s.miss = 0; return tap(JUMP, 26); } // this page is used up
+    if (s.turn) { if (ring) s.turn = 0; return tap(PICK, 26); }
+    if (ring || !line) return 0; s.miss = left === s.spells ? s.miss + 1 : 0; s.spells = left; s.turn = 1; return fire(130);
+  }
+  function findLoot(s, x, y, t) { // the nearest thing worth walking to: [distance, record, chest?]
+    let hit = null; const look = ([from, size, n], box) => { for (let i = 0; i < n; i++) {
+      const a = from + i * size; if (g(a) !== 0x0101 || (box ? g(a + 2) > 15 : g(a + 2) > 0x4ff) || (s.skip.get(a + g(a + 2) * 65536 * 256) || 0) > t) continue;
+      if (!box && s.spots.filter(q => t - q[1] < 1800 && Math.abs(q[0] - gs(a + 8)) < 60).length > 3) continue; // arms are swapped for those already worn, which then lie there: not for ever
+      const dx = Math.abs(gs(a + 8) - x), dy = Math.abs(gs(a + 16) - y), d = dx + 2 * dy; if (dx < 260 && dy < 120 && (!hit || d < hit[0])) hit = [d, a, box]; } };
+    look(LOOT, false); look(BOX, true); return hit;
+  }
+  function fetch(s, [, a, box], x, y, t) {
+    if (s.want !== a) { s.want = a; s.asked = t; } const key = a + g(a + 2) * 65536 * 256; if (t - s.asked > 260) { s.skip.set(key, t + 1500); s.want = 0; return 0; } // out of reach, or not for this character
+    const dx = gs(a + 8) - x, dy = gs(a + 16) - y, ax = Math.abs(dx), side = dx > 0 ? RIGHT : LEFT, v = Math.abs(dy) > 4 ? dy > 0 ? UP : DOWN : 0;
+    if (box) { if (ax < 26 && !v) return side ^ 12; if (v || ax > 46) return v | (ax > 46 ? side : ax < 26 ? side ^ 12 : 0); const k = (t - s.asked) % 24; return k < 2 ? side : k > 6 && k < 11 ? HIT : 0; }
+    if (v || ax > 5) return v | (ax > 5 ? side : 0); s.pause = t + 34; s.press = -8; s.spots = s.spots.filter(q => t - q[1] < 1800); s.spots.push([x, t]); return 0; // stand still, then stoop
+  }
+  function think(p) {
+    const s = me[p], P = ME + p * MINE, t = ++s.t;
+    if (g(P) !== 0x0101 || gs(P + 98) <= 0) { // choosing, a story picture, or dead: go on, and buy in again after a while
+      s.idle++; s.since = t; s.far = -1e9; if (gs(P + 98) <= 0 && s.idle % 420 === 200) api.coin[p] = 8;
+      const k = t % 48; return k < 4 ? HIT : k >= 24 && k < 28 && s.idle > 90 ? START : k >= 12 && k < 16 && s.idle > 240 ? RIGHT : 0; // in a shop: on to the next thing, up to the way out
+    }
+    if (t < s.pause) { const left = s.pause - t; return s.press === -8 ? left > 22 && left < 28 ? HIT : 0 : s.press === USE ? left < 5 ? USE : 0 : s.press; }
+    s.idle = 0; const x = gs(P + 8), y = gs(P + 16); if (Math.abs(x - s.last) > 120) s.back = false; s.last = x; let best = 0, near = 1e9; // another place
+    for (let i = 0; i < FOES; i++) {
+      const a = FOE + i * SIZE; if (!live(a) || (s.skip.get(-a) || 0) > t) continue; const dx = gs(a + 8) - x, dy = gs(a + 16) - y; if (Math.abs(dx) > 420 || Math.abs(dy) > 200) continue;
+      const d = Math.abs(dx) + 2 * Math.abs(dy) - (a === s.foe ? 40 : 0); if (d < near) { near = d; best = a; }
+    }
+    if (best !== s.foe) { s.foe = best; s.low = best ? gs(best + 98) : 0; s.hurt = t; }
+    const loot = !best || near > 170 ? findLoot(s, x, y, t) : null;
+    if (loot && (!best || loot[0] < near * .8)) { s.since = t; s.far = x; s.hurt = t; const v = fetch(s, loot, x, y, t); if (v || t < s.pause || s.want) return v; }
+    if (best) {
+      s.since = t; s.far = x; if (gs(best + 98) < s.low) { s.low = gs(best + 98); s.hurt = t; s.vain = 0; }
+      const dx = gs(best + 8) - x, dy = gs(best + 16) - y, side = dx > 0 ? RIGHT : LEFT, ax = Math.abs(dx), ay = Math.abs(dy);
+      if (t - s.hurt > 420) { const k = t - s.hurt - 420; if (k > 90) { s.hurt = t; if (++s.vain > 1) { s.vain = 0; s.skip.set(-best, t + 900); } } return (k >> 5 & 1 ? UP : DOWN) | (k % 40 < 20 ? side ^ 12 : side) | (k % 24 < 4 ? JUMP : 0); } // nothing gets through: move about
+      const item = useItem(s, P, t, side, ax, ay); if (item) return item;
+      if (ay > 12) return (dy > 0 ? UP : DOWN) | (ax > 60 ? side : ax < 34 ? side ^ 12 : 0);
+      if (ax > 74) return side;
+      const k = t % 9; if (ax < 18 && t % 60 < 14) return side ^ 12; // too close to reach
+      return (k < 4 ? HIT : 0) | (t % 36 < 3 ? side : 0);
+    }
+    const ON = s.back ? LEFT : RIGHT, gone = (x - s.far) * (s.back ? -1 : 1); // nobody here: onwards, around whatever is in the way; a few caves are walked to the left
+    if (gone > 6 || gone < -200) { s.far = x; s.since = t; }
+    const w = t - s.since; if (w < 40) return ON; if (w > 420) { s.back = !s.back; s.far = x; s.since = t; return 0; }
+    const k = w - 40, a = s.turnup ? DOWN : UP, b = a ^ 3; if (k === 379) s.turnup = !s.turnup;
+    if (k < 70) return a | (k > 20 ? ON : 0); if (k < 100) return ON | (k % 10 < 4 ? HIT : 0);
+    if (k < 190) return b | (k > 140 ? ON : 0); if (k < 230) return ON | (k % 10 < 4 ? HIT : 0);
+    if (k < 250) return ON | (k < 236 ? JUMP : 0); return ON | (k < 320 ? a : b);
+  }
+  const api = {
+    coin: [0, 0], on, coins() { let v = 0; for (const p of [0, 1]) if (api.coin[p] > 0) { api.coin[p]--; if (on[p]) v |= 1 << p; } return v; }, set(p, v) { on[p] = v; me[p] = fresh(); }, stop() { on[0] = on[1] = false; },
+    step(p, bits) { if (!on[p]) return bits; const v = think(p); return bits || v; } // the player's own hand goes first
+  };
+  return api;
+}
+
 // Two- and three-button plays of Tecmo World Cup '98 on one button each. Same interface as makeCombo: step(player, bits) once per frame.
 function makeKicks() {
   const SET = [[512, 48], [2048, 96], [4096, 80], [8192, 112]]; // helper bit -> A+B, B+C, A+C, A+B+C
@@ -4488,7 +4566,7 @@ const GAMES = {
     pad: [[0, 7], [1, 8], [2, 4], [3, 5], [5, 6], [4, 9], [6, 11], [7, 12], [11, 13], ...LEVER_PAD],
     touch: { 7: '공격', 8: '점프', 4: '선택', 5: '사용', 6: '대시', 12: '슬라이딩', 9: '필살', 11: '대공' },
     hint: '방향키로 움직이고 A(공격), S(점프), Z(아이템 선택), X(아이템 사용), D(대시), C(필살기), V(대공), F(슬라이딩), B(메가 크래시)로 조작합니다. 코인은 5, 시작은 1입니다.',
-    help: '아이템과 마법은 선택으로 고르고 사용으로 씁니다. 고르는 동안 점프를 누르면 다음 쪽으로 넘어갑니다. 대시, 필살기(↓↘→ 공격), 대공(↓↑ 공격), 슬라이딩(↓↘→ 점프)은 한 번만 누르면 보는 방향으로 나갑니다. 공격과 점프를 동시에 누르면 나가는 메가 크래시는 주변 적을 모두 치는 대신 체력이 조금 줄어듭니다. 전사처럼 방패를 든 캐릭터는 공격을 누른 채 뒤로 밀면 막습니다. 저장을 누르면 지금 이 순간이 이 기기에 하나 저장되고, 불러오기를 누르면 그 자리에서 이어 합니다. 게임을 껐다 켜도 남아 있습니다.'
+    help: '아이템과 마법은 선택으로 고르고 사용으로 씁니다. 고르는 동안 점프를 누르면 다음 쪽으로 넘어갑니다. 대시, 필살기(↓↘→ 공격), 대공(↓↑ 공격), 슬라이딩(↓↘→ 점프)은 한 번만 누르면 보는 방향으로 나갑니다. 공격과 점프를 동시에 누르면 나가는 메가 크래시는 주변 적을 모두 치는 대신 체력이 조금 줄어듭니다. 전사처럼 방패를 든 캐릭터는 공격을 누른 채 뒤로 밀면 막습니다. 저장을 누르면 지금 이 순간이 이 기기에 하나 저장되고, 불러오기를 누르면 그 자리에서 이어 합니다. 게임을 껐다 켜도 남아 있습니다. 자동을 누르면 캐릭터가 스스로 싸우며 나아가고, 쓰러지면 코인을 넣고 이어 합니다. 자동 중에 직접 누르면 그동안은 내 조작이 먼저이고, 한 번 더 누르면 꺼집니다.'
   },
   wc98: {
     name: '월드컵 98', full: '테크모 월드컵 98', zip: 'twcup98.zip', files: 'twcup98.zip과 stvbios.zip', rom: 'rom-wc98', ee: 'eeprom-wc98', shot: 'shot-wc98', keys: 'keys-wc98', drive: 'rom-wc98', invite: '테크모 월드컵 98 한 판 하자! 링크를 열면 바로 2P로 접속됩니다.',
@@ -4544,14 +4622,14 @@ async function whichGame(file) { // the names at the end of the zip tell
 function workerMain() {
   const BOARD = { // how to build each machine, which helper buttons it has, and when it takes coins and the start button
     tekken: { make: r => makeMachine(r), help: m => makeCombo(m.ram, COMBOS, THROWS), coin: [1400, 1420], from: 1440, to: 1596, end: 1612 },
-    dnd: { make: r => makeCps2(r), help: () => makeMoves(), coin: [300, 330], from: 370, to: 460, end: 550 },
+    dnd: { make: r => makeCps2(r), help: () => makeMoves(), auto: m => makeAuto(m.ram), coin: [300, 330], from: 370, to: 460, end: 550 },
     wc98: { make: r => { const m = makeStv(r); m.snd.gain(.12); return m; }, help: () => makeKicks(), coin: [1510, 1535], from: 1590, to: 1600, end: 1690 },
     oly92: { make: r => makeSeibuCup(r), help: () => ({ news: null, stop() { }, step: (p, bits) => bits & 1087 }), coin: [70], from: 110, to: 126, end: 160 } // lever, two buttons, start; the third button is a debugging aid of the makers
     , wind: { make: r => makeNeoGeo(r), help: m => makeJoiner(m.ram, 1087), coin: [240], from: 270, to: 320, end: 395, press: [352, 373, 16] }, // lever, A B, start; A leaves the lesson and picks a match against the computer, which a friend may join
     pasha: { make: r => makePasha(r), help: () => ({ news: null, stop() { }, step: (p, bits) => bits & 1136 }), coin: [60, 80], from: 120, to: 160, end: 175 },
     orleg2: { make: r => makePgm2(r), help: () => makeLegend(), coin: [300, 320], from: 340, to: 430, end: 460 } // red, green, blue, start; there is no lever
   };
-  let m = null, eeAge = 0, combo = null, b = null;
+  let m = null, eeAge = 0, combo = null, auto = null, b = null;
   // The football board is the heaviest. It can run without drawing (blind), so a device that cannot keep up shows fewer pictures at full game speed.
   const LEVEL = [[1, false], [2, false], [2, true], [3, true], [4, true]]; // draw one picture in so many, at half the lines
   let drawn = 14, unseen = 8, level = 0, every = 1, turn = 0;
@@ -4574,14 +4652,15 @@ function workerMain() {
       if (d.t === 'load') {
         m = null; const roms = await loadRoms(d.file);
         b = BOARD[roms.kind]; m = b.make(roms); if (d.ee && d.ee.length === m.eeprom.length) m.eeprom.set(d.ee);
-        combo = b.help(m); skipIntro(); self.postMessage({ t: 'ready' });
+        combo = b.help(m); auto = b.auto ? b.auto(m) : null; skipIntro(); self.postMessage({ t: 'ready' });
       } else if (!m) return;
-      else if (d.t === 'reset') { m.reset(); combo.stop(); skipIntro(); self.postMessage({ t: 'ready' }); }
+      else if (d.t === 'reset') { m.reset(); combo.stop(); if (auto) auto.stop(); skipIntro(); self.postMessage({ t: 'ready' }); }
       else if (d.t === 'save') { if (m.save) self.postMessage({ t: 'saved', d: m.save() }); }
       else if (d.t === 'restore') { const ok = !!m.load && m.load(d.d); if (ok) { combo.stop(); m.c352.take(); } self.postMessage({ t: 'restored', ok }); }
+      else if (d.t === 'auto') { if (auto) auto.set(d.p, d.on); }
       else if (d.t === 'f') {
         const t0 = performance.now(), light = 'blind' in m; let seen = true; m.input.sys = d.sys;
-        for (let i = 0; i < d.n; i++) { m.input.p1 = combo.step(0, d.p1); m.input.p2 = combo.step(1, d.p2);
+        for (let i = 0; i < d.n; i++) { if (auto) { m.input.p1 = combo.step(0, auto.step(0, d.p1)); m.input.p2 = combo.step(1, auto.step(1, d.p2)); m.input.sys = d.sys | auto.coins(); } else { m.input.p1 = combo.step(0, d.p1); m.input.p2 = combo.step(1, d.p2); }
           if (!light) { m.frame(); continue; } const t = performance.now(); m.blind = i < d.n - 1 || (++turn + (turn >> 6)) % every > 0; seen = !m.blind; m.frame(); pace(m.blind, performance.now() - t); }
         if (m.eeTake()) eeAge = 1; else if (eeAge && ++eeAge > 30) { eeAge = 0; self.postMessage({ t: 'ee', d: m.eeprom.slice() }); }
         const f = seen ? m.gpu.frame() : { px: null }, a = m.c352.take();
@@ -4948,7 +5027,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1226.2249';
+const BUILD = '1226.2321';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5042,7 +5121,7 @@ const FPS = 59.94; let worker = null, running = false, paused = false, acc = 0, 
 const cv = $('screen'), cx = cv.getContext('2d', { alpha: false });
 function startWorker() {
   if (worker) worker.terminate(); flying = 0;
-  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeM68K, makeZ80, cps2Decrypt, makeCps2Video, makeQSound, makeEeprom, makeCps2, cps2Roms, makeSH2, makeVDP1, makeVDP2, makeSCSP, make5881, makeStv, stvRoms, makeOpl2, makeOki, makeSeibuCop, makeSeibuVideo, makeSeibuCup, seibuRoms, makeYm2610, makeNeoVideo, makeCalendar, makeNeoGeo, makeJoiner, neoRoms, makeE1, makePasha, pashaRoms, makeArm9, ammTables, makeAmm, makeYmz774, pgm2Decrypt, makePgm2, pgm2Roms, makeCombo, makeMoves, makeLegend, makeKicks, openZip, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ',THROWS=' + JSON.stringify(THROWS) + ';workerMain();'], { type: 'text/javascript' })));
+  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeM68K, makeZ80, cps2Decrypt, makeCps2Video, makeQSound, makeEeprom, makeCps2, cps2Roms, makeSH2, makeVDP1, makeVDP2, makeSCSP, make5881, makeStv, stvRoms, makeOpl2, makeOki, makeSeibuCop, makeSeibuVideo, makeSeibuCup, seibuRoms, makeYm2610, makeNeoVideo, makeCalendar, makeNeoGeo, makeJoiner, neoRoms, makeE1, makePasha, pashaRoms, makeArm9, ammTables, makeAmm, makeYmz774, pgm2Decrypt, makePgm2, pgm2Roms, makeCombo, makeMoves, makeAuto, makeLegend, makeKicks, openZip, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ',THROWS=' + JSON.stringify(THROWS) + ';workerMain();'], { type: 'text/javascript' })));
   worker.onmessage = e => {
     const d = e.data;
     if (d.t === 'f') {
@@ -5076,7 +5155,7 @@ async function boot(file, fresh) {
   startWorker(); worker.postMessage({ t: 'load', file, ee: await dbGet(G.ee) || (game === 'tekken' ? unlockedSave() : null) }); // the older 'eeprom' entry stays untouched
 }
 async function onReady() {
-  $('msg').textContent = ''; $('start').hidden = $('paused').hidden = true; $('paused').textContent = '일시정지'; paused = false; running = true; acc = 0; lastT = 0; if (arcade) arcade.stand(); ui();
+  $('msg').textContent = ''; $('start').hidden = $('paused').hidden = true; $('paused').textContent = '일시정지'; paused = false; running = true; acc = 0; lastT = 0; if (arcade) arcade.stand(); setAuto(false); ui();
   if (romFile && $('keep').checked) try { await dbSet(G.rom, romFile); hasRom[game] = true; } catch (x) { console.warn('ROM not stored', x); }
   if (romFile && toDrive) saveToDrive(romFile, G.drive); romFile = null;
   if (SLOT[game]) { const s = await dbGet(SLOT[game]); hasState = !!s; slotUi(); }
@@ -5084,8 +5163,12 @@ async function onReady() {
 }
 // ---- one saved moment of the game, kept in this browser
 const SLOT = { dnd: 'state-dnd' }; let hasState = false;
-function slotUi() { const on = !!SLOT[game] && running && !joining; for (const b of ['slot', 'bSave', 'bLoad']) $(b).hidden = !on; for (const b of ['tLoad', 'bLoad']) $(b).disabled = !hasState; }
+function slotUi() { const on = !!SLOT[game] && running && !joining; for (const b of ['tSave', 'tLoad', 'bSave', 'bLoad']) $(b).hidden = !on; $('slot').hidden = $('bAuto').hidden = !on && !(guest && SLOT[game]); for (const b of ['tLoad', 'bLoad']) $(b).disabled = !hasState; }
 async function keepState(s) { try { await dbSet(SLOT[game], s); hasState = true; toast('여기까지 저장했습니다', 1800); net.tell({ slot: 'save' }); } catch (x) { console.warn(x); toast('저장하지 못했습니다. 기기의 저장 공간을 확인하세요.', 3000); } slotUi(); }
+let auto = false; function setAuto(v) { // the machine plays my character: here, or on the friend's device for player 2
+  auto = v; for (const b of ['tAuto', 'bAuto']) { $(b).setAttribute('aria-pressed', v); $(b).textContent = v ? '자동 켜짐' : '자동'; }
+  if (joining) net.tell({ auto: v }); else if (worker) worker.postMessage({ t: 'auto', p: 0, on: v }); }
+for (const b of ['tAuto', 'bAuto']) $(b).onclick = () => { $(b).blur(); if (!running && !guest) return; if (paused) setPause(false); setAuto(!auto); toast(auto ? '자동으로 싸웁니다. 직접 누르면 그동안은 내 조작이 먼저입니다' : '자동을 껐습니다', 2200); };
 async function goBack() { const s = await dbGet(SLOT[game]); if (!s || !running) return; if (paused) setPause(false); worker.postMessage({ t: 'restore', d: s }); }
 function runFast() { while (flying < 2) { flying++; worker.postMessage({ t: 'f', n: 4, id: ++seq, ...readInput() }); } } // also re-armed by each reply
 let lastDraw = 0; function tick(t) { requestAnimationFrame(tick); lastDraw = performance.now(); step(t); if (arcade) arcade.paint(t); }
@@ -5132,11 +5215,12 @@ const net = makeNet({
     if (!vs && window.MediaStreamTrackGenerator && window.VideoFrame) try { vs = new MediaStreamTrackGenerator({ kind: 'video' }); reel = vs.writable.getWriter(); } catch { vs = reel = null; }
     if (!vs) vs = sc.captureStream(60).getVideoTracks()[0]; setTimeout(still); return new MediaStream([vs.clone(), ...(tap ? tap.stream.getAudioTracks().map(t => t.clone()) : [])]); },
   onTrack(t) { const v = $(t.kind === 'video' ? 'remote' : 'remoteA'); v.srcObject = new MediaStream([t]); if (t.kind === 'video' || heard) v.play().catch(() => {}); },
-  onNote(o) { if (Object.hasOwn(CHAT, o.say)) { chat(CHAT[o.say], false); return; } if (!joining) return; if (o.slot === 'save' || o.slot === 'load') { toast(o.slot === 'save' ? '친구가 여기까지 저장했습니다' : '친구가 저장한 곳에서 이어 합니다', 2200); return; } if (typeof o.game === 'string' && Object.hasOwn(GAMES, o.game)) { useGame(o.game); down.clear(); showPad(); } }, // which game the friend is running
+  onNote(o) { if (Object.hasOwn(CHAT, o.say)) { chat(CHAT[o.say], false); return; } if (!joining) { if (typeof o.auto === 'boolean' && worker) { worker.postMessage({ t: 'auto', p: 1, on: o.auto }); if (o.auto) toast('친구가 자동을 켰습니다', 1800); } return; } if (o.slot === 'save' || o.slot === 'load') { toast(o.slot === 'save' ? '친구가 여기까지 저장했습니다' : '친구가 저장한 곳에서 이어 합니다', 2200); return; } if (typeof o.game === 'string' && Object.hasOwn(GAMES, o.game)) { useGame(o.game); down.clear(); setAuto(false); slotUi(); showPad(); } }, // which game the friend is running
   onState(s) {
     const on = net.up; chatUi(); setTimeout(showPad); $('tShare').hidden = joining || on; if (s === 'open') setTimeout(hintWide, 1500);
+    if (!on && !joining && worker) worker.postMessage({ t: 'auto', p: 1, on: false });
     if (joining) {
-      guest = on; $('join').hidden = on; $('remote').hidden = !on; cv.hidden = on; $('sound').hidden = !on || heard; $('jGo').hidden = s !== 'bye';
+      if (guest !== on) setAuto(false); guest = on; $('join').hidden = on; $('remote').hidden = !on; cv.hidden = on; $('sound').hidden = !on || heard; $('jGo').hidden = s !== 'bye';
       if (on) net.sendInputs(readInput);
       else if (s === 'closed') jSay('연결이 끊겨 다시 접속하는 중입니다…', '친구가 게임을 켜 두면 자동으로 이어집니다.');
       else if (s === 'waiting') jSay('친구를 기다리는 중입니다…', '친구가 게임을 켜면 자동으로 시작됩니다. 이 창을 열어 두세요.');
