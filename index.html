@@ -2035,16 +2035,16 @@ const unlockedSave = () => Uint8Array.from(atob('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 // The way in: a shop front with a neon sign, and behind the doors a hall where the player picks a machine and drops a coin.
 // All of it is drawn here; no picture from the game is part of the page. A machine may show the last frame the player saw,
 // which is kept only in this browser.
-// on: { act(place) - the chosen place is used, sound(name) }. Places: 'solo', 'duo', 'desk'.
+// on: { act(place) - the chosen place is used, sound(name) }. Places: 'game', 'desk'.
 function makeArcade(root, on) {
   const NEON = '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="34" r="23"/><path d="M50 62V86M12 92H88"/><path d="M112 12H150V30H112V48H153M171 8V60M171 33H187M120 74H171V102"/><path d="M232 10C230 30 222 42 208 52M232 27C236 39 244 47 255 52M277 8V58M222 70H277V84H222V99H280"/></g>';
   const sign = '<svg class="neon" viewBox="0 0 294 112" role="img" aria-label="오락실">' + NEON.replace('<g ', '<g class="halo" ') + NEON.replace('<g ', '<g class="tube" ') + '</svg>';
   const knobs = (x, c) => `<ellipse cx="${x}" cy="237" rx="12" ry="5" fill="#15171c"/><path d="M${x} 236V220" stroke="#b9bec7" stroke-width="4"/><circle cx="${x}" cy="216" r="8" fill="${c}"/><circle cx="${x - 2}" cy="213" r="2.4" fill="#fff" opacity=".6"/>` + [[28, 226], [42, 223], [56, 223], [27, 238], [42, 236], [57, 236]].map(([a, y], i) => `<ellipse cx="${x + a}" cy="${y}" rx="5.4" ry="3.7" fill="${i % 3 ? '#ffcf4a' : c}" stroke="#5d5644" stroke-width="1"/>`).join('');
-  const machine = (title, c, two) => `<svg viewBox="0 0 240 420" aria-hidden="true">
+  const machine = (title, c) => `<svg viewBox="0 0 240 420" aria-hidden="true">
     <path d="M14 16Q14 6 24 6H216Q226 6 226 16V400H14Z" fill="#e9dfc4"/><path d="M14 16Q14 6 24 6H34V400H14Z" fill="#cdbf9b"/><path d="M206 6H216Q226 6 226 16V400H206Z" fill="#d8cbaa"/>
-    <rect class="lamp" x="24" y="14" width="192" height="44" rx="5" fill="${c}"/><rect x="28" y="18" width="184" height="36" rx="3" fill="#fff6da"/><text x="120" y="45" text-anchor="middle" font-size="25" font-weight="900" fill="${c}" textLength="${two ? 160 : 126}" lengthAdjust="spacingAndGlyphs">${title}</text>
+    <rect class="lamp" x="24" y="14" width="192" height="44" rx="5" fill="${c}"/><rect x="28" y="18" width="184" height="36" rx="3" fill="#fff6da"/><text x="120" y="45" text-anchor="middle" font-size="25" font-weight="900" fill="${c}" textLength="126" lengthAdjust="spacingAndGlyphs">${title}</text>
     <path d="M30 64H210L204 208H36Z" fill="#1a1c22"/><rect x="38" y="73" width="164" height="125" rx="7" fill="#06070a"/>
-    <path d="M12 210H228L238 252H2Z" fill="#2b3240"/><path d="M2 252H238V262H2Z" fill="#181c25"/>${two ? knobs(34, '#ff3d58') + knobs(142, '#3b8dff') : knobs(74, '#ff3d58')}
+    <path d="M12 210H228L238 252H2Z" fill="#2b3240"/><path d="M2 252H238V262H2Z" fill="#181c25"/>${knobs(34, '#ff3d58') + knobs(142, '#3b8dff')}
     <path d="M34 276H206V392H34Z" fill="#f4ecd6"/><path d="M34 366L206 330V344L34 380Z" fill="${c}"/><path d="M34 384L206 348V354L34 390Z" fill="#2b3240"/>
     <rect x="88" y="280" width="64" height="44" rx="4" fill="#3a4150"/><rect class="slot" x="116" y="286" width="8" height="19" rx="2" fill="#0b0c10" stroke="#ffcf4a" stroke-width="1.6"/><text x="120" y="318" text-anchor="middle" font-size="9" font-weight="700" fill="#ffcf4a">100원</text>
     <path d="M20 400H220V410H20Z" fill="#12141a"/></svg>`;
@@ -2056,10 +2056,10 @@ function makeArcade(root, on) {
     <g fill="#ffcf4a" stroke="#a97713" stroke-width="1.5"><ellipse cx="50" cy="234" rx="13" ry="4.5"/><ellipse cx="50" cy="229" rx="13" ry="4.5"/><ellipse cx="50" cy="224" rx="13" ry="4.5"/><ellipse cx="190" cy="234" rx="13" ry="4.5"/></g>
     <path d="M30 276H210V384H30Z" fill="#67331f"/><text x="120" y="322" text-anchor="middle" font-size="20" font-weight="800" fill="#ffdf9a">동전 바꿔 드려요</text><text x="120" y="350" text-anchor="middle" font-size="15" font-weight="700" fill="#d9a276">롬 넣기 · 바꾸기</text><path d="M14 400H226V410H14Z" fill="#12141a"/></svg>`;
   const back = '<svg id="rear" viewBox="0 0 900 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + ['#ff3d68', '#35d0b2', '#ffcf4a', '#3b8dff', '#ff7b3d', '#35d0b2', '#ff3d68', '#ffcf4a', '#3b8dff', '#ff7b3d'].map((c, i) => `<g transform="translate(${i * 90 + 8} 0)"><path d="M6 14Q6 8 12 8H62Q68 8 68 14V120H6Z" fill="#0a1c22"/><rect x="11" y="13" width="52" height="9" rx="2" fill="${c}" opacity=".75"/><rect x="15" y="28" width="44" height="32" rx="3" fill="${c}" opacity=".32"/><path d="M4 68H70L74 82H0Z" fill="#071419"/></g>`).join('') + '</svg>';
-  const INFO = { solo: ['혼자 하기', '컴퓨터와 차례로 대전합니다', '동전 넣고 시작'], duo: ['친구와 대전', '시작하면 친구에게 보낼 링크가 나옵니다', '동전 넣고 시작'], desk: ['교환소', '게임 롬을 넣거나 바꿉니다', '들르기'] };
+  const INFO = { game: ['철권 태그', '게임 중에 친구를 초대하면 둘이 대전합니다', '동전 넣고 시작'], desk: ['교환소', '게임 롬을 넣거나 바꿉니다', '들르기'] };
   root.insertAdjacentHTML('afterbegin', `<div id="inside" inert>${back}<div id="floor"><i></i></div>${sign}
     <h1>기계를 고르세요</h1>
-    <div id="hall"><b></b><button class="cab" data-p="solo" style="--c:#ff3d68">${machine('철권 태그', '#e0264f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="duo" style="--c:#3b8dff">${machine('철권 태그 대전', '#2467d6', true)}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="desk" style="--c:#35d0b2">${desk}</button><b></b></div>
+    <div id="hall"><b></b><button class="cab" data-p="game" style="--c:#ff3d68">${machine('철권 태그', '#e0264f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="desk" style="--c:#35d0b2">${desk}</button><b></b></div>
     <div id="pay"><p id="what"><strong></strong><span></span></p><button class="main" id="coin"></button></div></div>
     <button id="door" aria-label="오락실 들어가기"><span id="front">${sign}<span id="leaves"><i><u></u></i><i><u></u></i></span><em>들어가기</em></span></button>`);
   const q = s => root.querySelector(s), inside = q('#inside'), hall = q('#hall'), door = q('#door'), cabs = [...root.querySelectorAll('.cab')], calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -2081,7 +2081,7 @@ function makeArcade(root, on) {
     else if (['Digit5', 'Digit1', 'KeyA'].includes(e.code) || (e.code === 'Enter' || e.code === 'Space') && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); if (!e.repeat) use(); }
   });
   function layout() { // side by side where they fit, otherwise one at a time to swipe through; and the camera, once the player sits down
-    inside.style.transform = ''; if (!hall.clientWidth) return; const w = cabs[0].offsetWidth; hall.style.setProperty('--w', w + 'px'); const slide = w * 3 + 80 > hall.clientWidth, was = hall.classList.contains('slide'); hall.classList.toggle('slide', slide);
+    inside.style.transform = ''; if (!hall.clientWidth) return; const w = cabs[0].offsetWidth; hall.style.setProperty('--w', w + 'px'); const slide = (w + 40) * cabs.length > hall.clientWidth; hall.classList.toggle('slide', slide);
     if (slide) hall.scrollLeft = cabs[sel].offsetLeft + w / 2 - hall.clientWidth / 2;
     if (!busy) return; const c = cabs[sel].querySelector('canvas') || cabs[sel], W = root.clientWidth, H = root.clientHeight; let x = c.offsetWidth / 2, y = c.offsetHeight / 2; for (let e = c; e && e !== inside; e = e.offsetParent) { x += e.offsetLeft - (e === hall ? hall.scrollLeft : 0); y += e.offsetTop; }
     const s = Math.min(W * .94 / c.offsetWidth, H * .9 / c.offsetHeight); inside.style.transform = `translate(${W / 2 - x * s}px,${H / 2 - y * s}px) scale(${s})`;
@@ -2099,14 +2099,13 @@ function makeArcade(root, on) {
     const T = (s, y, n, c) => { x.font = `900 ${n}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = '#000'; x.lineJoin = 'round'; x.strokeText(s, 160, y); x.fillStyle = c; x.fillText(s, 160, y); };
     x.fillStyle = '#05060a'; x.fillRect(0, 0, 320, 240);
     if (part !== null && p === place()) { T(part < 0 ? '동전을 넣었습니다' : '게임을 준비하는 중', 104, 24, '#ffcf4a'); for (let i = 0; i < 20; i++) { x.fillStyle = i < part * 20 ? '#ff3d68' : '#272b36'; x.fillRect(41 + i * 12, 128, 9, 16); } if (part >= 0) T(Math.round(part * 100) + '%', 176, 20, '#fff'); return; }
-    if (p === 'solo' && picture) x.drawImage(picture, 0, 0, 320, 240);
+    if (picture) x.drawImage(picture, 0, 0, 320, 240);
     else {
-      const duo = p === 'duo', k = Math.floor(t / 650) % 6, g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, duo ? '#0c2a5c' : '#4a1230'); g.addColorStop(1, duo ? '#3f8fd6' : '#f0733c'); x.fillStyle = g; x.fillRect(0, 0, 320, 180); x.fillStyle = duo ? '#d9ecff' : '#ffd98a'; x.beginPath(); x.arc(160, 118, 42, 0, 7); x.fill();
-      x.fillStyle = duo ? '#132338' : '#2b1420'; x.fillRect(0, 180, 320, 60); x.fillStyle = '#0006'; for (let i = 0; i < 9; i++) x.fillRect(i * 40 - (t / 40 % 40), 180, 3, 60);
-      const a = k === 1 ? 'punch' : k === 4 ? 'kick' : '', b = k === 2 ? 'kick' : k === 5 ? 'punch' : ''; x.save(); x.translate(160, 206); x.scale(1.32, 1.32); x.translate(-160, -206); x.strokeStyle = x.fillStyle = '#14060c'; man(x, 116 - (b ? 8 : 0), 206, 1, a, t); x.strokeStyle = x.fillStyle = duo ? '#071a3c' : '#3b0a18'; man(x, 204 + (a ? 8 : 0), 206, -1, b, t + 300); x.restore();
+      const k = Math.floor(t / 650) % 6, g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, '#4a1230'); g.addColorStop(1, '#f0733c'); x.fillStyle = g; x.fillRect(0, 0, 320, 180); x.fillStyle = '#ffd98a'; x.beginPath(); x.arc(160, 118, 42, 0, 7); x.fill();
+      x.fillStyle = '#2b1420'; x.fillRect(0, 180, 320, 60); x.fillStyle = '#0006'; for (let i = 0; i < 9; i++) x.fillRect(i * 40 - (t / 40 % 40), 180, 3, 60);
+      const a = k === 1 ? 'punch' : k === 4 ? 'kick' : '', b = k === 2 ? 'kick' : k === 5 ? 'punch' : ''; x.save(); x.translate(160, 206); x.scale(1.32, 1.32); x.translate(-160, -206); x.strokeStyle = x.fillStyle = '#14060c'; man(x, 116 - (b ? 8 : 0), 206, 1, a, t); x.strokeStyle = x.fillStyle = '#3b0a18'; man(x, 204 + (a ? 8 : 0), 206, -1, b, t + 300); x.restore();
       if (a || b) { x.fillStyle = '#fff3b0'; x.beginPath(); const X = a ? 200 : 120; for (let i = 0; i < 16; i++) { const r = i & 1 ? 5 : 15; x.lineTo(X + Math.cos(i * .3927) * r, 88 + Math.sin(i * .3927) * r); } x.fill(); }
       for (const [l, v] of [[14, .85 - k * .07], [174, .9 - k * .1]]) { x.fillStyle = '#000'; x.fillRect(l - 2, 12, 136, 14); x.fillStyle = '#a01028'; x.fillRect(l, 14, 132, 10); x.fillStyle = '#ffcf4a'; x.fillRect(l < 100 ? l + 132 * (1 - v) : l, 14, 132 * v, 10); }
-      if (duo) T('1P  대  2P', 56, 22, '#fff');
     }
     if (t % 1100 < 720) T('동전을 넣으세요', 226, 22, '#ffcf4a'); x.fillStyle = '#0003'; for (let y = 0; y < 240; y += 3) x.fillRect(0, y, 320, 1);
   }
@@ -2128,13 +2127,13 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1226.1128';
+const BUILD = '1226.1135';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
 const dbGet = k => db('readonly', s => s.get(k)).catch(() => null), dbSet = (k, v) => db('readwrite', s => s.put(v, k)), dbDel = k => db('readwrite', s => s.delete(k));
 
-let arcade = null, duo = false, hasRom = false; // the hall with the machines (see src/arcade.js)
+let arcade = null, hasRom = false; // the hall with the machines (see src/arcade.js)
 // ---- controls. [label, player bit or sys bit, P1 key, P2 key, gamepad text]
 const ACT = [['위', 0, 'ArrowUp', 'KeyT', '십자키 / 왼쪽 스틱'], ['아래', 1, 'ArrowDown', 'KeyG', '〃'], ['왼쪽', 2, 'ArrowLeft', 'KeyF', '〃'], ['오른쪽', 3, 'ArrowRight', 'KeyH', '〃'],
   ['왼손 (LP)', 4, 'KeyA', 'KeyU', 'X / □'], ['오른손 (RP)', 5, 'KeyS', 'KeyI', 'Y / △'], ['왼발 (LK)', 7, 'KeyZ', 'KeyJ', 'A / ✕'], ['오른발 (RK)', 8, 'KeyX', 'KeyK', 'B / ○'], ['태그', 6, 'KeyD', 'KeyO', 'RB, RT / R1, R2'],
@@ -2234,12 +2233,11 @@ let sayT = 0; function tell(c) { // which combo has just been started
 }
 function fail(m) { running = false; if (arcade) arcade.stand(); $('paused').hidden = true; $('start').hidden = false; $('msg').className = 'bad'; $('msg').textContent = '실행하지 못했습니다. ' + m; ui(); }
 async function boot(file, fresh) {
-  initAudio(); romFile = fresh ? file : null; $('msg').className = ''; $('msg').textContent = '롬을 읽는 중입니다…'; $('pick').disabled = true; if ($('desk').open) $('desk').close(); if (arcade) { arcade.sit(); duo = arcade.place() === 'duo'; }
+  initAudio(); romFile = fresh ? file : null; $('msg').className = ''; $('msg').textContent = '롬을 읽는 중입니다…'; $('pick').disabled = true; if ($('desk').open) $('desk').close(); if (arcade) arcade.sit();
   startWorker(); worker.postMessage({ t: 'load', file, ee: await dbGet('eeprom2') || unlockedSave() }); // the older 'eeprom' entry stays untouched
 }
 async function onReady() {
   $('msg').textContent = ''; $('start').hidden = $('paused').hidden = true; $('paused').textContent = '일시정지'; paused = false; running = true; acc = 0; lastT = 0; if (arcade) arcade.stand(); ui();
-  const two = duo; duo = false; if (two) { openRoom(); invite(); }
   if (romFile && $('keep').checked) try { await dbSet('rom', romFile); hasRom = true; $('saved').hidden = false; } catch (x) { console.warn('ROM not stored', x); }
   if (romFile && toDrive) saveToDrive(romFile); romFile = null;
   if (store.get('room')) openRoom(); // the same invite link works every time the game is on
