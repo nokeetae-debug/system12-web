@@ -4469,10 +4469,98 @@ function makeAuto(ram) {
   const ME = 0xff85de, MINE = 0x200, FOE = 0xffa99e, SIZE = 0xc0, FOES = 24; // records: +0 in play, +8 x, +16 depth, +96 full and +98 current health
   const g = a => ram[a - 0xff0000 >> 1] & 65535, gs = a => ram[a - 0xff0000 >> 1] << 16 >> 16;
   const LOOT = [0xffe2de, 0x60, 30], BOX = [0xffee5e, 0x80, 10], BAG = 0x140, COUNT = 0x148, SPELLS = 0x150, RING = 0x15c; // things on the ground (+2 kind), chests; the bag: item numbers with the chosen one first, and how many are left
-  const byte = a => g(a & ~1) >> (a & 1 ? 0 : 8) & 255, PICK = 16, USE = 32, UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8, HIT = 128, JUMP = 256, DASH = 64, START = 1024;
-  const fresh = () => ({ t: 0, idle: 0, far: -1e9, since: 0, back: false, turnup: false, last: 0, foe: 0, hurt: 0, low: 0, cd: 0, vain: 0, taps: 0, turn: 0, miss: 0, spells: 0, want: 0, asked: 0, pause: 0, skip: new Map(), still: new Map(), spots: [] });
+  const byte = a => g(a & ~1) >> (a & 1 ? 0 : 8) & 255, PICK = 16, USE = 32, UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8, HIT = 128, JUMP = 256, DASH = 64, START = 1024, CHARGE = 512, RISE = 2048, SLIDE = 4096, MEGA = 8192;
+  const fresh = () => ({ t: 0, idle: 0, far: -1e9, since: 0, back: false, turnup: false, last: 0, foe: 0, hurt: 0, low: 0, cd: 0, vain: 0, taps: 0, turn: 0, miss: 0, spells: 0, want: 0, asked: 0, pause: 0, skip: new Map(), still: new Map(), spots: [], seen: new Map(), shot: new Map(), wall: null, stuck: false, tiny: 0, rest: 0, queue: [], way: UP, wy: 0, wt: 0, w0: 0, hold: 0, held: 0, dir: 0, bare: 0, missed: 0, next: 0, burst: 0, chain: 0, chainAt: 0, was: 0 });
   const me = [fresh(), fresh()], on = [false, false];
   const live = a => g(a) >> 8 === 1 && gs(a + 98) > 0 && gs(a + 16) > 0;
+  // A record also tells: +4 what its owner is about (0x200 free, 0x204 an attack, 0x206 a leap or a special one, 0x400 being hit, 0x404 lying), +12 height, +44 bit 13 looks right, +58 the hit box that is out just now.
+  // Blows of the foes, measured: kind.action:frame the hit box comes out,frame it is gone,how far the foe travels with it. They reach about 7 to either side in depth, the heroes' own about 12: so fight from a lane beside the foe.
+  const BLOWS = new Map('101.400:27,38,0 101.402:20,23,0 101.404:23,64,0 101.406:16,54,0 101.40c:35,46,162 101.40e:36,37,122 101.410:39,48,158 105.400:24,35,0 105.402:19,20,0 105.404:23,34,0 105.406:23,27,0 105.408:11,41,54 105.40c:36,45,158 105.40e:35,38,162 105.410:35,35,117 10.400:17,18,198 10.402:1,25,102 10.404:26,27,0 10.406:1,27,0 10.40e:1,80,210 10.608:52,53,0 11.400:8,27,0 11.402:6,32,0 11.404:5,28,132 11.406:41,48,177 13.400:13,28,0 13.402:20,29,0 13.406:29,89,0 13.414:59,65,129 13.41e:115,121,86 13.608:91,97,0 200.400:16,21,0 200.402:15,24,0 200.404:13,18,0 200.406:16,21,0 200.408:15,24,0 200.40a:1,63,266 200.40c:1,102,300 200.410:1,167,173 200.412:1,51,96 200.414:1,16,285 200.416:65,75,0 200.600:1,65,199 200.604:1,46,0 202.400:24,31,0 202.402:29,38,0 202.406:24,71,0 202.40a:29,59,93 202.40c:1,52,0 202.412:29,59,220 202.60c:1,58,118 203.400:23,30,0 203.402:29,38,0 203.404:16,134,0 203.406:23,31,0 203.408:29,59,86 203.40c:1,54,0 203.412:29,59,215 204.400:24,31,0 204.402:29,38,0 204.404:25,143,0 204.406:5,71,0 204.40c:1,54,0 204.412:29,59,212 3.400:52,63,0 3.402:47,58,0 3.40a:43,86,61 3.414:42,88,160 3.608:113,116,0 300.400:9,32,0 300.402:22,34,0 300.404:8,24,157 300.410:4,68,300 300.412:40,246,0 300.414:16,48,245 300.418:24,69,300 300.41c:45,197,300 4.402:46,52,0 402.400:21,31,0 402.402:43,53,0 402.404:28,72,300 402.406:43,49,101 402.40c:33,77,215 402.40e:58,73,199 5.400:47,50,0 5.402:46,49,0 5.404:66,70,60 5.408:46,97,0 5.40a:41,78,55 5.414:40,86,161 5.41e:134,177,154 5.60a:41,48,63 504.400:19,24,0 504.402:20,25,0 504.404:4,21,0 504.40a:4,26,92 504.40c:4,26,92 505.404:4,29,0 600.402:204,244,204 600.406:3,31,300 801.400:13,17,0 801.402:7,12,0 801.404:18,23,0 801.406:17,42,175 801.408:3,24,142 801.40a:43,51,222 900.400:1,215,300 900.402:1,61,300 900.408:1,17,0 900.414:14,96,0 900.600:1,7,0 902.400:1,113,300 c04.404:12,18,0 c04.406:12,18,0 c04.408:13,18,0 c04.40a:13,49,0 c04.40c:116,129,166 c04.410:135,138,262 c04.412:135,138,227 c04.414:136,138,138 c06.404:13,18,0 c06.410:136,138,108 d.402:46,49,0 d.404:67,70,60 d.414:41,84,161 d.60a:41,48,58 d08.406:14,19,0 e00.400:18,68,130 e00.402:1,31,62 e00.406:1,72,300 e00.408:33,73,124'.split(' ').map(q => { const [k, v] = q.split(':'); return [k, v.split(',').map(Number)]; }));
+  const REACH = { 0x10: 126, 0x11: 126, 3: 110, 5: 106, 13: 106, 0x13: 96, 0x200: 128, 0x204: 104, 0x202: 100, 0x402: 90 }; // how far to the side, where it is more than usual
+  const opt = { veto: 1, shake: 1, shot: 11, reach: 86, lane: 10, far: 12, danger: 26, thick: 9, guard: 1, charge: 1, rise: 1, slip: 1, eye: 1, cart: 9, carly: 20, tread: 26, finish: 3, dash: 1, mega: 1, wait: 1, close: 60, quick: 9, low: 0, risefin: 0 };
+  function foesOf(s, x, y, t) { // everyone who fights here, with the frames left until his blow lands on somebody in his lane (99: none is coming)
+    const v = []; for (let i = 0; i < FOES; i++) {
+      const a = FOE + i * SIZE; if (!live(a)) { s.seen.delete(a); continue; }
+      const st = g(a + 4), wx = gs(a + 8), dx = wx - x, dy = gs(a + 16) - y, ax = Math.abs(dx), ay = Math.abs(dy), box = byte(a + 58), hits = st === 0x204 || st === 0x206 || st === 0x208 && box > 0, id = hits ? st * 256 + byte(a + 6) : 0, kind = g(a + 2);
+      let b = s.seen.get(a); if (!b) s.seen.set(a, b = { id: -1, t, x: wx, y: dy + y, v: 0, u: 0, on: false }); if (b.id !== id) { b.id = id; b.t = t; b.on = false; }
+      const go = Math.abs(wx - b.x) < 44 ? wx - b.x : 0; b.v = Math.abs(go) > 2 ? b.v * .3 + go * .7 : b.v * .7 + go * .3; b.x = wx; b.u = b.u * .7 + Math.max(-4, Math.min(4, dy + y - b.y)) * .3; b.y = dy + y; if (box) b.on = true; if (ax > 330 || ay > 130) continue;
+      const age = t - b.t, w = id ? BLOWS.get((kind > 0xfff ? kind >> 8 : kind).toString(16) + '.' + (id & 0xfff).toString(16)) : null, sees = (g(a + 44) >> 13 & 1) === (dx < 0 ? 1 : 0), closing = dx > 0 ? -b.v : b.v; // looks this way; speed towards here
+      let due = 99; if (box) due = 0; else if (hits && !b.on && (!w || age <= w[1])) due = Math.max(0, (w ? w[0] : 14) - age);
+      if (due < 99) { const reach = (REACH[kind > 0xfff ? kind >> 8 : kind] || opt.reach) + (w && w[2] && !box ? Math.min(140, w[2]) : 0); if (w && w[2] > 50 && !box && closing > 1.5) due = Math.min(due, Math.max(0, (ax - 60) / closing)); if (ax > reach) due = closing > .6 ? Math.max(due, (ax - 60) / closing) : 99; else if (!sees && closing < .6 && ax > 26 && st !== 0x206) due = 99; }
+      v.push({ a, st, kind, dx, dy, ax, ay, py: dy + (due < 99 ? b.u * Math.min(due, 12) : 0), T: opt.thick + (kind === 0x900 && st !== 0x200 ? opt.cart : kind >> 8 === 9 ? 4 : kind >> 8 === 0x11 ? 2 : 0), early: kind === 0x900 && st !== 0x200 ? opt.carly : closing > 4 ? 8 : 0, box, due, sees, closing, z: gs(a + 12), vz: gs(a + 24), side: dx > 0 ? RIGHT : LEFT });
+    } return v;
+  }
+  function flying(s, x, y) { // arrows, stones, flames: whatever has a hit box and comes this way, in the same form
+    const v = []; for (let a = 0xffbc5e; a < 0xffc4ce; a += 0x60) {
+      const b = s.shot.get(a); if (g(a) >> 8 !== 1) { if (b) s.shot.delete(a); continue; } const wx = gs(a + 8), wy = gs(a + 16), wz = gs(a + 12), kind = g(a + 2), dx = wx - x, dy = wy - y, ax = Math.abs(dx), ay = Math.abs(dy);
+      if (!b || b.kind !== kind || Math.abs(wx - b.x) > 40) { s.shot.set(a, { kind, x: wx, y: wy, z: wz, v: 0, u: 0, w: 0, n: 0, own: ax < 50 && ay < 8 && (byte(P0(s) + 6) === 0x22 || byte(P0(s) + 6) === 0x0e) }); continue; }
+      b.v = wx - b.x || b.v * .5; b.u = wy - b.y || b.u * .5; b.w = wz - b.z || b.w * .5; b.x = wx; b.y = wy; b.z = wz; if (b.own || ax > 260 || ay > 60) continue; const closing = dx > 0 ? -b.v : b.v;
+      let due = 99; if (ax < 34) due = b.w < -1 && wz > 50 ? (wz - 40) / -b.w : byte(a + 58) ? 0 : 99; else if (closing > .8) due = (ax - 26) / closing; else if (byte(a + 58) && ax < 52) due = 4; if (due > 60) continue;
+      v.push({ a, st: 0, kind, dx, dy, ax, ay, py: dy + b.u * Math.min(due, 20), T: opt.shot, box: 1, due, sees: true, closing, z: wz, vz: 0, side: dx > 0 ? RIGHT : LEFT, proj: true });
+    } return v;
+  }
+  function veto(s, v, x, y, t) { // do not walk into a flame that stands there
+    if (!opt.veto || v & ~15 || !v) return v; const fires = []; for (let a = 0xffbc5e; a < 0xffc4ce; a += 0x60) { const b = s.shot.get(a); if (b && !b.own && Math.abs(b.v) < .6 && b.w > -.6 && b.z < 45 && g(a) >> 8 === 1 && byte(a + 58)) fires.push([b.x - x, b.y - y]); } if (!fires.length) return v;
+    const hot = (dx, dy) => fires.some(f => Math.abs(f[0] - dx) < 34 && Math.abs(f[1] - dy) < 12); if (hot(0, 0)) return v; const px = v & RIGHT ? 14 : v & LEFT ? -14 : 0, py = v & UP ? 7 : v & DOWN ? -7 : 0;
+    if (!hot(px, py)) return v; if (py && !hot(px, 0)) return v & 12; if (px && !hot(0, py) && py) return v & 3; return hot(0, 10) ? hot(0, -10) ? 0 : DOWN : hot(0, -10) ? UP : step(s, t, y, s.way);
+  }
+  function act(s, move, side) { // the lever turned as fast as the board takes it, so that the character does not slide out of its lane
+    const turn = v => side === LEFT ? v & ~12 | (v & 8) >> 1 : v; s.queue = (move === CHARGE ? [2, 10, 8, 136, 136, 136] : move === RISE ? [2, 1, 1 | HIT, 1 | HIT, 1 | HIT] : move === SLIDE ? [2, 10, 8, 264, 264, 264] : [384, 384, 384]).map(turn); return s.queue.shift();
+  }
+  function step(s, t, y, d) { // to another lane; turns round where the ground ends
+    if (t - s.wt > 12) { s.way = d; s.w0 = t; s.wy = y; } s.wt = t; if (t - s.w0 > 6) { if (Math.abs(y - s.wy) < 3) { s.wall = [s.way, y, t + 400]; s.way ^= 3; } s.w0 = t; s.wy = y; } return s.way;
+  }
+  function lane(s, foes, y, t) { // the nearest depth nobody is striking at: 0 stay, + up
+    const bad = foes.filter(f => f.due < opt.danger + (f.early || 0)); if (!bad.length) return 0; const cost = d => bad.reduce((c, f) => { const h = Math.abs(f.py - d); return c + (h <= f.T ? 40 + (f.T - h) : 0); }, Math.abs(d) * (Math.abs(d) > soon ? 1.6 : 1) + (d && (d > 0) !== (s.way === UP) && s.wt ? 3 : 0));
+    const soon = Math.min(...bad.map(f => f.due)), wall = s.wall && s.wall[2] > t ? s.wall : null; let best = 0, low = cost(0); for (let d = -30; d <= 30; d += 2) { if (wall && (wall[0] === UP ? d > 0 && y + d > wall[1] + 1 : d < 0 && y + d < wall[1] - 1)) continue; const c = cost(d); if (c < low) { low = c; best = d; } } s.stuck = low >= 40; return best;
+  }
+  function tread(v, all) { // do not step into a lane that somebody is about to sweep
+    if (!opt.tread || v & ~15 || !(v & 3)) return v; const d = v & UP ? 5 : -5, soon = all.filter(q => q.due < opt.tread + (q.early || 0));
+    return soon.some(q => Math.abs(q.py) <= q.T) || !soon.some(q => Math.abs(q.py - d) <= q.T) ? v : v & 12;
+  }
+  const onLoot = (x, y) => { for (let i = 0; i < LOOT[2]; i++) { const a = LOOT[0] + i * LOOT[1]; if (g(a) === 0x0101 && g(a + 2) < 0x500 && Math.abs(gs(a + 8) - x) < 28 && Math.abs(gs(a + 16) - y) < 11) return true; } return false; };
+  const P0 = s => ME + me.indexOf(s) * MINE;
+  function fight(s, P, t, best, x, y, foes, shots) {
+    const f = foes.find(q => q.a === best); if (!f) return 0; const { dx, dy, ax, ay, side } = f, sub = byte(P + 6), st = g(P + 4), hero = g(P + 2), looks = g(P + 44) >> 13 & 1 ? RIGHT : LEFT, able = hero !== 8, free = st === 0x200 && (sub === 0 || sub === 4);
+    const up0 = dy > 0 ? UP : DOWN, hp = gs(best + 98); if (hp < s.was && s.chainFoe === best) { s.chain = t - s.chainAt < 40 ? s.chain + 1 : 1; s.chainAt = t; } if (s.chainFoe !== best) { s.chain = 0; s.chainFoe = best; } s.was = hp;
+    if (st !== 0x200) { s.hold = 0; s.queue = []; return 0; }
+    if (s.queue.length) return s.queue.shift();
+    // 1. a blow is coming
+    const all = foes.concat(shots), near = all.filter(q => q.due < opt.danger + (q.early || 0) + (gs(P + 98) * 3 < gs(P + 96) ? opt.low : 0) && Math.abs(q.py) <= q.T);
+    if (t < s.hold) { const k = ++s.held; if (k === 9 && sub !== 0x16 && sub !== 0x18) { s.hold = 0; if (++s.missed > 3) s.bare = t + 3600; } else if (k > 8 && !near.length || near.some(q => q.side !== s.dir && q.due < 24)) s.hold = 0; else { if (k === 9) s.missed = 0; return k < 2 ? s.dir : k < 4 ? HIT : HIT | s.dir ^ 12; } }
+    if (near.length && free) {
+      const n = near.reduce((a, b) => a.due < b.due ? a : b), both = near.some(q => q.side !== n.side), d = lane(s, all, y, t), need = Math.abs(d) + 2;
+      if (n === f && !both && n.due > opt.quick && ax < 60 && ay <= opt.far && looks === side && !n.box) return HIT; // quicker than he is
+      if (opt.mega && able && hero !== 10 && n.due < 8 && near.filter(q => q.ax < 60).length > 1 && gs(P + 98) * 5 > gs(P + 96) * 2 && t > s.burst) { s.burst = t + 300; return act(s, MEGA, side); }
+      if (opt.guard && !both && n.due < need - 3 && t > s.bare && !(hero === 8 || hero === 10)) { s.hold = t + 70; s.held = 0; s.dir = n.side; return n.side; }
+      if (opt.slip && s.stuck && n.due < 22) { // no lane is safe: strike first, slip through under the blow, or raise the shield
+        if (ax < 58 && ay <= opt.far && n.due > opt.quick) return looks === side ? HIT : side;
+        if (t > s.next) { const w = q => near.filter(z => z.side === q).reduce((c, z) => c + 200 - Math.min(150, z.ax), 0), go = w(LEFT) < w(RIGHT) ? LEFT : RIGHT; s.next = t + 50; return act(s, SLIDE, go); }
+        if (opt.guard && t > s.bare && !(hero === 8 || hero === 10)) { s.hold = t + 50; s.held = 0; s.dir = n.side; return n.side; }
+      }
+      if (d) return step(s, t, y, d > 0 ? UP : DOWN) | (n.ax < 30 && n.box ? n.side ^ 12 : 0);
+    }
+    if (near.length && sub !== 6 && !(f.st === 0x400 && near.every(q => q.due > 14))) return 0; // let the arms sink and be ready
+    // 2. what the bag holds
+    const item = useItem(s, P, t, side, ax, ay); if (item) return item;
+    // 3. strike
+    if (opt.eye && (f.kind === 0x1000 || f.kind === 0x1001)) { // the beholder answers the fifth blow in a row: four, then a step away
+      if (s.chain > 2 || t < s.rest) { if (t >= s.rest) s.rest = t + 55; s.chain = 0; return ay < 14 ? step(s, t, y, dy ? up0 ^ 3 : s.way) : ax < 90 ? side ^ 12 : 0; }
+      if (ax < 66 && ay <= opt.far) return looks !== side && free ? side : t % 9 < 4 ? HIT : 0;
+    }
+    const down = f.st === 0x404, juggled = f.st === 0x400; if (opt.rise && able && free && t > s.next) { const q = foes.find(q => q.z > 20 && q.z < 90 && q.ax < 46 && q.ay <= opt.far && (q.st === 0x206 || q.st === 0x400 && q.vz < 0)); if (q) { s.next = t + 40; return act(s, RISE, q.side); } }
+    if (sub === 6) return ax < 72 && ay <= opt.far ? HIT | side : DASH | side | (ay > opt.far ? dy > 0 ? UP : DOWN : 0); // running
+    if (opt.finish && able && s.chain >= opt.finish && ax < 84 && ay <= opt.far && t > s.next && t - s.chainAt < 14) { s.chain = 0; s.next = t + 55; return act(s, opt.risefin && ax < 50 ? RISE : CHARGE, side); }
+    if (opt.charge && able && free && t > s.next && ay <= opt.far && ax > opt.close && ax < 125 && !down && !all.some(q => q !== f && q.due < 40 && Math.abs(q.py) <= q.T)) { s.next = t + 60; return act(s, CHARGE, side); }
+    if (opt.dash && free && ax > 150 && ay < 50 && t > s.next) return DASH | side;
+    const up = dy > 0 ? UP : DOWN; if (ay > opt.far) return up | (ax > 78 ? side : ax < 40 ? side ^ 12 : 0);
+    if (ax > 66) return side | (ay < opt.lane && !juggled ? up ^ 3 : 0);
+    if (opt.wait && down) return ax < 40 ? (free ? side ^ 12 : 0) : ay < opt.lane && free ? step(s, t, y, dy ? up ^ 3 : s.way) : looks !== side && free ? side : 0;
+    if (free && onLoot(x, y)) return able && t > s.next ? (s.next = t + 60, act(s, CHARGE, side)) : step(s, t, y, s.way); // here the attack button would stoop for it
+    if (looks !== side && free) return side; if (ax < 16 && free) return side ^ 12 | (dy ? up ^ 3 : s.way);
+    if (free && ay < Math.min(opt.far - 1, f.T + 1) && !juggled && t % 40 < 22) return step(s, t, y, dy ? up ^ 3 : s.way);
+    return t % 9 < 4 ? HIT : 0;
+  }
   function useItem(s, P, t, side, ax, ay) { // use what the bag holds, one after the other; 0: nothing to do just now
     if (t < s.cd) return 0; const ring = byte(P + RING), page = byte(P + RING + 1), line = ay <= 9 && ax >= 36 && ax <= 210; // the ring of pictures is open; pages 0 and 1 spells, 2 things
     const tap = (b, wait) => { s.cd = t + wait; s.pause = t + 4; s.press = b; return b; }, full = i => byte(P + COUNT + i) > 0 && byte(P + COUNT + i) < 100;
@@ -4503,6 +4591,7 @@ function makeAuto(ram) {
   function think(p) {
     const s = me[p], P = ME + p * MINE, t = ++s.t;
     if (g(P) !== 0x0101 || gs(P + 98) <= 0) { // choosing, a story picture, or dead: go on, and buy in again after a while
+      if (opt.shake && gs(P + 98) > 0 && g(P) >> 8 === 2 && g(P + 4) === 0x204 && (byte(P + 6) === 0x2c || byte(P + 6) === 0x32)) return [LEFT | HIT, RIGHT, LEFT | JUMP, RIGHT][t >> 1 & 3]; // held, or turned to stone: shake it off
       s.idle++; s.since = t; s.far = -1e9; if (gs(P + 98) <= 0 && s.idle % 420 === 200) api.coin[p] = 8;
       const k = t % 48; return k < 4 ? HIT : k >= 24 && k < 28 && s.idle > 90 ? START : k >= 12 && k < 16 && s.idle > 240 ? RIGHT : 0; // in a shop: on to the next thing, up to the way out
     }
@@ -4510,21 +4599,19 @@ function makeAuto(ram) {
     s.idle = 0; const x = gs(P + 8), y = gs(P + 16); if (Math.abs(x - s.last) > 120) { s.back = false; s.still.clear(); } s.last = x; let best = 0, near = 1e9; // another place
     for (let i = 0; i < FOES; i++) {
       const a = FOE + i * SIZE; if (!live(a)) continue; const q = s.still.get(a); if (q && q[0] > t && Math.abs(q[1] - gs(a + 8)) < 9) continue; // a statue
+      if (g(a + 2) === 0xa04 && t > s.tiny) { if (t - s.since < 200) continue; s.tiny = t + 500; } // small scorpions do no harm and slip away: walk on, unless the way is shut
       const dx = gs(a + 8) - x, dy = gs(a + 16) - y; if (Math.abs(dx) > 420 || Math.abs(dy) > 200) continue;
       const d = Math.abs(dx) + 2 * Math.abs(dy) - (a === s.foe ? 40 : 0); if (d < near) { near = d; best = a; }
     }
     if (best !== s.foe) { s.foe = best; s.low = best ? gs(best + 98) : 0; s.hurt = t; }
+    const foes = foesOf(s, x, y, t), shots = flying(s, x, y); if (shots.length && (!best || near > 170) && g(P + 4) === 0x200) { const all = foes.concat(shots), d = all.some(q => q.due < opt.danger && Math.abs(q.py) <= q.T) ? lane(s, all, y, t) : 0; if (d) { s.since++; return step(s, t, y, d > 0 ? UP : DOWN); } } // nobody near, but something flies
     const loot = !best || near > 170 ? findLoot(s, x, y, t) : null;
     if (loot && (!best || loot[0] < near * .8)) { s.since = t; s.far = x; s.hurt = t; const v = fetch(s, loot, x, y, t); if (v || t < s.pause || s.want) return v; }
     if (best) {
       s.since = t; s.far = x; if (gs(best + 98) < s.low) { s.low = gs(best + 98); s.hurt = t; s.vain = 0; }
       const dx = gs(best + 8) - x, dy = gs(best + 16) - y, side = dx > 0 ? RIGHT : LEFT, ax = Math.abs(dx), ay = Math.abs(dy);
       if (t - s.hurt > 420) { const k = t - s.hurt - 420; if (k > 90) { s.hurt = t; if (++s.vain > 1) { s.vain = 0; for (let i = 0; i < FOES; i++) { const a = FOE + i * SIZE; if (live(a) && g(a + 2) === g(best + 2)) s.still.set(a, [t + 3600, gs(a + 8)]); } } } return (k >> 5 & 1 ? UP : DOWN) | (k % 40 < 20 ? side ^ 12 : side) | (k % 24 < 4 ? JUMP : 0); } // nothing gets through: move about
-      const item = useItem(s, P, t, side, ax, ay); if (item) return item;
-      if (ay > 12) return (dy > 0 ? UP : DOWN) | (ax > 60 ? side : ax < 34 ? side ^ 12 : 0);
-      if (ax > 74) return side;
-      const k = t % 9; if (ax < 18 && t % 60 < 14) return side ^ 12; // too close to reach
-      return (k < 4 ? HIT : 0) | (t % 36 < 3 ? side : 0);
+      return tread(fight(s, P, t, best, x, y, foes, shots), foes.concat(shots));
     }
     const ON = s.back ? LEFT : RIGHT, gone = (x - s.far) * (s.back ? -1 : 1); // nobody here: onwards, around whatever is in the way; a few caves are walked to the left
     if (gone > 6 || gone < -200) { s.far = x; s.since = t; }
@@ -4535,8 +4622,8 @@ function makeAuto(ram) {
     if (k < 250) return ON | (k < 236 ? JUMP : 0); return ON | (k < 320 ? a : b);
   }
   const api = {
-    coin: [0, 0], on, coins() { let v = 0; for (const p of [0, 1]) if (api.coin[p] > 0) { api.coin[p]--; if (on[p]) v |= 1 << p; } return v; }, set(p, v) { on[p] = v; me[p] = fresh(); }, stop() { on[0] = on[1] = false; },
-    step(p, bits) { if (!on[p]) return bits; const v = think(p); return bits || v; } // the player's own hand goes first
+    coin: [0, 0], on, opt, coins() { let v = 0; for (const p of [0, 1]) if (api.coin[p] > 0) { api.coin[p]--; if (on[p]) v |= 1 << p; } return v; }, set(p, v) { on[p] = v; me[p] = fresh(); }, stop() { on[0] = on[1] = false; },
+    step(p, bits) { if (!on[p]) return bits; const P = ME + p * MINE, v = think(p); return bits || (g(P) === 0x0101 ? veto(me[p], v, gs(P + 8), gs(P + 16), me[p].t) : v); } // the player's own hand goes first
   };
   return api;
 }
@@ -4567,7 +4654,7 @@ const GAMES = {
     pad: [[0, 7], [1, 8], [2, 4], [3, 5], [5, 6], [4, 9], [6, 11], [7, 12], [11, 13], ...LEVER_PAD],
     touch: { 7: '공격', 8: '점프', 4: '선택', 5: '사용', 6: '대시', 12: '슬라이딩', 9: '필살', 11: '대공' },
     hint: '방향키로 움직이고 A(공격), S(점프), Z(아이템 선택), X(아이템 사용), D(대시), C(필살기), V(대공), F(슬라이딩), B(메가 크래시)로 조작합니다. 코인은 5, 시작은 1입니다.',
-    help: '아이템과 마법은 선택으로 고르고 사용으로 씁니다. 고르는 동안 점프를 누르면 다음 쪽으로 넘어갑니다. 대시, 필살기(↓↘→ 공격), 대공(↓↑ 공격), 슬라이딩(↓↘→ 점프)은 한 번만 누르면 보는 방향으로 나갑니다. 공격과 점프를 동시에 누르면 나가는 메가 크래시는 주변 적을 모두 치는 대신 체력이 조금 줄어듭니다. 전사처럼 방패를 든 캐릭터는 공격을 누른 채 뒤로 밀면 막습니다. 저장을 누르면 지금 이 순간이 이 기기에 하나 저장되고, 불러오기를 누르면 그 자리에서 이어 합니다. 게임을 껐다 켜도 남아 있습니다. 자동을 누르면 캐릭터가 스스로 싸우며 나아가고, 쓰러지면 코인을 넣고 이어 합니다. 자동 중에 직접 누르면 그동안은 내 조작이 먼저이고, 한 번 더 누르면 꺼집니다.'
+    help: '아이템과 마법은 선택으로 고르고 사용으로 씁니다. 고르는 동안 점프를 누르면 다음 쪽으로 넘어갑니다. 대시, 필살기(↓↘→ 공격), 대공(↓↑ 공격), 슬라이딩(↓↘→ 점프)은 한 번만 누르면 보는 방향으로 나갑니다. 공격과 점프를 동시에 누르면 나가는 메가 크래시는 주변 적을 모두 치는 대신 체력이 조금 줄어듭니다. 전사처럼 방패를 든 캐릭터는 공격을 누른 채 뒤로 밀면 막습니다. 저장을 누르면 지금 이 순간이 이 기기에 하나 저장되고, 불러오기를 누르면 그 자리에서 이어 합니다. 게임을 껐다 켜도 남아 있습니다. 자동을 누르면 캐릭터가 스스로 싸우며 나아갑니다. 적의 공격은 옆으로 비키거나 막고, 필살기와 대공, 슬라이딩, 대시를 섞어 쓰며, 쓰러지면 코인을 넣고 이어 합니다. 자동 중에 직접 누르면 그동안은 내 조작이 먼저이고, 한 번 더 누르면 꺼집니다.'
   },
   wc98: {
     name: '월드컵 98', full: '테크모 월드컵 98', zip: 'twcup98.zip', files: 'twcup98.zip과 stvbios.zip', rom: 'rom-wc98', ee: 'eeprom-wc98', shot: 'shot-wc98', keys: 'keys-wc98', drive: 'rom-wc98', invite: '테크모 월드컵 98 한 판 하자! 링크를 열면 바로 2P로 접속됩니다.',
@@ -5028,7 +5115,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1226.2333';
+const BUILD = '1227.1834';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
