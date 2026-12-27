@@ -52,7 +52,7 @@ dialog p{margin:14px 0 0;font-size:14px}
 body:is(.dnd,.orleg2) :is(#t6,#t12,#t13){width:calc(var(--b)*1.03)}.tb.pill{border-color:var(--hot);color:var(--hot);height:calc(var(--b)*.8);border-radius:var(--b)}.tb.pill.on{color:#1b1200}#t12{bottom:calc(var(--d) + var(--b)*2.3);right:calc(var(--r) + var(--b)*1.11);font-size:calc(var(--b)*.2)}#t13{bottom:calc(var(--d) + var(--b)*3.22);right:calc(var(--r) + var(--b)*2.22)}
 body.orleg2 #t12{font-size:calc(var(--b)*.24)}body.wc98 #t4{right:var(--r);bottom:var(--d)}body.wc98 #t5{right:calc(var(--r) + var(--b)*1.14);bottom:var(--d)}body.wc98 #t6{right:calc(var(--r) + var(--b)*.57);bottom:calc(var(--d) + var(--b)*1.08);width:var(--b);height:var(--b);border-radius:50%}body.wc98 :is(#t9,#t11,#t12,#t13){width:calc(var(--b)*1.03);font-size:calc(var(--b)*.2);bottom:calc(var(--d) + var(--b)*2.2)}body.wc98 #t11{right:calc(var(--r) + var(--b)*1.11)}body.wc98 #t12{right:calc(var(--r) + var(--b)*2.22)}body.wc98 #t13{right:calc(var(--r) + var(--b)*2.22);bottom:calc(var(--d) + var(--b)*1.3)}
 body:is(.oly92,.wind) :is(#t4,#t5){width:calc(var(--b)*1.3);height:calc(var(--b)*1.3)}body:is(.oly92,.wind) #t4{right:var(--r);bottom:calc(var(--d) + var(--b)*.55)}body:is(.oly92,.wind) #t5{right:calc(var(--r) + var(--b)*1.45);bottom:var(--d)}
-#talk{position:absolute;left:50%;top:12%;margin-left:6px;display:flex;align-items:baseline;gap:6px;background:rgba(16,24,38,.82);color:#fff;border:1px solid #7fb2ff;border-radius:3px 12px 12px 12px;padding:2px 9px;pointer-events:none;z-index:2;white-space:nowrap}#talk[hidden]{display:none}#talk small{font-size:10px;color:#9cc4ff;font-weight:700}#talk b{font-size:12.5px;font-weight:600}
+#talk{position:absolute;left:50%;top:12%;margin-left:6px;display:flex;align-items:baseline;gap:6px;background:rgba(16,24,38,.82);color:#fff;border:1px solid #7fb2ff;border-radius:3px 12px 12px 12px;padding:2px 9px;pointer-events:none;z-index:2;width:max-content;word-break:keep-all;line-height:1.35}#talk[hidden]{display:none}#talk small{white-space:nowrap;font-size:10px;color:#9cc4ff;font-weight:700}#talk b{font-size:12.5px;font-weight:600}
 #say{position:absolute;left:50%;top:17%;transform:translateX(-50%);background:rgba(20,23,26,.8);border:1px solid var(--hot);border-radius:6px;padding:4px 14px;font-weight:700;width:max-content;max-width:92%;text-align:center;pointer-events:none;z-index:2}
 #chat{position:absolute;left:50%;top:30%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#fff6da;color:#1b1200;border:2px solid var(--hot);border-radius:14px;padding:8px 18px;pointer-events:none;z-index:2;box-shadow:0 6px 20px #000a;white-space:nowrap}#chat small{font-size:12px;color:#7a5a16}#chat b{font-size:20px}#chat.mine{top:auto;bottom:6%;background:rgba(20,23,26,.85);color:var(--text);border-color:#ffffff40;padding:4px 14px}#chat.mine b{font-size:15px}#chat.mine small{color:var(--dim)}
 #pad .sys{top:max(8px,env(safe-area-inset-top));display:flex;gap:8px}#sysL{left:var(--l)}#sysR{right:var(--r)}
@@ -164,6 +164,7 @@ body.pasha :is(#t4,#t5,#t6).on{color:#fff;border-color:#ffe169;filter:brightness
   <div id="msg" role="status"></div>
   <p>롬은 이 기기에서만 읽습니다. 구글로 로그인했을 때만 내 드라이브에 저장하고, 그 밖에는 어디에도 전송하지 않습니다.</p>
 </dialog>
+<dialog id="nameD"><form method="dialog"><h2>도우미가 뭐라고 부를까요?</h2><p>예: 철수 아빠. 이 이름은 이 기기에만 저장되고 어디에도 보내지 않습니다. 비워 두면 &lsquo;친구야&rsquo;라고 부릅니다.</p><p><input id="nameI" type="text" maxlength="20" autocomplete="off" aria-label="도우미가 부를 이름" style="width:100%;box-sizing:border-box;padding:10px;font:inherit;font-size:16px;background:#fff;color:#111;border:1px solid var(--line);border-radius:6px"></p><button>확인</button></form></dialog>
 <dialog id="netD">
   <div class="top"><h2>친구 초대</h2><button id="nClose">닫기</button></div>
   <p class="step">이 링크를 친구에게 보내세요. 친구가 열면 바로 2P로 접속됩니다.</p><textarea id="nLink" readonly aria-label="초대 링크" style="height:52px"></textarea>
@@ -4653,11 +4654,14 @@ function makeAuto(ram) {
   }
   function chatter(p, h, P, t) { // what a companion in the field would say now; the page has the words
     const c = h.talk ??= { next: t + 150, last: {}, boss: new Map(), calm: t, ally: 0, cart: 0 }, A = ME + (1 - p) * MINE, x = gs(P + 8), y = gs(P + 16);
-    const say = (s, rest, gap = 420) => { if (t < c.next - (gap < 200 ? 270 : 0) || t < (c.last[s] ?? -1e9) + rest) return false; c.last[s] = t; c.next = t + 420; api.news.push({ p, k: 'say', s }); return true; };
-    if (t % 6 || g(P) !== 0x0101) return; if (!c.last.hello) { say('hello', 1e9); return; }
+    const say = (s, rest, gap = 420) => { if (t < c.next - (gap < 200 ? 270 : 0) || t < (c.last[s] ?? -1e9) + rest) return false; c.last[s] = t; c.next = t + (s === 'lore' || s === 'old' || s === 'retro' ? 720 : 420); api.news.push({ p, k: 'say', s }); return true; };
+    const turn = (list, rest) => { for (const s of list.sort((a, b) => (c.last[a] ?? -1e9 + c.dice[a] * 1e6) - (c.last[b] ?? -1e9 + c.dice[b] * 1e6))) if (say(s, rest)) return; }; c.dice ??= { walk: Math.random(), lore: Math.random(), cheer: Math.random(), old: Math.random(), retro: Math.random(), fight: 0 };
+    if (t % 6) return; if (g(P) !== 0x0101) { if (g(P + 4) === 0xc && t < (h.shop || 0) + 3600) for (let a = 0xffd49e - 0x60 * 40; a < 0xffe2de; a += 0x60) if (g(a) === 0x0101 && g(a + 2) >> 8 === 0x14) { turn(['lore', 'cheer', 'old', 'retro'], 900); return; } return; } // the other one is still shopping
+    if (!c.last.hello) { say('hello', 1e9); return; }
     let crowd = 0, any = false, big = 0, bk = 0; for (let i = 0; i < FOES; i++) { const a = FOE + i * SIZE; if (!live(a)) continue; const d = Math.abs(gs(a + 8) - x), full = gs(a + 96); if (d < 300) any = true; if (d < 150) crowd++; if (full >= 150 && d < 320) { big = a; bk = g(a + 2); } }
-    const ah = gs(A + 98), here = g(A) >> 8 > 0, fell = c.ally > 0 && ah <= 0; if (here || fell) c.ally = ah; if (fell) c.next = 0;
+    const ah = gs(A + 98), here = g(A) >> 8 > 0, fell = c.ally > 0 && ah <= 0; if (here || fell) c.ally = ah; if (fell) { c.next = 0; c.dead = true; }
     if (fell && say('down', 600, 100)) return;
+    if (c.dead && here && ah > 0 && say('again', 600, 100)) { c.dead = false; return; }
     if (big) { // a great one
       c.calm = t; let b = c.boss.get(bk); if (!b || t - b.at > 1500) c.boss.set(bk, b = { met: false, low: false, at: t }); b.at = t; b.a = big; const name = bk.toString(16), hp = gs(big + 98), full = gs(big + 96), vx = Math.abs(gs(big + 8) - c.cart); c.cart = gs(big + 8);
       if (!b.met) { if (say('boss' + name, 0, 100)) b.met = true; return; }
@@ -4672,7 +4676,8 @@ function makeAuto(ram) {
     if (crowd >= 4 && say('crowd', 2700)) return;
     let n = 0; for (let i = 0; i < LOOT[2]; i++) { const a = LOOT[0] + i * LOOT[1]; if (g(a) === 0x0101 && light(a) && Math.abs(gs(a + 8) - x) < 160) n++; } if (n >= 3 && say('loot', 3000)) return;
     for (let i = 0; i < BOX[2]; i++) { const a = BOX[0] + i * BOX[1]; if (g(a) === 0x0101 && Math.abs(gs(a + 8) - x) < 130 && say('chest', 3600)) return; }
-    if (any) { c.calm = t; say('fight', 2400); } else if (t - c.calm > 240) say('walk', 2100);
+    const busy = [...c.boss.values()].some(b => t - b.at < 900); // no old tales with a great one about
+    if (any) { c.calm = t; turn(crowd < 3 && !busy ? ['fight', 'cheer', 'lore', 'old', 'retro'] : ['fight', 'cheer'], 2100); } else if (t - c.calm > 200 && !busy) turn(['walk', 'lore', 'cheer', 'old', 'retro'], 1800);
   }
   function helper(p, h, P, t) { // a companion for one life: buys in, takes any character, fights, and does not come back. -1: play on
     if (h.in && g(P + 4) === 0xc) { const v = leaveShop(P, t); if (v >= 0) { h.out = 0; if (t > (h.shop || 0)) api.news.push({ p, k: 'say', s: 'shop' }); h.shop = t + 1200; return v; } } if (h.in) chatter(p, h, P, t);
@@ -4697,6 +4702,58 @@ function makeKicks() {
   return { news: null, stop() { }, step(p, bits) { let v = bits & ~15232; for (const [h, b] of SET) if (bits & h) v |= b; return v; } };
 }
 
+// What the companion says: a man in his forties from Gyeongsang, with a salty tongue for the foes and a warm one for the player.
+// {n} is what he calls the player, {k} the children's names; both are typed in on the device and stay there. A bar parts a long story in two.
+// The history follows the English Wikipedia articles on both Capcom games, the 2013 collection, the CPS-2 board, Mystara and D&D.
+const LINES = {
+  hello: ['행님 왔다! 이 새끼들 다 조지뿌자', '늦어가 미안타! 차가 염병 막히대', '등은 내가 지키주께. 가자, 마!', '{n}, 내 왔다! 인자 걱정 마라', '{n}, 오래 기다렸제? 한판 하자!', '왔다 왔다! 어떤 새끼부터 조지꼬?', '혼자 고생했네. 인자 둘이다!', '밥은 묵고 하나? 자, 가 보자!', '어데 보자… 많네. 딱 몸 풀기 좋다!', '친구 뒀다 뭐 하노. 이럴 때 부르는 기지!', '내 동전 아직 남았다. 끝까지 가자!', '마, 니랑 내랑 붙으믄 무서울 기 없다!'],
+  boss900: ['염병, 전차 아이가! 정면은 안 된데이', '저 지랄 같은 전차! 지나가믄 때리라', '바퀴 달린 새끼 온다! 줄 바꿔라!', '고블린 놈들이 면허도 없이 몰고 댕기네!'],
+  tip900: ['전차 섰다! 기름 던지뿌라, 퍼뜩!', '쫄따구 새끼들부터 치우자', '전차는 점프 공격이나 마법이 직빵이다', '앞에서 얼쩡대지 마라. 받히믄 골로 간다!', '돌아서는 틈에 한 대씩, 욕심내지 마라', '맨 위로 붙어 있으믄 저 새끼 헛지랄이다', '전차도 기름 처묵으믄 별수 없다!'],
+  cart: ['전차 온다, 썅! 맨 위로 붙어라!', '저 미친놈 달려온다! 위로 튀라!', '빵빵! 비키라, 받힌데이!', '또 온다! 위로, 위로!', '음주운전이가, 저 새끼! 위로 피해라!', '돌진한다! 깔리지 마래이!'],
+  boss200: ['뭐고 저 징그러븐 새끼! 뒤로 돌아가자', '점마 꼬리 조심해래이, 우라질!', '사람이가 전갈이가, 하나만 해라!', '와, 꼬리 봐라. 저거 한 방이믄 골로 간다'],
+  tip200: ['앞은 내가 보께. 니는 궁디를 쳐라!', '이 판 깨믄 마법 찬다. 애끼믄 똥 된다!', '뒤집어졌다! 배때기에 기름 던지라!', '꼬리 쳐들믄 바로 빠지라!', '앞에서 붙지 마라. 등짝이 비었다!', '점프로 넘어가가 뒤통수를 후려쳐라!', '둘이 앞뒤로 싸묵자, 알겠제?'],
+  boss300: ['하피 새끼 온다! 대공으로 받아쳐라', '위에 봐라! 닭대가리 온데이!', '날개 달린 기 시끄럽기도 하네!', '치킨 생각나네. 저거부터 잡자!'],
+  tip300: ['날아오르믄 대공 버튼이다, 알겠제?', '서 있지 마라, 이 자슥아! 덮친데이!', '내려왔다! 닭 잡듯이 조지뿌자!', '위에 있을 땐 그림자 보고 피해라!', '내려올 때가 기회다. 기다리라!', '헛손질하믄 덮친다. 침착하이 가자', '저 털 다 뽑아뿌까, 마!'],
+  boss1100: ['텔아린이다! 빨라지믄 냅다 토끼라', '텔아린 저 새끼 보통 아이다. 조심해라', '저 뺀질한 요정 새끼, 오늘 임자 만났다!', '검은 갑옷 저놈아다. 단디 붙자!'],
+  tip1100: ['저 새끼 또 빨라졌다! 슬라이딩으로 튀라!', '빠른 거 끝나믄 그때 조지는 기라', '자빠졌다 아이가! 기름 던지뿌라!', '무리하지 마라. 저놈은 기다리는 기 약이다', '빨라지믄 싸우지 말고 도망! 쪽팔린 거 아이다', '둘 중 하나 쫓기믄, 하나는 뒤를 쳐라!', '칼 막고 나서 바로 한 대! 그거다!'],
+  boss1001: ['비홀더다! 저 눈까리 확 파뿌자', '저 눈깔 괴물, 정면에 서지 마래이!', '눈이 몇 개고 저거… 안경값 많이 들겠네', '둥둥 떠댕기는 저 새끼, 비홀더다!'],
+  tip1001: ['정면 말고 옆줄로 붙어라, 자슥아!', '돌로 굳으믄 버튼 막 눌러뿌라!', '애껴 둔 기름 지금 써라, 마!', '눈 마주치지 마라! 옆으로 돌아라!', '한 대 치고 빠지고, 한 대 치고 빠지고!', '내려앉으믄 그때 몰아쳐라!', '와, 저 침 봐라. 드러버라!'],
+  boss600: ['만티코어다! 꼬리 가시 더럽게 아프데이', '저 똥개 새끼, 흩어져가 치자!', '얼굴은 사람인데 몸은 사자네. 뭐고 저거!', '큰 놈 나왔다! 꼬리부터 봐라!'],
+  tip600: ['또 가시 쏘네, 염병! 위아래로 피해라!', '하나는 끌고, 하나는 치고. 알겠제?', '기름캉 마법, 지금 다 퍼부라!', '멀리 있으믄 더 위험타. 붙어뿌라!', '날아오르믄 밑에 서 있지 마라!', '덩치 큰 새끼는 빈틈도 크다!', '조급하이 하지 마라. 우리가 이긴다!'],
+  boss: ['와 씨, 저 큰 거 봐라. 단디 해라', '보스 새끼다! 애껴 둔 거 꺼내라', '왔네 왔어! 이 판 주인장이다!', '저놈만 잡으믄 된다. 쫄지 마라!', '덩치만 컸지 별거 있겠나? …있겠네'], tip: ['자빠지믄 기름 확 던지뿌라!', '한 대 치고 옆으로 빠지라, 마!', '마법 애끼다 똥 된다! 써라!', '같은 줄에 오래 서지 마라!', '패턴 있다. 보고 나서 들어가라!', '둘이 앞뒤로 싸묵자!', '욕심내다 맞는다. 두 대만 치고 빠지라!', '물약 있으믄 미리 무 놔라!', '무서울 거 없다. 니 뒤에 내 있다!', '슬라이딩으로 뒤로 빠지믄 등짝이 빈다!'],
+  finish: ['다 잡았다! 저 새끼 끝내뿌라!', '쪼매만 더! 아주 작살을 내자!', '점마 비틀거린다! 조지라!', '마지막이다! 숨도 쉬게 하지 마라!', '피 없다, 저 새끼! 지금이다!', '이기 끝이다! 다 퍼부라!', '어데 도망가노! 끝장을 보자!', '한 방이믄 간다! 정신 단디!'],
+  won: ['봤나, 이 새끼야! 우리가 이깄다!', '직이네! 니 쫌 하네, 자슥!', '아이고 허리야… 욕봤데이!', '이 맛에 오락실 댕겼다 아이가!', '{n}, 방금 그거 예술이었다!', '손 안 죽었네! 왕년에 날렸제?', '크으, 막걸리 한 사발 땡긴다!', '이래 잘하믄서 뭘 걱정했노?', '우리 둘이믄 못 잡을 놈이 없다!', '하이파이브 함 하자! 짝!', '저 큰 놈을 잡았네. 오늘 운수 대통이다!', '봐라, 포기 안 하이 되제?'],
+  fire: ['앗 뜨거, 썅! 슬라이딩으로 피해라!', '불 떨어진데이! 퍼뜩 튀라!', '머리 위 조심! 불덩이다!', '눈썹 다 타겠네! 피해라!', '서 있으믄 구워진다! 뛰라!', '저 새끼 불 지르네, 119 불러라!'],
+  hurt: ['니 피 없다, 이 자슥아! 뒤로 온나', '염병, 쫌 빠지 있어라! 내가 막으께', '물약 무라! 뒤지고 싶나!', '무리하지 마라. 쉬는 것도 실력이다', '내 뒤에 딱 붙어라. 숨 쫌 돌리라', '괘안타, 아직 안 끝났다! 천천히!', '{n}, 내가 버티께. 물약부터 무라!', '피 쪼매 남았다! 맞지만 마라!', '위험타! 멀찍이서 던지기만 해라!', '한 대만 더 맞으믄 간다! 조심!'],
+  mine: ['으윽, 우라질… 내도 오래 몬 버틴다!', '아이고 내 죽네! 물약 내 좀 도!', '이 새끼들이… 내 아직 안 죽었다!', '나이 묵으이 한 대가 아프네, 썅!', '아야야… 파스 있나?', '내 쓰러져도 니는 끝까지 가라!', '피가 바닥이다! 엄호 쫌 해도!', '아이고 삭신이야… 그래도 간다!'],
+  down: ['와 이라노! 퍼뜩 일나라, 자슥아!', '이런 염병! 코인 넣고 퍼뜩 온나!', '괘안타, 누구나 넘어진다. 다시 온나!', '니 자리 비워 놓으께. 퍼뜩 온나!', '그 새끼는 내가 갚아 주께!', '기죽지 마라! 인생도 이어 하기다!', '{n}, 아직 끝 아이다! 일나라!', '한 번 죽은 거 갖고 뭘! 동전 있다 아이가!', '아깝다! 거의 다 됐는데! 다시!', '내가 시간 끌게! 천천히 온나!'],
+  again: ['그래, 그래 일나는 기다!', '왔나! 그 새끼 저깄다. 갚아 주자!', '역시 니는 끈질기다. 그기 좋다!', '돌아왔네! 인자 진짜 시작이다!', '넘어지도 또 일나믄 이긴 기다', '이 집념, 존경스럽다 마!', '살아왔네! 천천히, 하나씩 가자', '봐라, 니는 다시 일나는 사람이다'],
+  crowd: ['새끼들 억수로 몰려온데이! 등 맞대자!', '바퀴벌레가, 와 이리 많노! 쓸어뿌라!', '둘러싸인다, 썅! 슬라이딩으로 빠지라!', '줄을 서라, 줄을! 하나씩 조지 주께!', '명절 고속도로가, 와 이리 바글바글하노!', '한쪽부터 치우자! 가운데 서지 마라!', '필살기로 한 방에 쓸어뿌라!', '아이고 시끄러버라! 다 눕히자!', '포위되기 전에 옆으로 빠지라!', '많다고 쫄지 마라. 다 허수아비다!'],
+  loot: ['떨어진 거 슬라이딩으로 쓸어 담아라!', '돈이다! 이 맛에 싸우는 기지', '바닥에 돈 있다! 먼저 줍는 놈이 임자다!', '백 원짜리라도 줍는 기 습관이다', '챙기라! 상점 가믄 다 쓸 데 있다', '땅 파도 십 원 안 나온다. 다 주워라!', '와, 월급날 같네!', '줍다가 맞지는 말고, 알겠제?'],
+  chest: ['상자다! 냅다 뚜드리라', '저 상자 함 까 보자!', '뭐 들었을꼬? 두근두근하네', '택배 왔다! 뜯어 보자!', '상자는 그냥 지나치는 거 아이다', '함정일지도 모른다. 그래도 까야제!', '제발 좋은 거 쫌 나와라!'],
+  shop: ['내 먼저 나가께. 물약캉 기름 챙기라!', '더럽게 비싸네! 기름만 넉넉히 사라', '천천히 골라라. 내는 밖에서 담배… 아, 끊었다', '물약이 먼저다. 살아야 싸우제!', '아지매, 쫌 깎아 주이소! …안 되네', '장은 니가 봐라. 내 짐 들어 주께', '기름은 보스용이다. 많을수록 좋다!', '이쁜 거 말고 쓸 거 사래이!'],
+  fight: ['같은 줄에 서지 마라, 뒤진데이!', '뛰어드는 새끼는 대공으로 받아쳐라!', '대시로 붙어가 먼저 후려쳐라!', '활 쏘는 저 얍삽한 새끼부터 잡자!', '하나씩 단디 조지자!', '기름은 보스 때 쓰게 애껴라, 알겠제?', '어데 덤비노, 이 새끼들이!', '눕혔으믄 일나기 전에 자리 잡아라!', '맞기 전에 때리라. 그기 방어다!', '방패 든 놈은 뒤로 돌아가라!', '구석에 몰리지 마라. 뒤를 비워 둬라!', '옳지! 그래 치는 기다!', '왼쪽은 내가 보께, 오른쪽 부탁한데이!', '손목에 힘 빼라. 오래 해야제', '콤보 좋다! 계속 눌러라!', '마, 느그 엄마 걱정하신다! 집에 가라!', '슬라이딩으로 파고들어 봐라. 직인다!', '한 놈 간다! 다음!', '이 새끼는 내 꺼다! 손대지 마라!', '아이고, 덤비는 꼬라지 봐라!', '헛손질 마라. 붙어서 때리라!', '니가 띄우믄 내가 받아치께!', '눈 크게 떠라! 뒤에도 있데이!', '메가 크래시는 피 깎인다. 급할 때만 써라', '점프만 하믄 받아맞는다. 섞어 써라!', '대충 하는 거 같아도 다 보고 있다, 내', '좋다, 이 박자다! 그대로!', '야들은 몸풀기다. 힘 빼고 가자', '귀때기를 확! 이리 안 오나!', '칼 든 놈보다 던지는 놈이 더 얄밉다!'],
+  walk: ['와 이리 조용하노… 기분 더럽네', '가자, 앞은 내가 보께', '니 괘안나? 뒤지지만 마라', '싸우기 전에 아이템 함 봐라', '우리 쫌 잘 맞네, 맞제?', '끝나고 국밥에 소주 한 잔 하자', '이 길이 맞나? 뭐, 가 보믄 알겠제', '경치 좋네. 괴물만 없으믄 딱 좋은데', '허리 함 펴고, 물 한 모금 무라', '눈도 쫌 쉬어 주라. 깜빡깜빡!', '배고프네. 돼지국밥 생각난다', '밀면도 땡기고, 순대에 막장도 땡기고…', '발소리 들리나? 뭐 온다…', '오른쪽으로 쭉 가믄 된다. 원래 그렇다', '손가락 안 아프나? 함 주물러라', '조용할 때 숨 돌리는 기다', '이래 걷고 있으이 소풍 온 거 같네', '비 오는 날엔 파전인데, 여는 비도 안 오네', '니랑 댕기믄 심심할 틈이 없다', '다음 놈은 뭐가 나올라나?', '신발 끈 묶었나? 가자!', '자세 봐라, 거북목 된다! 허리 펴라!', '길 갈라지믄 니가 골라라. 내는 따라간다', '문 뒤에 꼭 뭐 있더라. 조심하자', '노래 한 자락 하까? …참으께', '이 동네 집값은 얼마나 할꼬?', '갑옷 입고 걸을라 카이 무릎이 쑤시네', '아까 그놈은 진짜 얄미웠제?', '천천히 가도 된다. 급할 거 없다', '자, 다음 동네로 가 보입시더!'],
+  cheer: ['오늘도 욕봤데이. 여선 다 잊고 놀자', '{n}, 니 잘하고 있다. 진짜로', '사는 기 팍팍하제? 내도 그렇다', '힘들 땐 힘들다 캐라. 내 듣고 있다', '괘안타. 다 지나간다, 이것도', '하루에 한 시간은 니 시간 해도 된다', '남들 신경 쓰지 마라. 니 속도가 맞다', '니가 버틴 하루하루가 다 훈장이다', '어깨가 무겁제? 여서는 내리놔라', '완벽할 필요 없다. 오늘도 해냈으믄 됐다', '실수 좀 하믄 어떻노. 또 하믄 되지', '{n}, 요새 잠은 잘 자나?', '밥은 꼭 챙기 무라. 그기 제일이다', '사십 대가 원래 제일 바쁘다. 니만 그런 거 아이다', '위에서 치이고 밑에서 치이고… 안다, 그 맘', '열심히 산 거, 내가 안다', '울고 싶으믄 울어도 된다. 갑옷이 가려 준다', '오늘 안 풀렸으믄 내일 풀린다', '쉬는 거에 미안해하지 마라. 충전이다', '니 없으믄 안 돌아가는 데가 많제? 그만큼 귀한 기라', '몸이 재산이다. 검진은 받았나?', '한숨 크게 함 쉬고. 후우… 됐다, 가자!', '잘나가는 놈 부러버할 거 없다. 니도 멋지다', '인생 원코인이라 카지만, 하루는 매일 새로 준다', '지금까지 온 것만 해도 대단한 기다', '걱정은 내일의 니한테 맡기고, 지금은 놀자', '니 웃는 거 보이 내도 좋네', '힘 빼고 해도 된다. 여선 아무도 뭐라 안 한다', '누가 뭐라 캐도 내는 니 편이다', '고맙데이. 같이 싸워 줘서', '마음이 복잡할 땐 고블린이 약이다', '늦었다 싶을 때가 진짜 늦었… 농담이다! 안 늦었다!', '오늘 하루 어땠노? 여서 다 털고 가라', '흰머리? 그거는 경험치다, 경험치!', '사십 넘으믄 버티는 놈이 고수다', '작은 거 하나 해낸 것도 해낸 기다', '니가 쉬어야 옆 사람도 웃는다', '힘든 날은 이래 때리 부수는 기 최고다', '{n}, 니는 생각보다 훨씬 강하다', '내일 또 힘들믄, 또 온나. 내 여 있다', '비 온 뒤에 땅 굳는다 카대. 맞는 말이더라', '남 챙기느라 니를 까묵지 마라', '말 안 해도 안다. 오늘 고생 많았제', '혼자 다 짊어지지 마라. 반은 내 도', '천천히 가는 것도 가는 기다'],
+  dad: ['{k} 아빠, 오늘도 돈 버느라 욕봤데이', '{k}, 아빠 이래 잘 싸우는 거 알라나?', '{k} 아빠 노릇, 그거 아무나 하는 거 아이다', '언제 {k}캉 같이 함 해 봐라. 좋아할 끼다', '{k}한테는 니가 제일 센 용사다', '애들 금방 큰다. 오늘 함 꽉 안아 주라', '집에 가믄 {k} 이름 함 크게 불러 주라', '아빠도 놀 줄 알아야 애들도 잘 논다', '{k} 웃는 얼굴 생각하믄 힘 나제?', '아빠라고 다 아는 척 안 해도 된다. 내도 모른다', '니도 누군가의 귀한 아들이다. 잊지 마라', '{k} 크믄 이 게임 물려주라. 가보다, 가보!', '좋은 아빠 될라꼬 애쓰는 거, 그기 벌써 좋은 아빠다', '애들 재우고 하는 한 판, 이기 꿀맛이제?', '96년이믄 니 중학생쯤 됐겠네. 세월 참…', '애들은 아빠 등 보고 큰다. 니 등 든든하다', '{k} 자나? 소리 쫌 줄이라, 깨겠다', '주말엔 {k}캉 떡볶이 무러 가라', '애들이 말 안 들어도, 니도 그랬다 아이가', '{k} 아빠는 넘어져도 일나는 사람이다'],
+  old: ['백 원짜리 하나 쥐고 오락실 가던 때 생각나나?', '기계 위에 동전 올려놓고 줄 섰다 아이가', '엄마한테 잡혀서 귀 땡기 나간 적 있제?', '오락실 아저씨 눈치 보믄서 구경만 하던 놈, 내다', '잘하는 형아 뒤에 서서 배웠제. 그기 공략집이었다', '문방구 앞 쪼그려 앉아서 하던 게임기, 기억나나?', '남은 피로 이어 하라꼬 넘겨주던 형들, 멋있었다', '시험 끝난 날은 무조건 오락실이었제', '떡볶이 사 묵을 돈으로 한 판 더 했다 아이가', '넷이 붙어 앉으믄 어깨가 다 끼었다. 그기 재미였제', '비디오 가게, 만화방, 오락실. 그기 우리 놀이터였다', '삐삐 차고 댕기던 시절이네, 진짜', '카세트 테이프 늘어질 때까지 들었제', '학원 간다 카고 오락실 간 적 있나? 솔직히 말해라', '끝판 깨는 놈 나오믄 동네 구경거리였다', '동전 다 쓰고 집에 걸어가던 길, 와 그리 멀던지', '레버 잡던 손에 굳은살 배기던 때다', '토요일 오후 오락실 냄새, 아직 기억난다', '친구 놈하고 물약 갖고 싸우다 절교할 뻔했다', '그때 그 친구들, 다 뭐 하고 사는고', '전화라도 함 해 봐라. 반가버할 끼다', '화면 앞에 얼굴 박고 하믄 눈 나빠진다꼬 혼났제', '그때는 끝판이 세상 끝인 줄 알았다', '지금은 전화기로 이걸 하네. 세상 좋아졌다', '한 판에 백 원. 지금 생각하믄 싸게 행복했다', '공략 적은 공책, 친구끼리 돌려 봤다 아이가', '이름 세 글자 남길라꼬 목숨 걸었제', '밤에 누우믄 천장에 게임 화면이 보이더라', '그 시절 우리, 참 겁도 없고 신났다', '몸은 늙어도 손가락은 기억하네. 신기하제?'],
+  lore: ['이 게임, 1996년 2월에 일본서 먼저 나왔다|벌써 삼십 년 된 기다. 우리도 늙었네', '이거 앞에 1편이 있다. 타워 오브 둠, 1994년 거|이 게임은 그 뒷이야기다', '1편은 전사, 엘프, 성직자, 드워프 넷뿐이었다|도적하고 마법사는 여서 새로 들어온 기라', '오락실에선 넷이 한꺼번에 했다|넷이서 물약 갖고 싸우는 재미가 있었제', '캐릭터마다 모습이 두 벌씩 있다|그래서 둘이 같은 직업을 골라도 되는 기라', '전사 이름이 원래 크라서스다|둘째 전사는 재러드고. 멋있제?', '엘프 이름은 루시아다|둘째는 카일라고. 이름도 이쁘네', '드워프 이름이 딤스데일이다|둘째는 헨델. 음악가 아이다!', '성직자 이름은 그렐던, 둘째는 마일스다', '도적 이름은 모리아, 둘째는 섀넌이다|이름은 이뻐도 손버릇이 나쁘다', '마법사 이름은 사이어스, 둘째는 드레이븐이다', '1편 끝판왕이 데이모스라는 리치였다|근데 그놈이 꼭두각시였다 카네. 뒤에 딴 놈이 있었던 기라', '흑막은 신이라는 마녀다|근데 정체가 몇백 년 묵은 붉은 용이란다, 염병!', '신이 깨울라 카는 괴물이 또 있다|이름이 그냥 "더 핀드", 마귀다. 무섭제?', '이 세계 이름이 미스타라다|원래는 "알려진 세계"라꼬 불렀단다', '미스타라는 두 사람이 지들끼리 놀라꼬 만든 세계다|1970년대에 만든 기 여까지 온 기라. 대단하제', '미스타라라는 이름은 1991년에 처음 나왔단다|잡지 독자 편지 코너에서. 웃기제?', '원조 던전 앤 드래곤은 1974년에 나왔다|종이하고 주사위로 하던 놀이다', '던전 앤 드래곤 만든 사람이 가이객스하고 아네슨이다|두 양반 덕에 우리가 이래 논다', '던전 앤 드래곤이라는 이름, 누가 골랐게?|가이객스 두 살배기 딸내미가 골랐단다. 직이제?', '원조 던전 앤 드래곤은 첫해에 천 부쯤 팔렸단다|시작은 다 쪼깨난 기다. 기죽지 마라', '원조 상자엔 얇은 책 세 권이 들었단다|만드는 데 이천 달러쯤 들었다 카대', '2004년까지 해 본 사람이 이천만 명이라 카더라|두 살배기 안목이 보통 아이다', '원래 호빗이라 캤는데 하플링으로 바꿨단다|톨킨 쪽에서 뭐라 캐서. 저작권이 무섭제', '여 마법은 미리 외워 놓고 쓰는 방식이다|잭 밴스라는 소설가 이야기에서 따온 기란다', '여 나오는 트롤은 폴 앤더슨 소설 영향을 받았단다|소설 많이 읽은 양반들이 만든 기라', '캡콤이 던전 앤 드래곤 허락을 받은 기 90년대 초다|일본 본사가 애묵으이 미국 지사가 나섰단다', '1편은 게임보다 이야기를 먼저 썼단다|1992년 1월에 만나가 그래 하기로 한 기라', '이야기 쓴 사람이 알렉스 히메네즈라 카는 양반이다|원래 던전 앤 드래곤에 미친 사람이었단다', '그 작가가 동네 친구들캉 이 모험을 먼저 해 봤단다|친구들 반응 보고 고쳤다 카네. 친구가 최고다', '1편은 처음에 버튼 두 개로 할라 캤단다|아이템 고를라꼬 네 개로 늘린 기라', '갈림길은 옛날 게임에서 배운 기란다|세이어스 퀘스트라꼬, 길 고르는 게임이 있었다', '치고 패는 방식은 골든 액스에서 배웠다 카더라|그것도 많이 했제?', '그림은 니시무라 키누가 맡았다|1편도 2편도 그 사람이다. 솜씨 보소!', '음악은 코다 마사토라는 사람이 만들었다|소리 함 키워 봐라. 괜찮제?', '1편 만든 사람 중에 카미타니 조지가 있다|그 이름 기억해 둬라. 대단한 양반이다', '선택하고 사용 버튼이 1편하고 거꾸로다|1편 하던 사람들 많이 헷갈렸을 끼다', '여는 끝이 하나가 아이다|길도 갈라지고 결말도 여러 개다. 또 해야제?', '한 판에 모든 길을 다 볼 수는 없다|안 가 본 길은 다음에 가 보자', '마법사만 여는 상자에 특별한 지팡이가 있단다|그거 들고 가믄 마지막에 큰 기술이 나온다 카대', '그 마지막 큰 기술 쓸라믄|다 합쳐서 경험치 백만이 넘어야 된단다. 아이고야', '여 장화, 장갑, 반지는 몇 대 맞으믄 깨진다|맞고 댕기믄 손해다. 알겠제?', '마지막 칸엔 괴물 가죽이나 눈알도 들어간다|비홀더 눈깔 같은 거. 드럽지만 쓸모 있다', '메가 크래시는 힘이 센 대신 니 피도 깎인다|만든 놈들도 공짜는 싫었던 기라', '1996년 4월에 일본 오락실 인기 6위였단다|그 시절 6위믄 대단한 기다', '1편은 1994년 3월 일본에서 2위까지 올랐단다', '2008년에 영국 잡지가 오락실 게임 16위로 뽑았다|추억만은 아이라는 기지', '2014년엔 던전 앤 드래곤 게임 9위에도 들었단다|나온 지 이십 년 가까이 됐는데 말이다', '프랑스 잡지는 95점을 줬단다|점수 짠 놈들도 이거는 인정한 기라', '캡콤 옆으로 가는 액션 게임 끝물에 나온 기다|이거 뒤로는 배틀 서킷 하나뿐이라 카더라', '이거 돌리는 기판이 CPS-2라는 기다|1993년에 나왔고, 첫 게임이 슈퍼 스트리트 파이터 2였다', 'CPS-2 기판 안에는 배터리가 들어 있다|그거 다 닳으믄 게임이 죽어뿐다. 자살 배터리라 캤다', '죽은 기판은 캡콤에 돈 주고 살려야 됐단다|복사 막을라꼬 그래 지독하게 만든 기라', '2001년에 암호를 푼 사람들이 나왔다|덕분에 죽은 기판도 살아났제. 고마운 놈들이다', '그 암호 원리는 2007년에야 다 밝혀졌단다|십 년 넘게 버틴 기다. 독하제?', '2016년엔 죽은 기판 살리는 방법도 나왔다|사랑받는 게임은 안 죽는다 아이가', 'CPS-2 마지막 게임은 2003년에 나왔다|하이퍼 스트리트 파이터 2. 십 년을 우려묵었네', '캡콤이 기판 배터리 갈아 주던 기|2019년 2월에 끝났단다. 오래도 해 줬제', '1999년 3월에 새턴으로 1편 2편이 같이 나왔다|시디 두 장짜리로, 일본에서만', '새턴판은 둘이서만 할 수 있었다|넷이 해야 제맛인데. 아깝제?', '새턴판은 램 카트리지를 꽂아야 됐단다|귀찮아도 다들 꽂았제', '새턴판 읽는 시간이 끔찍했다 카더라|기다리다 국밥 한 그릇 묵고 왔을 끼다', '플레이스테이션으로도 낼라 카다가 접었단다|나왔으믄 친구 집에서 밤새웠을 낀데', '2013년에 1편 2편 묶어서 다시 나왔다|아이언 갤럭시라는 데서 만들었단다', '일본 플레이스테이션 3판은 캡콤이 직접 손봤단다|옛날 만든 사람들이 다시 모였다 카대', '이 게임 책도 있었다|1996년 6월에 공략하고 그림 모아서 나왔단다', '나라 이름이 다로킨이다|1편에서도 괴물들이 여를 에워쌌었제', '1편에서 우리를 보낸 양반이 코윈 린턴이다|장사꾼 대장이란다. 지는 안 싸우고!', '1편에도 비홀더하고 그림자 엘프가 나온다|이 새끼들, 두 번째 해묵는 기다', '1편엔 숨은 보스로 큰 붉은 용이 있었다|플레임윙이라꼬, 안 싸우고 지나가도 됐단다', '이야기 끝에 하늘배가 폭탄을 떨어뜨린단다|마지막은 화끈하이 끝내는 기라', '이름은 여섯 글자까지 넣을 수 있다|친구 놈 욕 적는 놈 꼭 있었제', '캡콤이 던전 앤 드래곤 허락받으믄서|비홀더 나오는 다른 게임도 옮겨 줬단다. 눈깔 인연이다', '던전 앤 드래곤 전투는 원래|1971년 병정놀이 규칙에서 나왔단다. 뿌리가 깊제', '아네슨이 만든 블랙무어라는 놀이가 있었다|레벨하고 경험치가 거서 나온 기란다'],
+  retro: ['보글보글 해 봤제? 둘이서 백 판까지|혼자 깨믄 진짜 끝이 안 나와서 친구 꼭 있어야 됐다', '스트리트 파이터 2 처음 봤을 때 기억나나?|장풍 한 번 쏠라꼬 손목 다 나갔다 아이가', '장풍 쏘는 놈만 있으믄 다 류 아이믄 켄이었제', '가일 하는 놈은 꼭 앉아가 기다렸다. 얍삽하이!', '춘리 백열각, 버튼 부서지게 뚜드렸제', '갤러그 비행기 일부러 뺏기고 도로 찾아서|두 대로 쏘던 거, 그기 고수의 길이었다', '파이널 파이트 해거 시장님, 기억나나?|시장이 웃통 벗고 파이프 들고 댕기던 게임', '드럼통 부수믄 통닭 나오던 거, 위생이 참…', '캐딜락 앤 다이노소어, 그거 우리 동네 1등이었다|무스타파 할라꼬 서로 자리싸움했제', '더블 드래곤 끝판 깨믄 둘이 싸우야 됐다|거서 우정 깨진 놈 많다, 진짜', '골든 액스에서 난쟁이 발로 차가 물약 뺏던 거!|지금 생각하믄 우리가 도둑놈이었다', '테트리스 긴 막대기 기다리다 청춘 다 갔다', '스노우 브라더스, 눈덩이 굴려서 한 방에 쓸던 맛!', '마계촌은 갑옷 벗겨지믄 빤스 바람이었제|그 꼴로 뛰는 기 와 그리 웃기던지', '너구리 게임, 압정 밟고 죽던 거 기억나나?', '방구차, 연막 뿌리믄서 도망 댕기던 거 있제?', '올림픽 게임은 자로 튕기는 놈이 1등이었다|아저씨한테 걸리믄 쫓겨났고', '1942, 1945… 비행기로 동네 하늘 다 지켰다', '비행기 게임에서 폭탄 애끼다 죽는 놈, 그기 내다', '라이덴 보라색 레이저, 휘감기는 기 끝내줬제', '천지를 먹다 2, 만두 묵을라꼬 싸웠다 아이가|장비 잡으믄 든든했제', '삼총사맨치로 붙어 앉아가 캡틴 코만도 했제|아기가 로봇 타고 댕기던 거, 기억나나?', '킹 오브 파이터즈는 팀 짜는 거부터 자존심이었다', '쿄하고 이오리, 니는 누구 편이었노?', '이오리 손동작 따라 하던 놈, 반에 꼭 있었다', '사무라이 쇼다운, 칼 한 방에 피 반 토막 났제', '아랑전설 테리 모자 던지는 거, 멋있었다 아이가', '용호의 권에서 약 올리믄 상대 기가 깎였제|진짜로 싸움 난 적도 있다', '철권 처음 봤을 때 진짜 사람인 줄 알았다', '철권 화랑 나왔을 때 우리나라 사람이라꼬 난리였제', '풍신권 연습한다꼬 백 원짜리 탑을 쌓았다', '버추어 파이터, 네모난 얼굴인데도 신기했제', '메탈 슬러그, 포로 구해 주믄 총 주고 갔제|수염 긴 할배들, 고마웠다', '헤비 머신건! 그 목소리 아직 귀에 들린다', '퍼즐 버블은 누구캉 해도 재밌었제', '땅따먹기 게임, 선 긋다 잡히믄 심장 떨어졌제', '원더보이, 배고파서 과일 묵으믄서 뛰던 놈', '팩맨 귀신 네 마리한테 쫓기던 거, 그기 인생이다', '동키콩 통 뛰어넘던 거, 단순해도 재밌었제', '펭귄 얼음 밀던 게임, 그것도 은근히 어려벘다', '총 게임 할 땐 화면 밖에 쏴야 장전됐제|팔 빠지는 줄 알았다', '펌프 처음 나왔을 때, 구경꾼이 더 많았다|니도 몰래 연습했제?', '노래방 기계 있던 오락실, 오백 원에 두 곡이었나?', '인형 뽑기에 갖다 바친 돈이믄 인형 가게 차렸다', '운전 게임은 백 원 더 비싸서 구경만 했제', '킹 오브 드래곤즈, 원탁의 기사… 이런 거 좋아했제?|칼 들고 몰려댕기는 건 다 캡콤이었다', '에일리언 대 프레데터, 셋이 붙어서 했제|소리가 커서 오락실이 떠나갈 듯했다', '너는 뭐 제일 잘했노? 내는 구경을 제일 잘했다', '오락실 제일 구석 자리 게임, 그기 진짜 숨은 명작이다', '버튼 하나 고장 난 기계, 그걸로도 깨는 놈 있었다', '오락실 불 꺼질 때까지 하던 놈, 지금 뭐 할라나', '게임 이름도 모르고 했다. 그림만 보고 불렀제', '영어 한 글자 몰라도 인서트 코인은 다 알았다', '끝판 보스 얼굴 본 적 있는 놈이 반에서 스타였다', '한 판만 더, 한 판만 더 하다가 해 졌제'],
+  bye: ['에라이 염병… 뒤를 부탁한데이!', '내는 여까진갑다… 저 새끼들 꼭 조지라!', '미안타… 국밥은 니가 사라…', '{n}, 니는 끝까지 가라! 꼭이다!', '아이고… 잠깐 누웠다 가께. 또 불러라!', '즐거웠데이… 버튼 누르믄 또 오께!', '무릎이… 무릎이 나갔다… 먼저 간데이', '울지 마라, 자슥아… 동전 넣으믄 또 온다!']
+};
+// Every group is dealt like a pack of cards: nothing comes twice before all of it has been said, not even after the page was closed.
+function makeTalker(load, keep) {
+  let deck = {}; try { deck = JSON.parse(load('talkDeck') || '{}') || {}; } catch { deck = {}; }
+  const own = k => Object.hasOwn(LINES, k) ? k : k.startsWith('boss') ? 'boss' : k.startsWith('tip') ? 'tip' : '';
+  const name = () => (load('talkName') || '').trim();
+  const kids = () => { const m = name().match(/^(.+?)\s*(?:아빠|아부지|아버지)$/); if (!m) return ''; return m[1].split(/[\s,·&]+/).filter(Boolean).map(w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '이' : ''); }).join(', '); };
+  function draw(k) {
+    const all = LINES[k], N = all.length; let d = deck[k]; if (!d || d.n !== N || !Array.isArray(d.q) || !Array.isArray(d.r)) d = { n: N, q: [], r: [] }; // q: still to come, r: said lately
+    if (!d.q.length) { const mix = q => { for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; } return q; }, late = new Set(d.r), ids = all.map((_, i) => i); d.q = mix(ids.filter(i => late.has(i))).concat(mix(ids.filter(i => !late.has(i)))); } // what was said last comes back last
+    const i = d.q.pop(); d.r.push(i); if (d.r.length > N >> 1) d.r.shift(); deck[k] = d; keep('talkDeck', JSON.stringify(deck)); return all[i];
+  }
+  return { name, next(k) { k = own(k); if (!k) return []; const c = kids(); if (k === 'cheer' && c && Math.random() < .35) k = 'dad'; return draw(k).split('|').map(s => s.replaceAll('{k}', c).replaceAll('{n}', name() || '친구야')); } };
+}
 // The machines in the hall and everything on the page that differs from one game to the other.
 // act: [label, player bit or 'c' for the coin, P1 key, P2 key, gamepad text]; pad: gamepad button to player bit;
 // touch: labels of the on-screen buttons by player bit; rom, ee, shot: names in this browser's storage; drive: mark on the file in Google Drive.
@@ -4717,7 +4774,7 @@ const GAMES = {
     pad: [[0, 7], [1, 8], [2, 4], [3, 5], [5, 6], [4, 9], [6, 11], [7, 12], [11, 13], ...LEVER_PAD],
     touch: { 7: '공격', 8: '점프', 4: '선택', 5: '사용', 6: '대시', 12: '슬라이딩', 9: '필살', 11: '대공' },
     hint: '방향키로 움직이고 A(공격), S(점프), Z(아이템 선택), X(아이템 사용), D(대시), C(필살기), V(대공), F(슬라이딩), B(메가 크래시)로 조작합니다. 코인은 5, 시작은 1입니다.',
-    help: '아이템과 마법은 선택으로 고르고 사용으로 씁니다. 고르는 동안 점프를 누르면 다음 쪽으로 넘어갑니다. 대시, 필살기(↓↘→ 공격), 대공(↓↑ 공격), 슬라이딩(↓↘→ 점프)은 한 번만 누르면 보는 방향으로 나갑니다. 공격과 점프를 동시에 누르면 나가는 메가 크래시는 주변 적을 모두 치는 대신 체력이 조금 줄어듭니다. 전사처럼 방패를 든 캐릭터는 공격을 누른 채 뒤로 밀면 막습니다. 저장을 누르면 지금 이 순간이 이 기기에 하나 저장되고, 불러오기를 누르면 그 자리에서 이어 합니다. 게임을 껐다 켜도 남아 있습니다. 자동을 누르면 캐릭터가 스스로 싸우며 나아갑니다. 적의 공격은 옆으로 비키거나 막고, 필살기와 대공, 슬라이딩, 대시를 섞어 쓰며, 쓰러지면 코인을 넣고 이어 합니다. 자동 중에 직접 누르면 그동안은 내 조작이 먼저이고, 한 번 더 누르면 꺼집니다. 혼자 할 때 2P 도우미를 누르면 무작위 캐릭터가 2P로 들어와 함께 싸우고, 싸우는 동안 짧은 말로 공략을 일러 주고, 상점에서는 바로 나가며, 쓰러지면 그대로 물러납니다. 그 사이에 친구가 들어오면 친구가 그 캐릭터를 이어서 합니다.'
+    help: '아이템과 마법은 선택으로 고르고 사용으로 씁니다. 고르는 동안 점프를 누르면 다음 쪽으로 넘어갑니다. 대시, 필살기(↓↘→ 공격), 대공(↓↑ 공격), 슬라이딩(↓↘→ 점프)은 한 번만 누르면 보는 방향으로 나갑니다. 공격과 점프를 동시에 누르면 나가는 메가 크래시는 주변 적을 모두 치는 대신 체력이 조금 줄어듭니다. 전사처럼 방패를 든 캐릭터는 공격을 누른 채 뒤로 밀면 막습니다. 저장을 누르면 지금 이 순간이 이 기기에 하나 저장되고, 불러오기를 누르면 그 자리에서 이어 합니다. 게임을 껐다 켜도 남아 있습니다. 자동을 누르면 캐릭터가 스스로 싸우며 나아갑니다. 적의 공격은 옆으로 비키거나 막고, 필살기와 대공, 슬라이딩, 대시를 섞어 쓰며, 쓰러지면 코인을 넣고 이어 합니다. 자동 중에 직접 누르면 그동안은 내 조작이 먼저이고, 한 번 더 누르면 꺼집니다. 혼자 할 때 2P 도우미를 누르면 무작위 캐릭터가 2P로 들어와 함께 싸우고, 싸우는 동안 공략과 게임 뒷이야기, 오락실 추억을 들려주고(싸우는 중에 버튼을 다시 누르면 부를 이름을 바꿉니다), 상점에서는 바로 나가며, 쓰러지면 그대로 물러납니다. 그 사이에 친구가 들어오면 친구가 그 캐릭터를 이어서 합니다.'
   },
   wc98: {
     name: '월드컵 98', full: '테크모 월드컵 98', zip: 'twcup98.zip', files: 'twcup98.zip과 stvbios.zip', rom: 'rom-wc98', ee: 'eeprom-wc98', shot: 'shot-wc98', keys: 'keys-wc98', drive: 'rom-wc98', invite: '테크모 월드컵 98 한 판 하자! 링크를 열면 바로 2P로 접속됩니다.',
@@ -5180,7 +5237,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1228.0104';
+const BUILD = '1228.0715';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5326,30 +5383,12 @@ for (const b of ['tAuto', 'bAuto']) $(b).onclick = () => { $(b).blur(); if (!run
 // ---- a companion for one life: the machine plays player 2 until it falls, or until the friend comes in and takes over
 let helper = false; const HERO = { 0: '파이터', 2: '클레릭', 4: '엘프', 6: '드워프', 8: '매직유저', 10: '시프' };
 function helpUi() { const can = !!SLOT[game] && running && !joining && !net.up; for (const b of ['tHelp', 'bHelp']) { $(b).hidden = !can; $(b).setAttribute('aria-pressed', helper); $(b).textContent = helper ? '도우미 싸우는 중' : '2P 도우미'; } }
-// ---- the companion talks: short, as a comrade in the field. What each great foe needs comes from one-coin play and from trials of the game itself
-const LINES = { // a man in his forties from Gyeongsang, with a salty tongue for the foes
-  hello: ['행님 왔다! 이 새끼들 다 조지뿌자', '늦어가 미안타! 차가 염병 막히대', '등은 내가 지키주께. 가자, 마!'],
-  boss900: ['염병, 전차 아이가! 정면은 안 된데이', '저 지랄 같은 전차! 지나가믄 때리라'], tip900: ['전차 섰다! 기름 던지뿌라, 퍼뜩!', '쫄따구 새끼들부터 치우자', '전차는 점프 공격이나 마법이 직빵이다'], cart: ['전차 온다, 썅! 맨 위로 붙어라!', '저 미친놈 달려온다! 위로 튀라!'],
-  boss200: ['뭐고 저 징그러븐 새끼! 뒤로 돌아가자', '점마 꼬리 조심해래이, 우라질!'], tip200: ['앞은 내가 보께. 니는 궁디를 쳐라!', '이 판 깨믄 마법 찬다. 애끼믄 똥 된다!', '자빠지믄 기름 확 던지뿌라!'],
-  boss300: ['하피 새끼 온다! 대공으로 받아쳐라', '위에 봐라! 닭대가리 온데이!'], tip300: ['날아오르믄 대공 버튼이다, 알겠제?', '서 있지 마라, 이 자슥아! 덮친데이!', '내려왔다! 닭 잡듯이 조지뿌자!'],
-  boss1100: ['텔아린이다! 빨라지믄 냅다 토끼라', '텔아린 저 새끼 보통 아이다. 조심해라'], tip1100: ['저 새끼 또 빨라졌다! 슬라이딩으로 튀라!', '빠른 거 끝나믄 그때 조지는 기라', '자빠졌다 아이가! 기름 던지뿌라!'],
-  boss1001: ['비홀더다! 저 눈까리 확 파뿌자', '저 눈깔 괴물, 정면에 서지 마래이!'], tip1001: ['정면 말고 옆줄로 붙어라, 자슥아!', '돌로 굳으믄 버튼 막 눌러뿌라!', '애껴 둔 기름 지금 써라, 마!'],
-  boss600: ['만티코어다! 꼬리 가시 더럽게 아프데이', '저 똥개 새끼, 흩어져가 치자!'], tip600: ['또 가시 쏘네, 염병! 위아래로 피해라!', '하나는 끌고, 하나는 치고. 알겠제?', '기름캉 마법, 지금 다 퍼부라!'],
-  boss: ['와 씨, 저 큰 거 봐라. 단디 해라', '보스 새끼다! 애껴 둔 거 꺼내라'], tip: ['자빠지믄 기름 확 던지뿌라!', '한 대 치고 옆으로 빠지라, 마!', '마법 애끼다 똥 된다! 써라!'],
-  finish: ['다 잡았다! 저 새끼 끝내뿌라!', '쪼매만 더! 아주 작살을 내자!', '점마 비틀거린다! 조지라!'], won: ['봤나, 이 새끼야! 우리가 이깄다!', '직이네! 니 쫌 하네, 자슥!', '아이고 허리야… 욕봤데이!'],
-  fire: ['앗 뜨거, 썅! 슬라이딩으로 피해라!', '불 떨어진데이! 퍼뜩 튀라!'],
-  hurt: ['니 피 없다, 이 자슥아! 뒤로 온나', '염병, 쫌 빠지 있어라! 내가 막으께', '물약 무라! 뒤지고 싶나!'], mine: ['으윽, 우라질… 내도 오래 몬 버틴다!', '아이고 내 죽네! 물약 내 좀 도!', '이 새끼들이… 내 아직 안 죽었다!'],
-  down: ['와 이라노! 퍼뜩 일나라, 자슥아!', '이런 염병! 코인 넣고 퍼뜩 온나!'],
-  crowd: ['새끼들 억수로 몰려온데이! 등 맞대자!', '바퀴벌레가, 와 이리 많노! 쓸어뿌라!', '둘러싸인다, 썅! 슬라이딩으로 빠지라!'],
-  loot: ['떨어진 거 슬라이딩으로 쓸어 담아라!', '돈이다! 이 맛에 싸우는 기지'], chest: ['상자다! 냅다 뚜드리라', '저 상자 함 까 보자!'],
-  shop: ['내 먼저 나가께. 물약캉 기름 챙기라!', '더럽게 비싸네! 기름만 넉넉히 사라'],
-  fight: ['같은 줄에 서지 마라, 뒤진데이!', '뛰어드는 새끼는 대공으로 받아쳐라!', '대시로 붙어가 먼저 후려쳐라!', '활 쏘는 저 얍삽한 새끼부터 잡자!', '하나씩 단디 조지자!', '기름은 보스 때 쓰게 애껴라, 알겠제?', '어데 덤비노, 이 고블린 새끼들이!'],
-  walk: ['와 이리 조용하노… 기분 더럽네', '가자, 앞은 내가 보께', '니 괘안나? 뒤지지만 마라', '싸우기 전에 아이템 함 봐라', '우리 쫌 잘 맞네, 맞제?', '끝나고 국밥에 소주 한 잔 하자'],
-  bye: ['에라이 염병… 뒤를 부탁한데이!', '내는 여까진갑다… 저 새끼들 꼭 조지라!']
-}; let said = {}, talkT = 0, talkN = '도우미';
-function talk(k) { const L = LINES[k] || LINES[k.startsWith('boss') ? 'boss' : k.startsWith('tip') ? 'tip' : k]; if (!L) return; let i = Math.floor(Math.random() * L.length); if (i === said[k]) i = (i + 1) % L.length; said[k] = i; // never the same words twice running
-  const e = $('talk'); e.firstChild.textContent = talkN; e.lastChild.textContent = L[i]; e.style.top = cv.offsetTop + cv.offsetHeight * .115 + 'px'; e.hidden = false; e.style.marginLeft = Math.min(6, cv.offsetWidth / 2 - e.offsetWidth - 4) + 'px'; clearTimeout(talkT); talkT = setTimeout(hush, 3400); }
-function hush() { clearTimeout(talkT); $('talk').hidden = true; }
+// ---- the companion talks: the words are in talk.js
+let talkT = 0, talkN = '도우미', talkQ = []; const talker = makeTalker(k => store.get(k), (k, v) => store.set(k, v));
+function talk(k) { talkQ = talker.next(k); if (talkQ.length) utter(); }
+function utter() { const s = talkQ.shift(), e = $('talk'); e.firstChild.textContent = talkN; e.lastChild.textContent = s; e.style.maxWidth = cv.offsetWidth * .52 + 'px'; e.style.top = cv.offsetTop + cv.offsetHeight * .115 + 'px'; e.hidden = false; e.style.marginLeft = Math.min(6, cv.offsetWidth / 2 - e.offsetWidth - 4) + 'px'; clearTimeout(talkT); talkT = setTimeout(() => { if (talkQ.length) utter(); else hush(); }, Math.min(5600, 2100 + s.length * 85)); }
+function askName() { const was = paused; if (!was) setPause(true); $('nameI').value = talker.name(); let open = true; $('nameD').onclose = $('nameD').querySelector('form').onsubmit = () => { if (!open) return; open = false; store.set('talkName', $('nameI').value.trim().slice(0, 20)); store.set('talkAsked', '1'); if (!was) setPause(false); }; $('nameD').showModal(); }
+function hush() { clearTimeout(talkT); talkQ = []; $('talk').hidden = true; }
 function helpNews(d) {
   if (d.k === 'say') { if (helper && !net.up) talk(d.s); return; } if (d.k === 'in') talkN = HERO[d.kind & 254] || '도우미'; if (d.k === 'over' || d.k === 'no') hush(); if (d.k === 'gone') talk('bye');
   if (d.k === 'in') toast(`2P 도우미 ${HERO[d.kind & 254] || ''}가 왔습니다`.replace('클레릭가', '클레릭이'), 2200);
@@ -5357,7 +5396,7 @@ function helpNews(d) {
   else if (d.k === 'no') { helper = false; toast('지금은 도우미가 들어올 수 없습니다. 잠시 뒤에 다시 눌러 주세요', 2500); }
   else if (d.k === 'over') { helper = false; toast('친구가 도우미 캐릭터를 이어받았습니다', 2500); net.tell({ heir: true }); }
   helpUi(); }
-for (const b of ['tHelp', 'bHelp']) $(b).onclick = () => { $(b).blur(); if (!running || net.up) return; if (helper) { toast('도우미가 이미 싸우고 있습니다', 1800); return; } if (paused) setPause(false); helper = true; helpUi(); worker.postMessage({ t: 'help' }); };
+for (const b of ['tHelp', 'bHelp']) $(b).onclick = () => { $(b).blur(); if (!running || net.up) return; if (helper) { askName(); return; } if (!store.get('talkAsked')) askName(); if (paused && !$('nameD').open) setPause(false); helper = true; helpUi(); worker.postMessage({ t: 'help' }); };
 async function goBack() { const s = await dbGet(SLOT[game]); if (!s || !running) return; if (paused) setPause(false); worker.postMessage({ t: 'restore', d: s }); }
 function runFast() { while (flying < 2) { flying++; worker.postMessage({ t: 'f', n: 4, id: ++seq, ...readInput() }); } } // also re-armed by each reply
 let lastDraw = 0; function tick(t) { requestAnimationFrame(tick); lastDraw = performance.now(); step(t); if (arcade) arcade.paint(t); }
