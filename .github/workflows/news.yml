@@ -1,0 +1,58 @@
+# Every morning (about 06:10 in Korea) gathers small news for the companion's talk into news.json.
+# Sources: Google Trends, Open-Meteo.com (CC BY 4.0), Korean Wikipedia (CC BY-SA 4.0), Wikidata (CC0), Frankfurter.
+name: daily news
+on:
+  schedule:
+    - cron: '10 21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: daily-news
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: gather
+        run: |
+          cat > "$RUNNER_TEMP/news.mjs" <<'END_OF_SCRIPT'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          //BEGIN
+          const HEAVY = /사망|숨진|숨져|숨졌|살해|살인|피살|흉기|시신|사고|참사|침몰|추락|화재|폭발|붕괴|성폭|성범|추행|성매매|자살|극단적|별세|부고|빈소|장례|공습|폭격|타격|전쟁|미사일|테러|학대|실종|마약|사형|부상|유족|불륜|이혼|논란|고소|의혹|체포|구속|음주|폭행|협박|갑질|고발|법적|스토킹|소송|재판|징역|열애|솔로탈출|재산|스캔들|갈등|피해|암 투병/;
+          async function gather(get, now) {
+            const day = 864e5, kst = new Date(now + 9 * 36e5), year = kst.getUTCFullYear(), out = {}, bad = [];
+            const text = s => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
+            const wiki = async title => { const p = JSON.parse(await get('https://ko.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&format=json&formatversion=2&redirects=1&titles=' + encodeURIComponent(title))).query.pages[0]; return p.missing ? '' : p.revisions[0].slots.main.content; };
+            const plain = s => s.replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>|<!--[\s\S]*?-->/g, '').replace(/\[\[(?:[^\]|]*\|)?([^\]|]*)\]\]/g, '$1').replace(/'{2,}/g, '').replace(/\{\{[^}]*\}\}|\(사진\)/g, '').replace(/\s+/g, ' ').trim();
+            const part = async (name, make) => { try { const v = await make(); if (v && (!Array.isArray(v) || v.length)) out[name] = { at: now, v }; else bad.push(name + ': empty'); } catch (e) { bad.push(name + ': ' + e.message); } };
+            await part('weather', async () => { const d = JSON.parse(await get('https://api.open-meteo.com/v1/forecast?latitude=37.57&longitude=126.98&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Asia%2FSeoul&forecast_days=4')).daily;
+              return d.time.map((t, i) => ({ d: t, lo: Math.round(d.temperature_2m_min[i]), hi: Math.round(d.temperature_2m_max[i]), wet: d.precipitation_probability_max[i], code: d.weather_code[i] })); });
+            await part('money', async () => { const u = JSON.parse(await get('https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW')), j = JSON.parse(await get('https://api.frankfurter.dev/v1/latest?base=JPY&symbols=KRW')); return { d: u.date, usd: Math.round(u.rates.KRW), jpy: Math.round(j.rates.KRW * 100) }; });
+            let rss = ''; await part('news', async () => { rss = await get('https://trends.google.com/trending/rss?geo=KR'); const seen = new Set(), v = [];
+              for (const [, it] of rss.matchAll(/<item>([\s\S]*?)<\/item>/g)) { const n = parseInt((it.match(/<ht:approx_traffic>([\d,]+)/) || [])[1]?.replace(/,/g, '')) || 0;
+                for (const [, one] of it.matchAll(/<ht:news_item>([\s\S]*?)<\/ht:news_item>/g)) { const t = text((one.match(/<ht:news_item_title>([\s\S]*?)<\/ht:news_item_title>/) || [])[1] || '').replace(/^(?:\[[^\]]{1,8}\]\s*)+/, ''), s = text((one.match(/<ht:news_item_source>([\s\S]*?)<\/ht:news_item_source>/) || [])[1] || '');
+                  if (!/[가-힣]{2}/.test(t) || !s || /연합뉴스/.test(s) || HEAVY.test(t) || t.length > 42 || seen.has(t)) continue; seen.add(t); v.push({ t, s, n }); break; } }
+              return v.sort((a, b) => b.n - a.n).slice(0, 8).map(({ t, s }) => ({ t, s })); });
+            await part('hot', async () => [...rss.matchAll(/<item>([\s\S]*?)<\/item>/g)].filter(m => !HEAVY.test(text(m[1]))).map(m => text((m[1].match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '')).filter(t => /[가-힣]/.test(t) && t.length < 20).slice(0, 5));
+            await part('event', async () => { const v = []; for (const [, m, d, s] of (await wiki('틀:새로 들어온 소식')).matchAll(/^\*\s*\[\[(\d+)월 (\d+)일\]\],?\s*(.+)$/gm)) { let at = Date.UTC(year, m - 1, d); if (at > now + 2 * day) at = Date.UTC(year - 1, m - 1, d); const t = plain(s); if (now - at < 15 * day && t.length < 60 && !HEAVY.test(t)) v.push({ d: `${m}월 ${d}일`, t }); } return v; });
+            await part('film', async () => { const v = []; for (const y of [year - 1, year, year + 1]) { if (Math.abs(Date.UTC(y, 6, 1) - now) > 230 * day) continue; let month = 0; for (const line of (await wiki(`${y}년 대한민국의 영화 목록`)).split('\n')) { const mm = line.match(/^!.*\|\s*(\d+)월\s*$/); if (mm) month = +mm[1]; const f = line.match(/^\|[^|]*\|\s*(\d+)일\s*\|\|\s*(.+?)\s*\|\|/); if (!f || !month) continue; const at = Date.UTC(y, month - 1, +f[1]), t = plain(f[2]); if (t && at > now - 21 * day && at < now + 21 * day) v.push({ d: new Date(at).toISOString().slice(0, 10), t }); } } return v.slice(-14); });
+            await part('world', async () => { const iso = t => `"${new Date(t).toISOString().slice(0, 10)}T00:00:00Z"^^xsd:dateTime`, q = `SELECT ?film ?ko (MIN(?d) AS ?date) (SAMPLE(?n) AS ?links) WHERE { ?film wdt:P31 wd:Q11424; wdt:P577 ?d; wikibase:sitelinks ?n; rdfs:label ?ko. FILTER(?d >= ${iso(now - 28 * day)} && ?d <= ${iso(now + 28 * day)}) FILTER(LANG(?ko)="ko") FILTER NOT EXISTS { ?film wdt:P577 ?e. FILTER(?e < ${iso(now - 28 * day)}) } } GROUP BY ?film ?ko ORDER BY DESC(?links) LIMIT 5`;
+              return JSON.parse(await get('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q))).results.bindings.filter(b => +b.links.value >= 15).map(b => ({ d: b.date.value.slice(0, 10), t: b.ko.value })); });
+            return { out, bad };
+          }
+          //END
+          const get = async url => { for (let i = 0; ; i++) { const r = await fetch(url, { headers: { 'user-agent': 'daily-news-json/1.0 (small hobby script)' }, signal: AbortSignal.timeout(40000) }).catch(e => ({ ok: false, status: e.message })); if (r.ok) return r.text(); if (i > 1) throw new Error('HTTP ' + r.status); await new Promise(f => setTimeout(f, 8000 * (i + 1))); } };
+          let old = {}; try { old = JSON.parse(readFileSync('news.json', 'utf8')); } catch {}
+          const { out, bad } = await gather(get, Date.now());
+          console.log('got:', Object.keys(out).join(' '), '| missing:', bad.join('; ') || 'none');
+          if (!Object.keys(out).length) process.exit(1); // nothing came: leave the old file
+          writeFileSync('news.json', JSON.stringify({ ...old, ...out }, null, 1) + '\n');
+          END_OF_SCRIPT
+          node "$RUNNER_TEMP/news.mjs"
+      - name: save
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add news.json
+          git diff --cached --quiet || { git commit -m 'Daily news for the companion'; git pull --rebase; git push; }
