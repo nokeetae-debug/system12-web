@@ -4475,14 +4475,19 @@ function makeAuto(ram) {
   const g = a => ram[a - 0xff0000 >> 1] & 65535, gs = a => ram[a - 0xff0000 >> 1] << 16 >> 16;
   const LOOT = [0xffe2de, 0x60, 30], BOX = [0xffee5e, 0x80, 10], BAG = 0x140, COUNT = 0x148, SPELLS = 0x150, RING = 0x15c; // things on the ground (+2 kind), chests; the bag: item numbers with the chosen one first, and how many are left
   const byte = a => g(a & ~1) >> (a & 1 ? 0 : 8) & 255, PICK = 16, USE = 32, UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8, HIT = 128, JUMP = 256, DASH = 64, START = 1024, CHARGE = 512, RISE = 2048, SLIDE = 4096, MEGA = 8192;
-  const fresh = () => ({ t: 0, idle: 0, far: -1e9, since: 0, back: false, turnup: false, last: 0, foe: 0, hurt: 0, low: 0, cd: 0, vain: 0, taps: 0, turn: 0, miss: 0, spells: 0, want: 0, asked: 0, pause: 0, skip: new Map(), still: new Map(), spots: [], seen: new Map(), shot: new Map(), wall: null, stuck: false, tiny: 0, fled: 0, rest: 0, queue: [], way: UP, wy: 0, wt: 0, w0: 0, hold: 0, held: 0, dir: 0, bare: 0, missed: 0, next: 0, burst: 0, chain: 0, chainAt: 0, was: 0 });
+  const fresh = () => ({ t: 0, idle: 0, far: -1e9, since: 0, back: false, turnup: false, last: 0, foe: 0, hurt: 0, low: 0, cd: 0, vain: 0, taps: 0, turn: 0, miss: 0, spells: 0, want: 0, asked: 0, pause: 0, skip: new Map(), still: new Map(), spots: [], seen: new Map(), shot: new Map(), wall: null, stuck: false, tiny: 0, fled: 0, rest: 0, queue: [], way: UP, wy: 0, wt: 0, w0: 0, hold: 0, held: 0, dir: 0, bare: 0, missed: 0, next: 0, burst: 0, round: 0, cross: 0, style: 0, manner: {}, pal: null, chain: 0, chainAt: 0, was: 0 });
   const me = [fresh(), fresh()], on = [false, false];
+  const MANNER = [{}, { finish: 4, beat: 11 }, { finish: 2, risefin: 1 }, { hop: 1 }]; // the second one changes his way of fighting every ten seconds or so
+  function partner(p) { // the other hero, if he stands on the field; the second one (or the companion of a player with his own hands) gives way to him
+    const Q = ME + (1 - p) * MINE; if (g(Q) !== 0x0101 || gs(Q + 98) <= 0 || !(p || !on[1])) return null; const x = gs(Q + 8), y = gs(Q + 16); let foe = on[1 - p] ? me[1 - p].foe : 0;
+    if (!foe) { let n = 200; for (let i = 0; i < FOES; i++) { const a = FOE + i * SIZE, d = Math.abs(gs(a + 8) - x) + 2 * Math.abs(gs(a + 16) - y); if (live(a) && d < n) { n = d; foe = a; } } } return { x, y, foe, want: on[1 - p] ? me[1 - p].want : 0 };
+  }
   const live = a => g(a) >> 8 === 1 && gs(a + 98) > 0 && gs(a + 16) > 0;
   // A record also tells: +4 what its owner is about (0x200 free, 0x204 an attack, 0x206 a leap or a special one, 0x400 being hit, 0x404 lying), +12 height, +44 bit 13 looks right, +58 the hit box that is out just now.
   // Blows of the foes, measured: kind.action:frame the hit box comes out,frame it is gone,how far the foe travels with it. They reach about 7 to either side in depth, the heroes' own about 12: so fight from a lane beside the foe.
   const BLOWS = new Map('101.400:27,38,0 101.402:20,23,0 101.404:23,64,0 101.406:16,54,0 101.40c:35,46,162 101.40e:36,37,122 101.410:39,48,158 105.400:24,35,0 105.402:19,20,0 105.404:23,34,0 105.406:23,27,0 105.408:11,41,54 105.40c:36,45,158 105.40e:35,38,162 105.410:35,35,117 10.400:17,18,198 10.402:1,25,102 10.404:26,27,0 10.406:1,27,0 10.40e:1,80,210 10.608:52,53,0 11.400:8,27,0 11.402:6,32,0 11.404:5,28,132 11.406:41,48,177 13.400:13,28,0 13.402:20,29,0 13.406:29,89,0 13.414:59,65,129 13.41e:115,121,86 13.608:91,97,0 200.400:16,21,0 200.402:15,24,0 200.404:13,18,0 200.406:16,21,0 200.408:15,24,0 200.40a:1,63,266 200.40c:1,102,300 200.410:1,167,173 200.412:1,51,96 200.414:1,16,285 200.416:65,75,0 200.600:1,65,199 200.604:1,46,0 202.400:24,31,0 202.402:29,38,0 202.406:24,71,0 202.40a:29,59,93 202.40c:1,52,0 202.412:29,59,220 202.60c:1,58,118 203.400:23,30,0 203.402:29,38,0 203.404:16,134,0 203.406:23,31,0 203.408:29,59,86 203.40c:1,54,0 203.412:29,59,215 204.400:24,31,0 204.402:29,38,0 204.404:25,143,0 204.406:5,71,0 204.40c:1,54,0 204.412:29,59,212 3.400:52,63,0 3.402:47,58,0 3.40a:43,86,61 3.414:42,88,160 3.608:113,116,0 300.400:9,32,0 300.402:22,34,0 300.404:8,24,157 300.410:4,68,300 300.412:40,246,0 300.414:16,48,245 300.418:24,69,300 300.41c:45,197,300 4.402:46,52,0 402.400:21,31,0 402.402:43,53,0 402.404:28,72,300 402.406:43,49,101 402.40c:33,77,215 402.40e:58,73,199 5.400:47,50,0 5.402:46,49,0 5.404:66,70,60 5.408:46,97,0 5.40a:41,78,55 5.414:40,86,161 5.41e:134,177,154 5.60a:41,48,63 504.400:19,24,0 504.402:20,25,0 504.404:4,21,0 504.40a:4,26,92 504.40c:4,26,92 505.404:4,29,0 600.402:204,244,204 600.406:3,31,300 801.400:13,17,0 801.402:7,12,0 801.404:18,23,0 801.406:17,42,175 801.408:3,24,142 801.40a:43,51,222 900.400:1,215,300 900.402:1,61,300 900.408:1,17,0 900.414:14,96,0 900.600:1,7,0 902.400:1,113,300 c04.404:12,18,0 c04.406:12,18,0 c04.408:13,18,0 c04.40a:13,49,0 c04.40c:116,129,166 c04.410:135,138,262 c04.412:135,138,227 c04.414:136,138,138 c06.404:13,18,0 c06.410:136,138,108 d.402:46,49,0 d.404:67,70,60 d.414:41,84,161 d.60a:41,48,58 d08.406:14,19,0 e00.400:18,68,130 e00.402:1,31,62 e00.406:1,72,300 e00.408:33,73,124'.split(' ').map(q => { const [k, v] = q.split(':'); return [k, v.split(',').map(Number)]; }));
   const REACH = { 0x10: 126, 0x11: 126, 3: 110, 5: 106, 13: 106, 0x13: 96, 0x200: 128, 0x204: 104, 0x202: 100, 0x402: 90 }; // how far to the side, where it is more than usual
-  const opt = { bomb: 26, snatch: 1, home: 1, calm: 0, cartway: 1, cartat: 14, save: 2, glide: 1, veto: 1, shake: 1, shot: 11, reach: 86, lane: 10, far: 12, danger: 26, thick: 9, guard: 1, charge: 1, rise: 1, slip: 1, eye: 1, cart: 6, carly: 20, tread: 26, finish: 3, dash: 1, mega: 1, wait: 1, close: 60, quick: 9, low: 0, risefin: 0 };
+  const opt = { bomb: 26, snatch: 1, home: 1, calm: 0, cartway: 1, cartat: 14, save: 2, glide: 1, veto: 1, shake: 1, shot: 11, reach: 86, lane: 10, far: 12, danger: 26, thick: 9, guard: 1, charge: 1, rise: 1, slip: 1, eye: 1, cart: 6, carly: 20, tread: 26, finish: 3, pair: 1, dash: 1, mega: 1, wait: 1, close: 60, quick: 9, low: 0, risefin: 0 };
   function foesOf(s, x, y, t) { // everyone who fights here, with the frames left until his blow lands on somebody in his lane (99: none is coming)
     const v = []; for (let i = 0; i < FOES; i++) {
       const a = FOE + i * SIZE; if (!live(a)) { s.seen.delete(a); continue; }
@@ -4563,6 +4568,10 @@ function makeAuto(ram) {
     }
     // 2. what the bag holds: the good things are for the great ones, best when they lie down
     const thrifty = hero === 4 || hero === 8 ? 0 : opt.save, great = gs(best + 96) >= 150, item = opt.calm && !(byte(P + RING)) && foes.some(q => q.ax < 125 && q.ay < 22 && (q.st === 0x204 || q.st === 0x206 || q !== f && q.ax < 80 && (q.st === 0x200 || q.st === 0x202))) || thrifty && !great || thrifty > 1 && byte(P + RING + 1) === 2 && f.st !== 0x404 && f.st !== 0x400 && !s.taps ? 0 : useItem(s, P, t, side, ax, ay); if (item) return item;
+    if (s.pal && opt.pair && s.pal.foe === best && free) { // one man for both: take him from the other side
+      const fx = x + dx, both = (x < fx) === (s.pal.x < fx) && Math.abs(s.pal.x - fx) < 130; if (foes.some(q => q.due < 40)) s.cross = 0; else if (both && t > s.round && ax < 120 && gs(P + 98) * 3 > gs(P + 96)) { s.round = t + 260; s.cross = t + 90; }
+      if (both && t < s.cross) return ay < 15 && ax < 64 ? step(s, t, y, dy ? up0 ^ 3 : s.way) | (ay > 9 ? side : 0) : side;
+    }
     // 3. strike
     if (opt.eye && (f.kind === 0x1000 || f.kind === 0x1001)) { // the beholder answers the fifth blow in a row: four, then a step away
       if (s.chain > 2 || t < s.rest) { if (t >= s.rest) s.rest = t + 55; s.chain = 0; return ay < 14 ? step(s, t, y, dy ? up0 ^ 3 : s.way) : ax < 90 ? side ^ 12 : 0; }
@@ -4570,8 +4579,9 @@ function makeAuto(ram) {
     }
     const down = f.st === 0x404, juggled = f.st === 0x400; if (opt.rise && able && free && t > s.next) { const q = foes.find(q => q.z > 20 && q.z < 90 && q.ax < 46 && q.ay <= opt.far && (q.st === 0x206 || q.st === 0x400 && q.vz < 0)); if (q) { s.next = t + 40; return act(s, RISE, q.side); } }
     if (sub === 6) return ax < 72 && ay <= opt.far ? HIT | side : DASH | side | (ay > opt.far ? dy > 0 ? UP : DOWN : 0); // running
-    if (opt.finish && able && s.chain >= opt.finish && ax < 84 && ay <= opt.far && t > s.next && t - s.chainAt < 14) { s.chain = 0; s.next = t + 55; return act(s, opt.risefin && ax < 50 ? RISE : CHARGE, side); }
+    if (opt.finish && able && s.chain >= (s.manner.finish || opt.finish) && ax < 84 && ay <= opt.far && t > s.next && t - s.chainAt < 14) { s.chain = 0; s.next = t + 55; return act(s, (opt.risefin || s.manner.risefin) && ax < 50 ? RISE : CHARGE, side); }
     if (opt.charge && able && free && t > s.next && ay <= opt.far && ax > opt.close && ax < 125 && !down && !all.some(q => q !== f && q.due < 40 && Math.abs(q.py) <= q.T)) { s.next = t + 60; return act(s, CHARGE, side); }
+    if (s.manner.hop && able && free && t > s.next && ay <= opt.far && ax > 72 && ax < 112 && !down && !all.some(q => q.due < 40)) { s.next = t + 110; s.queue = [...Array(3).fill(JUMP | side), ...Array(13).fill(side), ...Array(4).fill(HIT | side)]; return s.queue.shift(); } // leaps in
     if (opt.dash && free && ax > 150 && ay < 50 && t > s.next) return DASH | side;
     const up = dy > 0 ? UP : DOWN; if (ay > opt.far) return up | (ax > 78 ? side : ax < 40 ? side ^ 12 : 0);
     if (ax > 66) return side | (ay < opt.lane && !juggled ? up ^ 3 : 0);
@@ -4579,7 +4589,7 @@ function makeAuto(ram) {
     if (free && onLoot(x, y)) return able && t > s.next ? (s.next = t + 60, act(s, CHARGE, side)) : step(s, t, y, s.way); // here the attack button would stoop for it
     if (looks !== side && free) return side; if (ax < 16 && free) return side ^ 12 | (dy ? up ^ 3 : s.way);
     if (free && ay < Math.min(opt.far - 1, f.T + 1) && !juggled && t % 40 < 22) return step(s, t, y, dy ? up ^ 3 : s.way);
-    return t % 9 < 4 ? HIT : 0;
+    return t % (s.manner.beat || 9) < 4 ? HIT : 0;
   }
   function useItem(s, P, t, side, ax, ay) { // use what the bag holds, one after the other; 0: nothing to do just now
     if (t < s.cd) return 0; const ring = byte(P + RING), page = byte(P + RING + 1), line = ay <= 9 && ax >= 36 && ax <= 210; // the ring of pictures is open; pages 0 and 1 spells, 2 things
@@ -4597,7 +4607,7 @@ function makeAuto(ram) {
   }
   function findLoot(s, x, y, t) { // the nearest thing worth walking to: [distance, record, chest?]
     let hit = null; const look = ([from, size, n], box) => { for (let i = 0; i < n; i++) {
-      const a = from + i * size; if (g(a) !== 0x0101 || (box ? g(a + 2) > 15 : g(a + 2) > 0x4ff) || (s.skip.get(a + g(a + 2) * 65536 * 256) || 0) > t) continue;
+      const a = from + i * size; if (g(a) !== 0x0101 || (box ? g(a + 2) > 15 : g(a + 2) > 0x4ff) || (s.skip.get(a + g(a + 2) * 65536 * 256) || 0) > t || s.pal && opt.pair && a === s.pal.want) continue;
       if (!box && s.spots.filter(q => t - q[1] < 1800 && Math.abs(q[0] - gs(a + 8)) < 60).length > 3) continue; // arms are swapped for those already worn, which then lie there: not for ever
       const dx = Math.abs(gs(a + 8) - x), dy = Math.abs(gs(a + 16) - y), d = dx + 2 * dy; if (dx < 260 && dy < 120 && (!hit || d < hit[0])) hit = [d, a, box]; } };
     look(LOOT, false); look(BOX, true); return hit;
@@ -4624,12 +4634,12 @@ function makeAuto(ram) {
       const k = t % 48; return k < 4 ? HIT : k >= 24 && k < 28 && s.idle > 90 ? START : k >= 12 && k < 16 && s.idle > 240 ? RIGHT : 0; // in a shop: on to the next thing, up to the way out
     }
     if (t < s.pause) { const left = s.pause - t; return s.press === -8 ? left > 22 && left < 28 ? HIT : 0 : s.press === USE ? left < 5 ? USE : 0 : s.press; }
-    if (s.queue.length) { if (g(P + 4) === 0x200) return s.queue.shift(); s.queue = []; } s.idle = 0; const x = gs(P + 8), y = gs(P + 16); if (Math.abs(x - s.last) > 120) { s.back = false; s.still.clear(); } s.last = x; let best = 0, near = 1e9; // another place
+    if (s.queue.length) { if (g(P + 4) === 0x200) return s.queue.shift(); s.queue = []; } s.idle = 0; const x = gs(P + 8), y = gs(P + 16), pal = s.pal = partner(p); s.manner = pal && opt.pair ? MANNER[1 + Math.floor(s.t / 600 + s.style) % 3] : MANNER[0]; let score = 1e9; if (Math.abs(x - s.last) > 120) { s.back = false; s.still.clear(); } s.last = x; let best = 0, near = 1e9; // another place
     for (let i = 0; i < FOES; i++) {
       const a = FOE + i * SIZE; if (!live(a)) continue; const q = s.still.get(a); if (q && q[0] > t && Math.abs(q[1] - gs(a + 8)) < 9) continue; // a statue
       if (g(a + 2) === 0xa04 && t > s.tiny) { if (t - s.since < 200) continue; s.tiny = t + 500; } // small scorpions do no harm and slip away: walk on, unless the way is shut
       const dx = gs(a + 8) - x, dy = gs(a + 16) - y; if (Math.abs(dx) > 420 || Math.abs(dy) > 200) continue;
-      const d = Math.abs(dx) + 2 * Math.abs(dy) - (a === s.foe ? 40 : 0); if (d < near) { near = d; best = a; }
+      const d = Math.abs(dx) + 2 * Math.abs(dy) - (a === s.foe ? 40 : 0), e = pal && opt.pair ? d + (a === pal.foe ? 120 : 0) + Math.max(0, 90 - Math.abs(gs(a + 8) - pal.x) - 2 * Math.abs(gs(a + 16) - pal.y)) * .6 : d; if (e < score) { score = e; near = d; best = a; } // each takes his own man
     }
     if (best !== s.foe) { s.foe = best; s.low = best ? gs(best + 98) : 0; s.hurt = t; }
     const foes = foesOf(s, x, y, t), shots = flying(s, x, y), flee = dodgeBomb(s, P, x, y, t); if (flee) return flee; if (shots.length && (!best || near > 170) && g(P + 4) === 0x200) { const all = foes.concat(shots), d = all.some(q => q.due < opt.danger && Math.abs(q.py) <= q.T) ? lane(s, all, y, t) : 0; if (d) { s.since++; return step(s, t, y, d > 0 ? UP : DOWN); } } // nobody near, but something flies
@@ -4643,7 +4653,7 @@ function makeAuto(ram) {
     }
     const ON = s.back ? LEFT : RIGHT, gone = (x - s.far) * (s.back ? -1 : 1); // nobody here: onwards, around whatever is in the way; a few caves are walked to the left
     if (gone > 6 || gone < -200) { s.far = x; s.since = t; }
-    const w = t - s.since; if (w < 40) return ON; if (w > 420) { s.back = !s.back; s.far = x; s.since = t; return 0; }
+    const w = t - s.since; if (w < 40) { if (!pal || !opt.pair) return ON; const ry = y - pal.y, ahead = (x - pal.x) * (s.back ? -1 : 1); return (Math.abs(ry) < 20 ? step(s, t, y, ry ? ry > 0 ? UP : DOWN : s.way) : 0) | (ahead > -34 && ahead < 26 && w < 16 ? 0 : ON); } // side by side, not in one another's shoes if (w > 420) { s.back = !s.back; s.far = x; s.since = t; return 0; }
     const k = w - 40, a = s.turnup ? DOWN : UP, b = a ^ 3; if (k === 379) s.turnup = !s.turnup;
     if (k < 70) return a | (k > 20 ? ON : 0); if (k < 100) return ON | (k % 10 < 4 ? HIT : 0);
     if (k < 190) return b | (k > 140 ? ON : 0); if (k < 230) return ON | (k % 10 < 4 ? HIT : 0);
@@ -4691,7 +4701,7 @@ function makeAuto(ram) {
   const s0 = p => { me[p] = fresh(); };
   const api = {
     news: [], help(p) { api.set(p, true); /* a character left standing by a friend is taken over as it is */ me[p].help = { in: false, out: 0, taps: Math.floor(Math.random() * 6) }; }, leave(p) { if (!api.helping(p)) return false; on[p] = false; s0(p); return true; }, helping: p => on[p] && !!me[p].help,
-    coin: [0, 0], on, opt, coins() { let v = 0; for (const p of [0, 1]) if (api.coin[p] > 0) { api.coin[p]--; if (on[p]) v |= 1; } /* this board hears one coin slot only */ return v; }, set(p, v) { on[p] = v; me[p] = fresh(); }, stop() { on[0] = on[1] = false; },
+    coin: [0, 0], on, opt, coins() { let v = 0; for (const p of [0, 1]) if (api.coin[p] > 0) { api.coin[p]--; if (on[p]) v |= 1; } /* this board hears one coin slot only */ return v; }, set(p, v) { on[p] = v; me[p] = fresh(); me[p].style = Math.floor(Math.random() * 3); }, stop() { on[0] = on[1] = false; },
     step(p, bits) { if (!on[p]) return bits; const P = ME + p * MINE, v = think(p); return bits || (g(P) === 0x0101 ? veto(me[p], v, gs(P + 8), gs(P + 16), me[p].t) : v); } // the player's own hand goes first
   };
   return api;
@@ -5254,7 +5264,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1228.1758';
+const BUILD = '1228.1812';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
