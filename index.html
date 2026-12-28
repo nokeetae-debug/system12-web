@@ -115,7 +115,7 @@ body.pasha :is(#t4,#t5,#t6).on{color:#fff;border-color:#ffe169;filter:brightness
 <body>
 <div id="stage">
   <canvas id="screen" width="512" height="240"></canvas>
-  <video id="remote" playsinline muted hidden></video><audio id="remoteA" hidden></audio>
+  <video id="remote" playsinline autoplay muted disablepictureinpicture hidden></video><audio id="remoteA" hidden></audio>
   <div id="say" role="status" hidden></div>
   <div id="chat" role="status" hidden><small></small><b></b></div>
   <div id="talk" hidden><small></small><b></b></div>
@@ -4964,7 +4964,7 @@ function makeSignal(secret, onMsg, onLink) {
 
 function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, onState(state), onNote(object) }
   const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] }, me = crypto.randomUUID();
-  let sg = null, pc = null, sig = null, inp = null, role = '', up = false, seq = 0, seen = -1, sid = '', peer = '', born = 0, early = [], hold = false, fails = 0, joined = 0, stopped = false, tries = 0, heardTry = -1, loop = 0, timer = 0, lost = 0;
+  let sg = null, pc = null, sig = null, inp = null, role = '', up = false, seq = 0, seen = -1, sid = '', peer = '', born = 0, early = [], hold = false, fails = 0, joined = 0, stopped = false, tries = 0, heardTry = -1, loop = 0, timer = 0, lost = 0, kind = 0; // kind: which video codec the guest asks for first, 0 the host's own choice
   let held = 0, fresh = 0;
   const net = { coin: 0, rate: 8e6, get p2() { return held; }, set p2(v) { fresh |= v & ~held; held = v; }, takeP2() { const b = held | fresh; fresh = 0; return b; }, // a press shorter than one frame still counts
     get role() { return role; }, get up() { return up; }, get pc() { return pc; } };
@@ -4992,13 +4992,14 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
     };
     return p;
   }
-  async function answerHello(who, n) { // n changes whenever the guest gave up on an attempt and wants a new one
+  async function answerHello(who, n, c) { // n changes whenever the guest gave up on an attempt and wants a new one
     if (pc && peer !== who && (up || Date.now() - born < 15000)) { sg.send({ k: 'busy', f: me, to: who }); return; }
     if (pc && peer === who && n === heardTry) return; heardTry = n;
     lose(); peer = who; sid = crypto.randomUUID(); const p = build(), s = h.stream();
     for (const t of s.getTracks()) {
       const q = p.addTrack(t, new MediaStream([t])); if (t.kind !== 'video') continue;
-      t.contentHint = 'motion'; const a = q.getParameters(); a.degradationPreference = 'maintain-framerate'; if (a.encodings && a.encodings[0]) { a.encodings[0].maxBitrate = net.rate; a.encodings[0].maxFramerate = 60; a.encodings[0].priority = a.encodings[0].networkPriority = 'high'; } await q.setParameters(a).catch(() => {});
+      t.contentHint = 'motion'; const want = [null, 'video/H264', 'video/VP9'][c]; if (want) try { const all = RTCRtpSender.getCapabilities('video').codecs, first = all.filter(x => x.mimeType === want); if (first.length) p.getTransceivers().find(x => x.sender === q).setCodecPreferences([...first, ...all.filter(x => x.mimeType !== want)]); } catch (x) { console.warn(x); } // the guest could not show the usual kind
+      const a = q.getParameters(); a.degradationPreference = 'maintain-framerate'; if (a.encodings && a.encodings[0]) { a.encodings[0].maxBitrate = net.rate; a.encodings[0].maxFramerate = 60; a.encodings[0].priority = a.encodings[0].networkPriority = 'high'; } await q.setParameters(a).catch(() => {});
     }
     await p.setLocalDescription(await p.createOffer()); if (p !== pc) return;
     say('sdp', { d: { type: 'offer', sdp: p.localDescription.sdp.replace(/(a=fmtp:\d+ [^\r\n]*useinbandfec=1)/g, '$1;stereo=1;sprop-stereo=1') } });
@@ -5011,7 +5012,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
   const quick = d => d.replace(/a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\/90000\r\n/g, (l, n) => new RegExp('a=fmtp:' + n + ' ').test(d) ? l : l + 'a=fmtp:' + n + ' x-google-start-bitrate=4000\r\n').replace(/(a=fmtp:\d+ (?:[^\r\n]*(?:profile-level-id|profile-id|level-idx)[^\r\n]*))/g, '$1;x-google-start-bitrate=4000');
   async function onMsg(m) {
     if (m.f === me || (m.to && m.to !== me)) return;
-    if (role === 'host' && m.k === 'hi') return answerHello(m.f, m.n);
+    if (role === 'host' && m.k === 'hi') return answerHello(m.f, m.n, m.c);
     if (role === 'guest') {
       if (stopped) return;
       if (m.k === 'busy') return h.onState('busy');
@@ -5034,7 +5035,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
       if (pc) { if (Date.now() - born < Math.min(8000 + fails * 4000, 20000)) return; fails++; tries++; drop(); if (fails > 1) h.onState('blocked'); }
       if (!sg.alive()) { if (Date.now() - joined > 8000) h.onState('offline'); return; }
       if (Date.now() - joined > 7000 && !fails) h.onState('waiting');
-      peer = ''; sg.send({ k: 'hi', f: me, n: tries });
+      peer = ''; sg.send({ k: 'hi', f: me, n: tries, c: kind });
     };
     const g = sg = makeSignal(secret, m => { if (g === sg) onMsg(m).catch(x => console.warn(x)); }, n => { if (n && g === sg) hello(); }); loop = setInterval(hello, 3000);
   };
@@ -5044,6 +5045,8 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
   };
   net.sendInputs = f => { read = f; clearInterval(timer); timer = setInterval(put, 1000 / 60); }; net.poke = () => { if (role === 'guest' && up) put(true); };
   net.info = async () => { const o = { rtt: 0, fps: 0 }; if (pc) for (const s of (await pc.getStats()).values()) { if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime) o.rtt = Math.round(s.currentRoundTripTime * 1000); if (/bound-rtp$/.test(s.type) && s.kind === 'video' && s.framesPerSecond) { o.fps = Math.round(s.framesPerSecond); o.w = s.frameWidth; o.h = s.frameHeight; const n = s.packetsReceived + s.packetsLost, d = n - (net.was ? net.was[0] : 0); o.loss = d > 0 && net.was ? Math.max(0, Math.round((s.packetsLost - net.was[1]) / d * 100)) : 0; net.was = [n, s.packetsLost]; } } return o; };
+  net.picture = async () => { if (pc) for (const s of (await pc.getStats()).values()) if (s.type === 'inbound-rtp' && s.kind === 'video') return { got: s.packetsReceived || 0, decoded: s.framesDecoded || 0 }; return null; };
+  net.other = () => { if (role !== 'guest' || !up || kind >= 2) return false; kind++; lose(); return true; }; // connect again with another video codec
   let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (sg && hid && Date.now() - hid > 5000) sg.wake(); });
   addEventListener('pagehide', () => { if (pc) pc.close(); });
   return net;
@@ -5274,7 +5277,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1228.1923';
+const BUILD = '1228.2128';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5482,14 +5485,14 @@ const net = makeNet({
   stream() {
     if (!vs && window.MediaStreamTrackGenerator && window.VideoFrame) try { vs = new MediaStreamTrackGenerator({ kind: 'video' }); reel = vs.writable.getWriter(); } catch { vs = reel = null; }
     if (!vs) vs = sc.captureStream(60).getVideoTracks()[0]; setTimeout(still); return new MediaStream([vs.clone(), ...(tap ? tap.stream.getAudioTracks().map(t => t.clone()) : [])]); },
-  onTrack(t) { const v = $(t.kind === 'video' ? 'remote' : 'remoteA'); v.srcObject = new MediaStream([t]); if (t.kind === 'video' || heard) v.play().catch(() => {}); },
+  onTrack(t) { const v = $(t.kind === 'video' ? 'remote' : 'remoteA'); v.srcObject = new MediaStream([t]); if (t.kind === 'video') { v.muted = true; seen = 0; t.onunmute = see; see(); } else if (heard) v.play().catch(() => {}); },
   onNote(o) { if (Object.hasOwn(CHAT, o.say)) { chat(CHAT[o.say], false); return; } if (!joining) { if (typeof o.auto === 'boolean' && worker) { worker.postMessage({ t: 'auto', p: 1, on: o.auto }); if (o.auto) toast('친구가 자동을 켰습니다', 1800); } return; } if (o.heir) { toast('도우미가 싸우던 캐릭터를 이어받았습니다. 바로 조작하세요', 3000); return; } if (o.slot === 'save' || o.slot === 'load') { toast(o.slot === 'save' ? '친구가 여기까지 저장했습니다' : '친구가 저장한 곳에서 이어 합니다', 2200); return; } if (typeof o.game === 'string' && Object.hasOwn(GAMES, o.game)) { useGame(o.game); down.clear(); setAuto(false); slotUi(); showPad(); } }, // which game the friend is running
   onState(s) {
     const on = net.up; chatUi(); setTimeout(showPad); $('tShare').hidden = joining || on; if (s === 'open') setTimeout(hintWide, 1500);
     if (!joining && worker) { if (!on) worker.postMessage({ t: 'auto', p: 1, on: false }); else if (helper) worker.postMessage({ t: 'relieve' }); } helpUi();
     if (joining) {
       if (guest !== on) setAuto(false); guest = on; $('join').hidden = on; $('remote').hidden = !on; cv.hidden = on; $('sound').hidden = !on || heard; $('jGo').hidden = s !== 'bye';
-      if (on) net.sendInputs(readInput);
+      if (on) { net.sendInputs(readInput); see(); }
       else if (s === 'closed') jSay('연결이 끊겨 다시 접속하는 중입니다…', '친구가 게임을 켜 두면 자동으로 이어집니다.');
       else if (s === 'waiting') jSay('친구를 기다리는 중입니다…', '친구가 게임을 켜면 자동으로 시작됩니다. 이 창을 열어 두세요.');
       else if (s === 'busy') jSay('다른 사람이 이미 플레이하고 있습니다', '자리가 나면 자동으로 접속됩니다.');
@@ -5510,6 +5513,14 @@ function chat(text, mine, alone) { const e = $('chat'); e.className = mine ? 'mi
 function send(k) { if (performance.now() - chatAt < 400) return; chatAt = performance.now(); if (!net.up) { chat(CHAT[k], true, true); return; } net.tell({ say: k }); if ($('chat').hidden || $('chat').className) chat(CHAT[k], true); } // the friend's message is not covered by my own
 for (const [b, k] of [['bGo', 'go'], ['tGo', 'go'], ['bOut', 'out'], ['tOut', 'out']]) $(b).onclick = () => { $(b).blur(); send(k); };
 let heard = false; const hear = () => { if (!joining || !guest || heard) return; heard = true; $('sound').hidden = true; $('remoteA').play().catch(() => { heard = false; $('sound').hidden = false; }); };
+// An iPhone may refuse to start the picture by itself (low power mode, or while it is still hidden): try again until it runs, and with every touch
+let seen = 0, stuck = 0, dull = 0, clockAt = -1, refused = 0; function see() { const v = $('remote'); if (!joining || !v.srcObject || !v.paused) return; const p = v.play(); if (p) p.then(() => { if (refused) $('say').hidden = true; refused = 0; }, x => { if (x.name === 'NotAllowedError' && guest && refused++ % 5 === 0) toast('화면을 한 번 누르면 게임 화면이 나옵니다', 4500); }); }
+for (const k of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, see, true);
+if (joining) setInterval(async () => {
+  if (!guest || document.hidden) { stuck = dull = 0; return; } see(); const v = $('remote'), q = await net.picture().catch(() => null); if (!q || !guest) return;
+  if (!q.decoded) { dull = 0; if (++stuck >= 7) { stuck = 0; if (net.other()) jSay('화면을 다른 방식으로 다시 받는 중입니다…', '잠시만 기다려 주세요.'); else toast('이 기기에서 화면 영상을 풀지 못합니다 (받은 조각 ' + q.got + ')', 5000); } return; } // sound arrives but no picture can be decoded
+  stuck = 0; if (q.decoded > seen + 5 && !v.paused && (v.currentTime === clockAt || !v.videoWidth)) { if (++dull >= 3) { dull = 0; v.srcObject = new MediaStream(v.srcObject.getTracks()); see(); } } else dull = 0; seen = q.decoded; clockAt = v.currentTime; // decoded, yet the element stands still
+}, 1000);
 addEventListener('pointerup', hear); addEventListener('click', hear); addEventListener('keydown', hear);
 const newRoom = () => { const s = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); store.set('room', s); return s; };
 function openRoom() { if (joining || net.role) return; const s = store.get('room') || newRoom(); $('nLink').value = inviteUrl(); $('nMsg').textContent = '연결 서버에 접속하는 중입니다…'; net.host(s); }
