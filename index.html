@@ -16,6 +16,7 @@ button:hover:not(:disabled){border-color:var(--hot)}button:disabled{opacity:.45;
 button[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
 :focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .main{background:var(--hot);color:#1b1200;border-color:var(--hot);font-weight:700;padding:9px 20px}
+#packV{position:fixed;inset:0;z-index:20;background:#0b1220}#packV iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#pQuit{position:absolute;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:12px;padding:4px 10px;opacity:.6}#pQuit:hover,#pQuit[aria-pressed=true]{opacity:1}
 #stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;background:#000;overflow:hidden}
 #screen,#remote{display:block;background:#000}#remote{object-fit:fill}
 textarea{width:100%;height:74px;resize:none;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font:13px/1.5 Consolas,monospace;word-break:break-all}
@@ -154,6 +155,7 @@ body.pasha :is(#t4,#t5,#t6).on{color:#fff;border-color:#ffe169;filter:brightness
   <p>도우미가 전하는 소식의 출처: Google Trends(https://www.google.com/trends)와 기사에 적힌 언론사, 날씨 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>(CC BY 4.0), 소식과 영화 <a href="https://ko.wikipedia.org/" target="_blank" rel="noopener">위키백과</a>(CC BY-SA 4.0, 요약함), <a href="https://www.wikidata.org/" target="_blank" rel="noopener">위키데이터</a>, 환율 <a href="https://frankfurter.dev/" target="_blank" rel="noopener">Frankfurter</a>. 매일 아침 한 번 모읍니다.</p>
   <p><button id="kDef">기본값으로</button></p>
 </dialog>
+<div id="packV" hidden><button id="pQuit">게임 종료</button></div>
 <dialog id="desk">
   <div class="top"><h2>교환소</h2><button id="dClose">닫기</button></div>
   <div class="row" id="dGames"></div>
@@ -4890,6 +4892,11 @@ const GAMES = {
     touch: { 7: '공격', 8: '점프', 4: '아이템', 5: '쓰기', 6: '달리기', 12: '광폭', 9: '필살', 11: '마법' },
     hint: '방향키로 움직이고 A(공격), S(점프), Z(아이템 보기), X(아이템 쓰기), D(달리기), C(필살기), V(마법), F(광폭)로 조작합니다. 코인은 5, 시작은 1입니다.',
     help: '모드와 캐릭터는 방향키로 고르고 공격으로 정합니다. PLOT이 이야기를 따라가는 기본 모드입니다. 달리기, 필살기(↓↘→ 공격), 마법(↓↘→ 점프), 광폭(공격과 점프 동시)은 한 번만 누르면 보는 방향으로 나갑니다. 마법과 광폭은 체력 아래의 기를 씁니다. 아이템 보기를 누르면 가진 아이템이 둥글게 펼쳐지고 방향키로 바꿉니다. 상자는 공격해서 엽니다. 글자는 영어로 나옵니다.'
+  },
+  star: { // no board of the hall: runs from the player's own pack (see pack.js)
+    name: '스타크래프트', full: '스타크래프트', zip: 'starcraft-pack.zip', pack: true, rom: 'rom-star', ee: 'eeprom-star', shot: 'shot-star', keys: 'keys-star', drive: 'rom-star', invite: '', act: [], pad: [], touch: {},
+    hint: '마우스로 합니다. 왼쪽 클릭은 선택, 끌면 여러 유닛 선택, 오른쪽 클릭은 이동과 공격, 채취입니다.',
+    help: '이 게임은 마우스와 키보드로 합니다. 왼쪽 클릭은 선택, 끌면 여러 유닛 선택, 오른쪽 클릭은 이동과 공격, 채취입니다. 단축키는 아래 버튼에 표시된 글자이고, Ctrl과 숫자로 부대를 정한 뒤 숫자로 부릅니다. 휴대폰에서는 톡 눌러 고르고 명령하며, 길게 누른 채 끌면 여러 유닛을 고르고, 두 손가락으로 화면을 옮깁니다.'
   }
 };
 const zipNames = async file => { try { return new TextDecoder('latin1').decode(await file.slice(Math.max(0, file.size - 65536)).arrayBuffer()); } catch { return ''; } };
@@ -4898,7 +4905,38 @@ const NEO_CART = /065-p1\./i, NEO_BOARD = /sp-s2?\.sp1|asia-s3\.rom|sfix\.sfix/i
 const PAIRS = { wc98: [WC_CART, WC_BIOS, 'twcup98.zip', 'stvbios.zip', (a, b) => joinWorldCup(a, b)], wind: [NEO_CART, NEO_BOARD, 'wjammers.zip', 'neogeo.zip', (a, b) => joinNeoGeo(a, b)] }; // games that come in two zips
 const OLY =/u025\.1|copx-d1/i;
 async function whichGame(file) { // the names at the end of the zip tell
-  try { const t = await zipNames(file); return WC_CART.test(t) ? 'wc98' : OLY.test(t) ? 'oly92' : NEO_CART.test(t) ? 'wind' : /pp2(\.u3|-u[12]\.u10)/i.test(t) ? 'pasha' : /ig-a_sp\./i.test(t) ? 'orleg2' : /dd2[a-z]*\.\d/i.test(t) ? 'dnd' : /flel/i.test(t) ? 'tekken' : null; } catch { return null; }
+  try { const t = await zipNames(file); return t.includes('openbw.wasm') ? 'star' : WC_CART.test(t) ? 'wc98' : OLY.test(t) ? 'oly92' : NEO_CART.test(t) ? 'wind' : /pp2(\.u3|-u[12]\.u10)/i.test(t) ? 'pasha' : /ig-a_sp\./i.test(t) ? 'orleg2' : /dd2[a-z]*\.\d/i.test(t) ? 'dnd' : /flel/i.test(t) ? 'tekken' : null; } catch { return null; }
+}
+
+// Games that are not arcade boards: the player's own zip ("pack") brings a whole web page with it, program and data.
+// Nothing of it is part of this site. It runs in a frame of its own (opaque origin), which can reach neither this page nor its storage nor the Drive login.
+async function readPack(file) { // name -> Blob; what is stored without compression is only a view into the file, so a large pack costs no memory
+  const tail = new DataView(await file.slice(Math.max(0, file.size - 65558)).arrayBuffer()); let e = tail.byteLength - 22; while (e >= 0 && tail.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('압축파일이 아니거나 끝까지 받지 못한 파일입니다.');
+  const n = tail.getUint16(e + 10, true), size = tail.getUint32(e + 12, true), at = tail.getUint32(e + 16, true), dir = new DataView(await file.slice(at, at + size).arrayBuffer()), out = new Map();
+  for (let p = 0, i = 0; i < n && p + 46 <= dir.byteLength && dir.getUint32(p, true) === 0x02014b50; i++) {
+    const m = dir.getUint16(p + 10, true), len = dir.getUint32(p + 20, true), nl = dir.getUint16(p + 28, true), name = new TextDecoder().decode(new Uint8Array(dir.buffer, p + 46, nl)), o = dir.getUint32(p + 42, true);
+    p += 46 + nl + dir.getUint16(p + 30, true) + dir.getUint16(p + 32, true); if (name.endsWith('/')) continue;
+    const h = new DataView(await file.slice(o, o + 30).arrayBuffer()), from = o + 30 + h.getUint16(26, true) + h.getUint16(28, true), part = file.slice(from, from + len);
+    if (m === 0) out.set(name, part); else if (m === 8) out.set(name, await new Response(part.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob()); else throw new Error('이 압축 방식은 읽지 못합니다: ' + name);
+  }
+  return out;
+}
+function makePack(root, onQuit) { // root: an empty element that covers the page while the pack runs
+  let frame = null, files = null;
+  const BOOT = '<!doctype html><meta charset="utf-8"><style>html{background:#0b1220}</style><script>addEventListener("message",function f(e){if(e.source!==parent||!e.data||!e.data.pack)return;removeEventListener("message",f);window.PACK=e.data.pack;document.open();document.write(e.data.html);document.close()});parent.postMessage({pack:"ready"},"*")<\/script>';
+  function start() {
+    if (frame) frame.remove(); frame = document.createElement('iframe'); frame.title = '게임 화면'; frame.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); frame.allow = 'fullscreen; autoplay'; frame.srcdoc = BOOT; root.prepend(frame);
+  }
+  addEventListener('message', async e => {
+    if (!frame || e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.pack === 'ready' && files) { const html = await files.get('index.html').text(); if (frame) { frame.contentWindow.postMessage({ pack: files, html }, '*'); frame.focus(); } } else if (e.data.pack === 'again') start();
+  });
+  return {
+    async open(file) { files = await readPack(file); if (!files.has('index.html')) { files = null; throw new Error('게임 묶음 파일이 아닙니다.'); } root.hidden = false; start(); },
+    close() { if (!frame) return; frame.remove(); frame = null; files = null; root.hidden = true; onQuit(); },
+    get on() { return !!frame; }
+  };
 }
 
 // Runs the machine off the main thread. Started from a Blob, so the page also works from file://.
@@ -5182,10 +5220,10 @@ function makeArcade(root, on) {
     <g fill="#ffcf4a" stroke="#a97713" stroke-width="1.5"><ellipse cx="50" cy="234" rx="13" ry="4.5"/><ellipse cx="50" cy="229" rx="13" ry="4.5"/><ellipse cx="50" cy="224" rx="13" ry="4.5"/><ellipse cx="190" cy="234" rx="13" ry="4.5"/></g>
     <path d="M30 276H210V384H30Z" fill="#67331f"/><text x="120" y="322" text-anchor="middle" font-size="20" font-weight="800" fill="#ffdf9a">동전 바꿔 드려요</text><text x="120" y="350" text-anchor="middle" font-size="15" font-weight="700" fill="#d9a276">롬 넣기 · 바꾸기</text><path d="M14 400H226V410H14Z" fill="#12141a"/></svg>`;
   const back = '<svg id="rear" viewBox="0 0 900 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + ['#ff3d68', '#35d0b2', '#ffcf4a', '#3b8dff', '#ff7b3d', '#35d0b2', '#ff3d68', '#ffcf4a', '#3b8dff', '#ff7b3d'].map((c, i) => `<g transform="translate(${i * 90 + 8} 0)"><path d="M6 14Q6 8 12 8H62Q68 8 68 14V120H6Z" fill="#0a1c22"/><rect x="11" y="13" width="52" height="9" rx="2" fill="${c}" opacity=".75"/><rect x="15" y="28" width="44" height="32" rx="3" fill="${c}" opacity=".32"/><path d="M4 68H70L74 82H0Z" fill="#071419"/></g>`).join('') + '</svg>';
-  const INFO = { tekken: ['철권 태그', '게임 중에 친구를 초대하면 둘이 대전합니다', '동전 넣고 시작'], dnd: ['던전앤드래곤', '게임 중에 친구를 초대하면 둘이 함께 모험합니다', '동전 넣고 시작'], wc98: ['테크모 월드컵 98', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], oly92: ['올림픽 사커 92', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], wind: ['윈드재머스', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], pasha: ['빠샤빠샤 2', '빨강, 초록, 파랑 버튼 세 개로 둘이 겨룹니다', '동전 넣고 시작'], orleg2: ['서유석액전 2', '게임 중에 친구를 초대하면 둘이 함께 모험합니다', '동전 넣고 시작'], desk: ['교환소', '게임 롬을 넣거나 바꿉니다', '들르기'] };
+  const INFO = { tekken: ['철권 태그', '게임 중에 친구를 초대하면 둘이 대전합니다', '동전 넣고 시작'], dnd: ['던전앤드래곤', '게임 중에 친구를 초대하면 둘이 함께 모험합니다', '동전 넣고 시작'], wc98: ['테크모 월드컵 98', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], oly92: ['올림픽 사커 92', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], wind: ['윈드재머스', '게임 중에 친구를 초대하면 둘이 대결합니다', '동전 넣고 시작'], pasha: ['빠샤빠샤 2', '빨강, 초록, 파랑 버튼 세 개로 둘이 겨룹니다', '동전 넣고 시작'], orleg2: ['서유석액전 2', '게임 중에 친구를 초대하면 둘이 함께 모험합니다', '동전 넣고 시작'], star: ['스타크래프트', '컴퓨터와 1:1로 겨룹니다', '동전 넣고 시작'], desk: ['교환소', '게임 롬을 넣거나 바꿉니다', '들르기'] };
   root.insertAdjacentHTML('afterbegin', `<div id="inside" inert>${back}<div id="floor"><i></i></div>${sign}
     <h1>기계를 고르세요</h1>
-    <div id="hall"><b></b><button class="cab" data-p="tekken" style="--c:#ff3d68">${machine('철권 태그', '#e0264f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="dnd" style="--c:#8b6cff">${machine('던전앤드래곤', '#5b3cc4')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="wc98" style="--c:#4fd66b">${machine('월드컵 98', '#1c8a43')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="oly92" style="--c:#ff9a2e">${machine('올림픽 사커 92', '#c4540b')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="wind" style="--c:#4db8ff">${machine('윈드재머스', '#0a7fa8')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="pasha" style="--c:#ffd23d">${machine('빠샤빠샤 2', '#b3208a', trio)}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="orleg2" style="--c:#ff7b3d">${machine('서유석액전 2', '#b8480f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="desk" style="--c:#35d0b2">${desk}</button><b></b></div>
+    <div id="hall"><b></b><button class="cab" data-p="tekken" style="--c:#ff3d68">${machine('철권 태그', '#e0264f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="dnd" style="--c:#8b6cff">${machine('던전앤드래곤', '#5b3cc4')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="wc98" style="--c:#4fd66b">${machine('월드컵 98', '#1c8a43')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="oly92" style="--c:#ff9a2e">${machine('올림픽 사커 92', '#c4540b')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="wind" style="--c:#4db8ff">${machine('윈드재머스', '#0a7fa8')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="pasha" style="--c:#ffd23d">${machine('빠샤빠샤 2', '#b3208a', trio)}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="orleg2" style="--c:#ff7b3d">${machine('서유석액전 2', '#b8480f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="star" style="--c:#5aa9ff">${machine('스타크래프트', '#27418f')}<canvas width="320" height="240"></canvas></button><button class="cab" data-p="desk" style="--c:#35d0b2">${desk}</button><b></b></div>
     <div id="pay"><p id="what"><strong></strong><span></span></p><button class="main" id="coin"></button></div></div>
     <button id="door" aria-label="오락실 들어가기"><span id="front">${sign}<span id="leaves"><i><u></u></i><i><u></u></i></span><em>들어가기</em></span></button>`);
   const q = s => root.querySelector(s), inside = q('#inside'), hall = q('#hall'), door = q('#door'), cabs = [...root.querySelectorAll('.cab')], calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -5283,11 +5321,22 @@ function makeArcade(root, on) {
     O('#8a5a34', X + 2, Y - 42, 17, 16); O('#8a5a34', X - 14, Y - 42, 6, 7); O('#8a5a34', X + 19, Y - 42, 5, 7); O('#f3cfa0', X + 5, Y - 39, 11, 11); O('#1c1210', X + 2, Y - 42, 2, 3); O('#1c1210', X + 10, Y - 42, 2, 3); L('#1c1210', 2, 2, -34, 6, -32, 11, -34); L('#ffd24a', 4, -13, -50, 2, -53, 17, -50);
     if (hit) { x.fillStyle = '#fff3b0'; x.beginPath(); for (let i = 0; i < 18; i++) { const r = i & 1 ? 9 : 26; x.lineTo(bx - 36 + Math.cos(i * .349) * r, by + 10 + Math.sin(i * .349) * r); } x.fill(); }
   }
+  function space(x, t) { // a small base under two moons, hovercraft and a beam from the sky; our own drawing
+    const g = x.createLinearGradient(0, 0, 0, 170), O = (c, X, Y, a, b = a) => { x.fillStyle = c; x.beginPath(); x.ellipse(X, Y, a, b, 0, 0, 7); x.fill(); }, P = (c, ...p) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.fill(); };
+    g.addColorStop(0, '#050a1e'); g.addColorStop(1, '#2c3f7d'); x.fillStyle = g; x.fillRect(0, 0, 320, 170); for (let i = 0; i < 60; i++) { x.fillStyle = Math.sin(t / 500 + i * 3) > .4 ? '#fff' : '#8fa3d8'; x.fillRect(i * 83 % 320, i * 37 % 130, 2, 2); }
+    O('#d9c9a5', 250, 46, 26); O('#c2b08a', 242, 40, 6); O('#c2b08a', 260, 54, 4); O('#8f9fd6', 296, 88, 10); P('#1d2a52', 0, 170, 40, 128, 78, 158, 120, 118, 170, 160, 220, 130, 262, 156, 320, 124, 320, 170);
+    x.fillStyle = '#8a4a2c'; x.fillRect(0, 164, 320, 76); x.fillStyle = '#a35c38'; for (let i = 0; i < 26; i++) x.fillRect(i * 59 % 310, 170 + i * 23 % 66, 22, 3);
+    P('#5b6780', 36, 200, 52, 164, 108, 164, 124, 200); P('#8391ad', 52, 164, 64, 148, 96, 148, 108, 164); x.fillStyle = '#27418f'; x.fillRect(66, 178, 28, 22); x.fillStyle = Math.sin(t / 220) > 0 ? '#ff5a4a' : '#5a1f1a'; x.fillRect(78, 138, 4, 10); for (let i = 0; i < 4; i++) { x.fillStyle = '#ffe9a0'; x.fillRect(58 + i * 13, 168, 6, 4); }
+    for (const [a, b, c] of [[232, 206, 1], [262, 214, .8], [286, 202, .9]]) P('#4db8ff', a, b, a + 6 * c, b - 30 * c, a + 13 * c, b - 38 * c, a + 18 * c, b - 26 * c, a + 22 * c, b), P('#b9e6ff', a + 6 * c, b - 30 * c, a + 13 * c, b - 38 * c, a + 12 * c, b - 4 * c);
+    for (let i = 0; i < 3; i++) { const k = (t / 5200 + i / 3) % 1, back = k > .5, X = 128 + (back ? 2 - k * 2 : k * 2) * 98, Y = 212 + i * 7 + Math.sin(t / 120 + i) * 2, d = back ? -1 : 1; O('#0005', X, Y + 9, 12, 3); P('#d8dee9', X - 11 * d, Y - 2, X - 6 * d, Y - 10, X + 6 * d, Y - 9, X + 13 * d, Y - 1, X + 8 * d, Y + 4, X - 9 * d, Y + 4); O('#3b8dff', X + 3 * d, Y - 5, 4, 3); if (back) P('#4db8ff', X + 11 * d, Y - 3, X + 15 * d, Y - 11, X + 18 * d, Y - 2); }
+    const f = t / 1000 % 5; if (f > 3.6) { const w = Math.sin((f - 3.6) / 1.4 * 3.14) * 9; x.fillStyle = '#bff3ff88'; x.fillRect(176 - w * 1.8, 0, w * 3.6, 192); x.fillStyle = '#fff'; x.fillRect(176 - w / 2, 0, w, 192); O('#bff3ff', 176, 192, w * 3, w); }
+    const X = (t / 26) % 400 - 40; P('#aeb9cf', X, 84, X - 34, 74, X - 26, 86, X - 34, 96); P('#7f8dab', X - 14, 80, X - 30, 58, X - 24, 82); O('#ffb347', X - 38, 85, 5 + Math.sin(t / 40) * 2, 3);
+  }
   function show(x, p, t) {
     const T = (s, y, n, c) => { x.font = `900 ${n}px "Malgun Gothic","Apple SD Gothic Neo",sans-serif`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = '#000'; x.lineJoin = 'round'; x.strokeText(s, 160, y); x.fillStyle = c; x.fillText(s, 160, y); };
     x.fillStyle = '#05060a'; x.fillRect(0, 0, 320, 240);
     if (part !== null && p === place()) { T(part < 0 ? '동전을 넣었습니다' : '게임을 준비하는 중', 104, 24, '#ffcf4a'); for (let i = 0; i < 20; i++) { x.fillStyle = i < part * 20 ? '#ff3d68' : '#272b36'; x.fillRect(41 + i * 12, 128, 9, 16); } if (part >= 0) T(Math.round(part * 100) + '%', 176, 20, '#fff'); return; }
-    if (pics[p]) x.drawImage(pics[p], 0, 0, 320, 240); else if (p === 'dnd') quest(x, t); else if (p === 'wc98') pitch(x, t); else if (p === 'oly92') derby(x, t); else if (p === 'wind') disc(x, t); else if (p === 'pasha') colours(x, t); else if (p === 'orleg2') journey(x, t);
+    if (pics[p]) x.drawImage(pics[p], 0, 0, 320, 240); else if (p === 'dnd') quest(x, t); else if (p === 'wc98') pitch(x, t); else if (p === 'oly92') derby(x, t); else if (p === 'wind') disc(x, t); else if (p === 'pasha') colours(x, t); else if (p === 'orleg2') journey(x, t); else if (p === 'star') space(x, t);
     else {
       const k = Math.floor(t / 650) % 6, g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, '#4a1230'); g.addColorStop(1, '#f0733c'); x.fillStyle = g; x.fillRect(0, 0, 320, 180); x.fillStyle = '#ffd98a'; x.beginPath(); x.arc(160, 118, 42, 0, 7); x.fill();
       x.fillStyle = '#2b1420'; x.fillRect(0, 180, 320, 60); x.fillStyle = '#0006'; for (let i = 0; i < 9; i++) x.fillRect(i * 40 - (t / 40 % 40), 180, 3, 60);
@@ -5315,7 +5364,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '1228.2219';
+const BUILD = '0101.0118';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5439,8 +5488,16 @@ async function intake(list) {
   if (h[0] && h[1]) try { const z = await join(h[0], h[1]); delete half[two]; boot(z, true); } catch (x) { h[1] = null; desk(two); note(x.message, true); }
   else { desk(two); note(h[0] ? `${cart}을 받았습니다. 이제 ${board}도 골라 주세요. 이 게임 기판을 켜는 데 필요한 파일입니다.` : `${board}을 받았습니다. 이제 ${cart}도 골라 주세요.`); }
 }
+const pack = makePack($('packV'), () => { if (awake) awake.then(w => w && w.release()); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); widened = false; $('msg').textContent = ''; $('start').hidden = false; if (arcade) arcade.stand(); ui(); });
+async function bootPack(file, fresh) { // the player's own pack in a frame of its own instead of a board
+  try { await pack.open(file); } catch (x) { fail(x.message); return; }
+  $('msg').textContent = ''; $('start').hidden = true; if (navigator.wakeLock) { awake = navigator.wakeLock.request('screen').catch(() => null); awake.then(w => { if (w) w.onrelease = () => { awake = null; }; else awake = null; }); }
+  if (fresh && $('keep').checked) try { await dbSet(G.rom, file); hasRom[game] = true; } catch (x) { console.warn('pack not stored', x); }
+  if (fresh && toDrive) saveToDrive(file, G.drive);
+}
 async function boot(file, fresh) {
   initAudio(); upright = false; useGame(await whichGame(file) || game); romFile = fresh ? file : null; $('msg').className = ''; $('msg').textContent = '롬을 읽는 중입니다…'; $('pick').disabled = true; if ($('desk').open) $('desk').close(); if (arcade) arcade.sit(game);
+  if (G.pack) { romFile = null; setTimeout(() => { $('pick').disabled = false; bootPack(file, fresh); }, 900); return; }
   startWorker(); worker.postMessage({ t: 'load', file, ee: await dbGet(G.ee) || (game === 'tekken' ? unlockedSave() : null) }); // the older 'eeprom' entry stays untouched
 }
 async function onReady() {
@@ -5702,6 +5759,7 @@ for (const [b, name, sure, go] of [['tSave', '저장', () => hasState, () => wor
   let t = 0; const calm = () => { clearTimeout(t); t = 0; $(b).textContent = name; $(b).setAttribute('aria-pressed', false); }; $(b).onclick = () => { $(b).blur(); if (!running) return; if (t || !sure()) { calm(); go(); } else { $(b).textContent = '한 번 더'; $(b).setAttribute('aria-pressed', true); t = setTimeout(calm, 3000); } };
 }
 for (const b of ['tQuit', 'bQuit']) { let t = 0; const calm = () => { clearTimeout(t); t = 0; $(b).textContent = '게임 종료'; $(b).setAttribute('aria-pressed', false); }; $(b).onclick = () => { $(b).blur(); if (t) { calm(); quit(); } else { $(b).textContent = '한 번 더'; $(b).setAttribute('aria-pressed', true); t = setTimeout(calm, 3000); } }; } // two taps, so a slip in a fight does not end it
+{ let t = 0; const b = $('pQuit'), calm = () => { clearTimeout(t); t = 0; b.textContent = '게임 종료'; b.setAttribute('aria-pressed', false); }; b.onclick = () => { if (t) { calm(); pack.close(); } else { b.textContent = '한 번 더'; b.setAttribute('aria-pressed', true); t = setTimeout(calm, 3000); } }; }
 let wasPaused = false; click('bKeys', () => { wasPaused = paused; if (running && !paused) setPause(true); capture = null; drawKeys(); $('keys').showModal(); });
 click('kClose', () => $('keys').close()); $('keys').onclose = () => { capture = null; if (running && !wasPaused) setPause(false); };
 click('kDef', () => { map = defMap(); store.set(G.keys, map); capture = null; drawKeys(); });
