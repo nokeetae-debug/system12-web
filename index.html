@@ -4923,14 +4923,15 @@ async function readPack(file) { // name -> Blob; what is stored without compress
   return out;
 }
 function makePack(root, onQuit) { // root: an empty element that covers the page while the pack runs
-  let frame = null, files = null;
-  const BOOT = '<!doctype html><meta charset="utf-8"><style>html{background:#0b1220}</style><script>addEventListener("message",function f(e){if(e.source!==parent||!e.data||!e.data.pack)return;removeEventListener("message",f);window.PACK=e.data.pack;document.open();document.write(e.data.html);document.close()});parent.postMessage({pack:"ready"},"*")<\/script>';
+  let frame = null, files = null; const KEEP = 'packPlans', kept = () => { try { return localStorage.getItem(KEEP) || ''; } catch { return ''; } };
+  const BOOT = '<!doctype html><meta charset="utf-8"><style>html{background:#0b1220}</style><script>addEventListener("message",function f(e){if(e.source!==parent||!e.data||!e.data.pack)return;removeEventListener("message",f);window.PACK=e.data.pack;window.KEPT_PLANS=e.data.keep;document.open();document.write(e.data.html);document.close()});parent.postMessage({pack:"ready"},"*")<\/script>';
   function start() {
     if (frame) frame.remove(); frame = document.createElement('iframe'); frame.title = '게임 화면'; frame.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); frame.allow = 'fullscreen; autoplay'; frame.srcdoc = BOOT; root.prepend(frame);
   }
   addEventListener('message', async e => {
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
-    if (e.data.pack === 'ready' && files) { const html = await files.get('index.html').text(); if (frame) { frame.contentWindow.postMessage({ pack: files, html }, '*'); frame.focus(); } } else if (e.data.pack === 'again') start();
+    if (e.data.pack === 'ready' && files) { const html = await files.get('index.html').text(); if (frame) { frame.contentWindow.postMessage({ pack: files, html, keep: kept() }, '*'); frame.focus(); } } else if (e.data.pack === 'again') start();
+    else if (e.data.pack === 'keep' && typeof e.data.value === 'string' && e.data.value.length < 40000) try { localStorage.setItem(KEEP, e.data.value); } catch { /* private window: the change lasts for this game only */ } // the plans the player wrote
   });
   return {
     async open(file) { files = await readPack(file); if (!files.has('index.html')) { files = null; throw new Error('게임 묶음 파일이 아닙니다.'); } root.hidden = false; start(); },
@@ -5364,7 +5365,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '0101.0123';
+const BUILD = '0101.0211';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
