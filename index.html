@@ -4894,7 +4894,7 @@ const GAMES = {
     help: '모드와 캐릭터는 방향키로 고르고 공격으로 정합니다. PLOT이 이야기를 따라가는 기본 모드입니다. 달리기, 필살기(↓↘→ 공격), 마법(↓↘→ 점프), 광폭(공격과 점프 동시)은 한 번만 누르면 보는 방향으로 나갑니다. 마법과 광폭은 체력 아래의 기를 씁니다. 아이템 보기를 누르면 가진 아이템이 둥글게 펼쳐지고 방향키로 바꿉니다. 상자는 공격해서 엽니다. 글자는 영어로 나옵니다.'
   },
   star: { // no board of the hall: runs from the player's own pack (see pack.js)
-    name: '스타크래프트', full: '스타크래프트', zip: 'starcraft-pack.zip', pack: true, rom: 'rom-star', ee: 'eeprom-star', shot: 'shot-star', keys: 'keys-star', drive: 'rom-star', invite: '', act: [], pad: [], touch: {},
+    name: '스타크래프트', full: '스타크래프트', zip: 'starcraft-pack.zip', files: 'starcraft-1of4부터 4of4까지 네 파일', pack: true, rom: 'rom-star', ee: 'eeprom-star', shot: 'shot-star', keys: 'keys-star', drive: 'rom-star', invite: '', act: [], pad: [], touch: {},
     hint: '마우스로 합니다. 왼쪽 클릭은 선택, 끌면 여러 유닛 선택, 오른쪽 클릭은 이동과 공격, 채취입니다.',
     help: '이 게임은 마우스와 키보드로 합니다. 왼쪽 클릭은 선택, 끌면 여러 유닛 선택, 오른쪽 클릭은 이동과 공격, 채취입니다. 단축키는 아래 버튼에 표시된 글자이고, Ctrl과 숫자로 부대를 정한 뒤 숫자로 부릅니다. 휴대폰에서는 톡 눌러 고르고 명령하며, 길게 누른 채 끌면 여러 유닛을 고르고, 두 손가락으로 화면을 옮깁니다.'
   }
@@ -5364,7 +5364,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '0101.0118';
+const BUILD = '0101.0123';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5480,8 +5480,15 @@ function tell(c) { // which combo has just been started
 }
 function fail(m) { running = false; if (arcade) arcade.stand(); $('paused').hidden = true; $('start').hidden = false; $('msg').className = 'bad'; $('msg').textContent = '실행하지 못했습니다. ' + m; ui(); }
 const half = {}; // some games come in two zips, in one go or one after the other: half[game] = [cartridge, board]
+const PART = /^starcraft-(\d)of(\d)/, parts = []; // a pack too large to send in one piece comes in numbered pieces, in one go or one after the other
 async function intake(list) {
-  let other = null, two = null;
+  const cut = list.filter(f => PART.test(f.name)); if (cut.length) {
+    let of = 0; for (const f of cut) { const m = PART.exec(f.name); parts[m[1]] = f; of = +m[2]; } const miss = []; for (let i = 1; i <= of; i++) if (!parts[i]) miss.push(i);
+    if (miss.length) { initAudio(); desk('star'); note(`${of}개 중 ${of - miss.length}개를 받았습니다. 남은 파일: ${miss.map(i => `starcraft-${i}of${of}`).join(', ')}`); return; }
+    const all = new File(parts.slice(1, of + 1), 'starcraft-pack.zip', { type: 'application/zip' }); parts.length = 0;
+    try { if (!(await readPack(all)).has('openbw.wasm')) throw new Error('빠진 내용이 있습니다.'); } catch (x) { desk('star'); note('조각을 합치지 못했습니다. 네 파일을 다시 받아 함께 골라 주세요. ' + x.message, true); return; }
+    boot(all, true); return;
+  }  let other = null, two = null;
   for (const f of list) { const t = await zipNames(f); let used = false; for (const k in PAIRS) { const c = PAIRS[k][0].test(t), b = PAIRS[k][1].test(t); if (c !== b) { (half[k] = half[k] || [])[c ? 0 : 1] = f; two = k; used = true; } } if (!used) other = f; }
   if (other) { const k = await whichGame(other); if (k === 'oly92') other = await trimOlympic(other).catch(() => other); if (k === 'orleg2') other = await trimLegend(other).catch(() => other); boot(other, true); return; } initAudio(); if (!two) return;
   const h = half[two], [, , cart, board, join] = PAIRS[two];
@@ -5716,7 +5723,7 @@ function sfx(name) { // short sounds of the hall, for this player only
 let want = 'tekken'; // the game the desk is asked about
 function desk(k, why) {
   want = k; $('dGames').textContent = ''; for (const n in GAMES) { const b = document.createElement('button'); b.textContent = GAMES[n].name; b.setAttribute('aria-pressed', n === k); b.onclick = () => { note(''); desk(n); }; $('dGames').append(b); }
-  $('bGoogle').textContent = hasRom[k] ? '내 드라이브에 저장' : '구글로 로그인해서 시작'; $('saved').hidden = !hasRom[k]; $('dWhy').textContent = why || (hasRom[k] ? '휴대폰이나 아이패드에서도 하려면 이 롬을 내 구글 드라이브에 저장하세요.' : `기계에 넣을 게임 롬(${GAMES[k].files || GAMES[k].zip})을 고르세요.${GAMES[k].files ? ' 두 파일을 함께 골라도 되고 하나씩 골라도 됩니다.' : ''}`); if (!$('desk').open) $('desk').showModal();
+  $('bGoogle').textContent = hasRom[k] ? '내 드라이브에 저장' : '구글로 로그인해서 시작'; $('saved').hidden = !hasRom[k]; $('dWhy').textContent = why || (hasRom[k] ? '휴대폰이나 아이패드에서도 하려면 이 롬을 내 구글 드라이브에 저장하세요.' : `기계에 넣을 게임 롬(${GAMES[k].files || GAMES[k].zip})을 고르세요.${GAMES[k].files ? (k === 'star' ? ' 네' : ' 두') + ' 파일을 함께 골라도 되고 하나씩 골라도 됩니다.' : ''}`); if (!$('desk').open) $('desk').showModal();
 }
 async function sitDown(k) { // the saved ROM starts at once; without one the way leads past the desk
   useGame(k); if (!hasRom[k]) { desk(k, `이 기계에는 아직 게임이 없습니다. 구글로 로그인하거나 롬 파일(${G.files || G.zip})을 고르면 바로 시작합니다.`); return; }
