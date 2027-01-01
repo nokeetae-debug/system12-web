@@ -16,7 +16,7 @@ button:hover:not(:disabled){border-color:var(--hot)}button:disabled{opacity:.45;
 button[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
 :focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .main{background:var(--hot);color:#1b1200;border-color:var(--hot);font-weight:700;padding:9px 20px}
-#packV{position:fixed;inset:0;z-index:20;background:#0b1220}#packV iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#pQuit{position:absolute;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:12px;padding:4px 10px;opacity:.6}#pQuit:hover,#pQuit[aria-pressed=true]{opacity:1}
+#packV{position:fixed;inset:0;z-index:20;background:#0b1220}#duoV{position:fixed;inset:0;z-index:40;background:#0b1220;color:#fff;display:grid;place-items:center;text-align:center}:is(#packV,#duoV) iframe{position:absolute;inset:0;width:100%;height:100%;border:0}:is(#packV,#duoV).lie{inset:auto;left:100vw;top:0;width:100dvh;height:100dvw;transform-origin:0 0;transform:rotate(90deg)}#duoV>div{max-width:420px;padding:20px}#duoV>div[hidden],#duoV [hidden]{display:none}#duoV form{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:18px}#duoV input{width:5.4em;padding:10px 6px;font:700 26px/1.2 ui-monospace,monospace;letter-spacing:.25em;text-align:center;border-radius:10px;border:2px solid #4b5a75;background:#060a14;color:#ffd84d}#duoV button{min-height:50px;padding:0 22px;font-size:17px}#pQuit{position:absolute;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:12px;padding:4px 10px;opacity:.6}#pQuit:hover,#pQuit[aria-pressed=true]{opacity:1}
 #stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;background:#000;overflow:hidden}
 #screen,#remote{display:block;background:#000}#remote{object-fit:fill}
 textarea{width:100%;height:74px;resize:none;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font:13px/1.5 Consolas,monospace;word-break:break-all}
@@ -4948,22 +4948,35 @@ async function freshen(files, io, say) { // returns a note for the player, or ''
   if (have) try { for (const [name, f] of await readPack(have.zip)) files.set(name, f); } catch (x) { console.warn('update', x); }
   return note;
 }
+// A game that wants the whole screen, lying down: full screen where the browser can, turned by 90 degrees where the device is held upright and can not be locked.
+function lieDown(root) {
+  let on = false, had = false; const touch = () => matchMedia('(pointer: coarse)').matches, full = () => document.fullscreenElement || document.webkitFullscreenElement, fit = () => root.classList.toggle('lie', on && touch() && innerHeight > innerWidth);
+  addEventListener('resize', fit); const o = {
+    async on() { on = true; fit(); const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen; try { if (!full() && f) { await f.call(e, { navigationUI: 'hide' }); had = true; } if (touch() && screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch { /* not on this device */ } fit(); },
+    again() { if (on && touch() && !full()) o.on(); }, // a phone call or the share sheet ends full screen
+    off() { on = false; fit(); if (had && screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch { /* never locked */ } },
+  }; return o;
+}
 function makePack(root, onQuit) { // root: an empty element that covers the page while the pack runs
-  let frame = null, files = null; const KEEP = 'packPlans', kept = () => { try { return localStorage.getItem(KEEP) || ''; } catch { return ''; } };
-  const BOOT = '<!doctype html><meta charset="utf-8"><style>html{background:#0b1220}</style><script>addEventListener("message",function f(e){if(e.source!==parent||!e.data||!e.data.pack)return;removeEventListener("message",f);window.PACK=e.data.pack;window.KEPT_PLANS=e.data.keep;document.open();document.write(e.data.html);document.close()});parent.postMessage({pack:"ready"},"*")<\/script>';
+  const flat = lieDown(root); let frame = null, files = null, duo = false; const room = () => { try { return localStorage.getItem('packRoom') || ''; } catch { return ''; } }; const KEEP = 'packPlans', kept = () => { try { return localStorage.getItem(KEEP) || ''; } catch { return ''; } };
+  const BOOT = '<!doctype html><meta charset="utf-8"><style>html{background:#0b1220}</style><script>addEventListener("message",function f(e){if(e.source!==parent||!e.data||!e.data.pack)return;removeEventListener("message",f);window.PACK=e.data.pack;window.KEPT_PLANS=e.data.keep;window.KEPT_ROOM=e.data.room;window.HOME=e.data.home;window.KEPT_DUO=e.data.duo;document.open();document.write(e.data.html);document.close()});parent.postMessage({pack:"ready"},"*")<\/script>';
   function start() {
-    if (frame) frame.remove(); frame = document.createElement('iframe'); frame.title = '게임 화면'; frame.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); frame.allow = 'fullscreen; autoplay'; frame.srcdoc = BOOT; root.prepend(frame);
+    flat.off();    if (frame) frame.remove(); frame = document.createElement('iframe'); frame.title = '게임 화면'; frame.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); frame.allow = 'fullscreen; autoplay'; frame.srcdoc = BOOT; root.prepend(frame);
   }
   addEventListener('message', async e => {
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
-    if (e.data.pack === 'ready' && files) { const html = await files.get('index.html').text(); if (frame) { frame.contentWindow.postMessage({ pack: files, html, keep: kept() }, '*'); frame.focus(); } } else if (e.data.pack === 'again') start();
+    if (e.data.pack === 'ready' && files) { const html = await files.get('index.html').text(); if (frame) { frame.contentWindow.postMessage({ pack: files, html, keep: kept(), room: room(), duo, home: location.href.split('#')[0].split('?')[0] }, '*'); frame.focus(); } } else if (e.data.pack === 'again') start();
+    else if (e.data.pack === 'wide') flat.on(); else if (e.data.pack === 'touch') flat.again();
+    else if (e.data.pack === 'share' && /^[\w-]{20,}$/.test(e.data.s)) { let ok = false; try { if (navigator.share) { ok = true; await navigator.share({ title: '스타크래프트 슬롯 대전', text: '스타크래프트 슬롯머신으로 한 판 붙자! 핀번호는 따로 알려 줄게.', url: location.href.split('#')[0].split('?')[0] + '#s=' + e.data.s }); } } catch (x) { ok = x.name === 'AbortError'; } if (frame) frame.contentWindow.postMessage({ pack: 'shared', ok }, '*'); }
+    else if (e.data.pack === 'keep' && e.data.one === '_duo') duo = true; // the next round starts with the same friend
+    else if (e.data.pack === 'keep' && e.data.one === '_room' && typeof e.data.value === 'string' && e.data.value.length < 300) { try { localStorage.setItem('packRoom', e.data.value); } catch { /* private window */ } }
     else if (e.data.pack === 'keep' && typeof e.data.value === 'string' && e.data.value.length < 40000) try { // what the player set: the plans, and the music apart from them
       let o = {}; try { o = JSON.parse(kept()) || {}; } catch { /* nothing yet */ } const n = JSON.parse(e.data.value); if (e.data.one === '_music') o._music = +n; else o = { ...n, _music: o._music }; localStorage.setItem(KEEP, JSON.stringify(o));
     } catch { /* private window: it lasts for this game only */ }
   });
   return {
-    async open(file, io, say) { const f = await readPack(file); if (!f.has('index.html')) throw new Error('게임 묶음 파일이 아닙니다.'); const note = io ? await freshen(f, io, say) : ''; files = f; root.hidden = false; start(); return note; },
-    close() { if (!frame) return; frame.remove(); frame = null; files = null; root.hidden = true; onQuit(); },
+    async open(file, io, say) { const f = await readPack(file); if (!f.has('index.html')) throw new Error('게임 묶음 파일이 아닙니다.'); const note = io ? await freshen(f, io, say) : ''; files = f; duo = false; root.hidden = false; start(); return note; },
+    close() { if (!frame) return; flat.off(); frame.remove(); frame = null; files = null; root.hidden = true; onQuit(); },
     get on() { return !!frame; }
   };
 }
@@ -5071,6 +5084,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
   const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] }, me = crypto.randomUUID();
   let sg = null, pc = null, sig = null, inp = null, role = '', up = false, seq = 0, seen = -1, sid = '', peer = '', born = 0, early = [], hold = false, fails = 0, joined = 0, stopped = false, tries = 0, heardTry = -1, loop = 0, timer = 0, lost = 0, kind = 0; // kind: which video codec the guest asks for first, 0 the host's own choice
   let held = 0, fresh = 0;
+  let pic = null, parts = []; // large binary messages, in order and complete; only where h.onPic asks for them
   const net = { coin: 0, rate: 8e6, get p2() { return held; }, set p2(v) { fresh |= v & ~held; held = v; }, takeP2() { const b = held | fresh; fresh = 0; return b; }, // a press shorter than one frame still counts
     get role() { return role; }, get up() { return up; }, get pc() { return pc; } };
   const say = (k, x) => sg && sg.send({ k, f: me, to: peer, s: sid, ...x });
@@ -5081,6 +5095,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
   function build() {
     const p = pc = new RTCPeerConnection(ICE); born = Date.now();
     sig = p.createDataChannel('sig', { negotiated: true, id: 0 }); inp = p.createDataChannel('inp', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 }); inp.binaryType = 'arraybuffer';
+    pic = null; parts = []; if (h.onPic) { pic = p.createDataChannel('pic', { negotiated: true, id: 2 }); pic.binaryType = 'arraybuffer'; pic.onmessage = e => { if (p !== pc) return; const d = new Uint8Array(e.data); parts.push(d.subarray(1)); if (parts.length > 4000) parts = []; if (!d[0]) return; const all = new Uint8Array(parts.reduce((a, x) => a + x.length, 0)); let at = 0; for (const x of parts) { all.set(x, at); at += x.length; } parts = []; h.onPic(all); }; }
     sig.onopen = () => { if (p !== pc) return; up = true; fails = 0; h.onState('open'); };
     sig.onmessage = e => { if (p === pc) try { h.onNote(JSON.parse(e.data)); } catch {} };
     sig.onclose = () => { if (p === pc) lose(); };
@@ -5131,6 +5146,8 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
   }
   net.stop = () => { if (sg && role === 'host' && up) say('bye'); drop(); clearInterval(loop); const s = sg; sg = null; role = ''; if (s) setTimeout(() => s.close(), 300); };
   net.tell = o => { if (up && sig && sig.readyState === 'open') sig.send(JSON.stringify(o)); };
+  net.pic = d => { if (up && pic && pic.readyState === 'open') for (let at = 0; at < d.length || !at; at += 15000) { const c = d.subarray(at, at + 15000), m = new Uint8Array(c.length + 1); m[0] = at + 15000 >= d.length ? 1 : 0; m.set(c, 1); pic.send(m); } };
+  net.backlog = () => pic ? pic.bufferedAmount : 0;
   net.kick = () => { if (up) { say('bye'); lose(); } };
   net.host = secret => { net.stop(); role = 'host'; const g = sg = makeSignal(secret, m => { if (g === sg) onMsg(m).catch(x => console.warn(x)); }, n => g === sg && h.onState(n ? 'ready' : 'offline')); };
   net.join = secret => {
@@ -5157,6 +5174,37 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
   return net;
 }
 
+// The friend's side of a StarCraft slot duel: the invite link (#s=...) leads here. The game itself stays on the other device; nothing of it is part of this site.
+// After the right number the other device sends the page that shows the game. It runs in a frame of its own that can reach neither this page nor its storage.
+function starJoin(room) {
+  const KEY = 's12.starpin', root = document.createElement('div'), card = document.createElement('div'), h = document.createElement('h1'), p = document.createElement('p'), form = document.createElement('form'), pin = document.createElement('input'), go = document.createElement('button'), audio = document.createElement('audio'), flat = lieDown(root);
+  let kept = ''; try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.room === room && /^\d{4}$/.test(o.pin)) kept = o.pin; } catch { /* first time */ }
+  root.id = 'duoV'; h.textContent = '스타크래프트 슬롯 대전'; p.setAttribute('role', 'status'); pin.inputMode = 'numeric'; pin.maxLength = 4; pin.autocomplete = 'off'; pin.setAttribute('aria-label', '핀번호 4자리'); pin.placeholder = '••••'; pin.value = kept; go.className = 'main'; go.textContent = '들어가기'; form.append(pin, go); card.append(h, p, form); root.append(card, audio); document.body.append(root); pin.hidden = !!kept;
+  let asked = false, open = false, frame = null, ready = false, queue = [], version = '', shut = false, awake = null; const say = (a) => { p.textContent = a; };
+  say(kept ? '들어가기를 누르면 바로 시작합니다.' : '친구가 알려 준 핀번호 4자리를 넣어 주세요.');
+  const post = (m) => { if (frame && ready) frame.contentWindow.postMessage(m, '*'); else queue.push(m); }, knock = () => { if (net.up && asked) net.tell({ pin: pin.value, have: version }); };
+  const stretch = async (d) => new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  let chain = Promise.resolve(); const show = (html) => { if (frame) frame.remove(); ready = false; frame = document.createElement('iframe'); frame.title = '게임 화면'; frame.setAttribute('sandbox', 'allow-scripts'); frame.allow = 'autoplay'; frame.srcdoc = html; root.prepend(frame); card.hidden = true; };
+  const net = makeNet({
+    stream: () => new MediaStream(), onTrack(t) { if (t.kind === 'audio') { audio.srcObject = new MediaStream([t]); audio.play().catch(() => {}); } },
+    onPic(d) { const k = String.fromCharCode(d[0]); if (k === 'P') chain = chain.then(async () => show(await stretch(d.subarray(1)))).catch(x => say('시작하지 못했습니다. ' + x.message)); else chain = chain.then(() => post({ to: 'bin', d: d.buffer })); },
+    onNote(o) {
+      if (o.door === 'open') { open = true; if (frame && o.v === version) card.hidden = true; version = o.v; try { localStorage.setItem(KEY, JSON.stringify({ room, pin: pin.value })); } catch { /* asks again next time */ } post({ to: 'state', up: true }); say('게임 화면을 받는 중입니다…'); return; }
+      if (o.door) { open = asked = false; shut = o.door === 'shut'; card.hidden = false; pin.hidden = false; form.hidden = false; go.disabled = false; pin.value = ''; flat.off(); say(shut ? '핀번호가 여러 번 틀려 문이 닫혔습니다. 친구에게 핀번호를 바꿔 달라고 하세요.' : `핀번호가 다릅니다. ${o.left}번 더 넣을 수 있습니다.`); return; }
+      if (open) chain = chain.then(() => post({ to: 'note', o }));
+    },
+    onState(s) { if (s === 'open') { knock(); return; } if (s === 'closed') { open = false; post({ to: 'state', up: false }); } if (!asked || frame) return; say({ closed: '연결이 끊겨 다시 접속하는 중입니다…', waiting: '친구를 기다리는 중입니다. 친구가 친구와 대전 화면을 열면 들어갑니다.', busy: '다른 사람이 이미 들어가 있습니다. 자리가 나면 들어갑니다.', bye: '친구가 방을 닫았습니다. 새 링크를 받아 주세요.', offline: '연결 서버에 접속하지 못했습니다. 인터넷을 확인해 주세요.', blocked: '친구는 찾았지만 두 인터넷이 직접 연결을 막고 있습니다. 한쪽이라도 와이파이로 바꿔 보세요.' }[s] || p.textContent); },
+  });
+  net.join(room);
+  form.onsubmit = e => { e.preventDefault(); if (!/^\d{4}$/.test(pin.value)) { pin.hidden = false; say('숫자 4자리를 넣어 주세요.'); pin.focus(); return; } asked = true; go.disabled = true; pin.blur(); say(net.up ? '핀번호를 확인하는 중입니다…' : '친구에게 접속하는 중입니다…'); flat.on(); audio.play().catch(() => {}); if (navigator.wakeLock && !awake) awake = navigator.wakeLock.request('screen').catch(() => null); knock(); };
+  addEventListener('message', e => {
+    if (!frame || e.source !== frame.contentWindow || !e.data) return; const m = e.data;
+    if (m.far === 'ready') { ready = true; const q = queue; queue = []; for (const x of q) post(x); } else if (m.far === 'tell' && open && m.o && typeof m.o === 'object') net.tell(m.o); else if (m.far === 'mute') audio.muted = !!m.on; else if (m.far === 'touch') { flat.again(); if (audio.paused && audio.srcObject) audio.play().catch(() => {}); }
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && awake) awake = navigator.wakeLock.request('screen').catch(() => null); });
+  for (const k of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'click', 'touchstart', 'touchend']) root.addEventListener(k, e => e.stopPropagation());
+  return { net, get frame() { return frame; }, root };
+}
 // Keeps the player's own ROM zip in their own Google Drive (private to them).
 // Scope drive.file: this page can only see files it created itself. The access token lives in memory only.
 function makeDrive(clientId) {
@@ -5393,7 +5441,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '0101.1259';
+const BUILD = '0101.1723';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5684,7 +5732,7 @@ $('nSms').hidden = !phone; $('nSms').onclick = () => { location.href = 'sms:?&bo
 $('nMail').onclick = () => { location.href = 'mailto:?subject=' + encodeURIComponent(G.full + ' 초대') + '&body=' + encodeURIComponent(G.invite + '\n' + inviteUrl()); };
 // A phone can bring back an old copy of the page for days, so look for a newer one whenever nothing is running
 async function renew() {
-  if (location.protocol !== 'https:' || document.hidden || worker || guest || $('msg').textContent || $('desk').open) return;
+  if (location.protocol !== 'https:' || document.hidden || worker || guest || location.hash.startsWith('#s=') || $('msg').textContent || $('desk').open) return;
   try {
     const t = await (await fetch(location.pathname, { cache: 'reload' })).text(), v = (t.match(/const BUILD = '([\d.]+)'/) || [])[1];
     if (!v || v === BUILD || sessionStorage.getItem('s12.renew') === v || worker || guest || $('msg').textContent) return; sessionStorage.setItem('s12.renew', v); location.reload();
@@ -5699,6 +5747,7 @@ $('nNew').onclick = () => { net.stop(); chatUi(); newRoom(); $('bNet').textConte
 $('bNet').onclick = () => { $('bNet').blur(); if (phone && !net.up) { share(); return; } initAudio(); openRoom(); invite(); };
 $('jGo').onclick = () => { $('jGo').hidden = true; jSay('친구에게 접속하는 중입니다…'); net.join(room); };
 if (joining) { $('start').hidden = true; $('join').hidden = false; net.join(room); }
+const duoRoom = (location.hash.match(/^#s=([\w-]{20,})$/) || [])[1], duoJoin = duoRoom ? starJoin(duoRoom) : null; // an invitation to StarCraft (see src/star.js)
 setInterval(async () => { if (guest) { const i = await net.info(); if (guest) $('stat').textContent = `왕복 지연 ${i.rtt}ms · 초당 ${i.fps}장 · ${i.w || 0}×${i.h || 0} · 손실 ${i.loss || 0}%`; } else if (net.up && (!running || paused)) still(); }, 1000);
 
 // ---- the ROM in the player's own Google Drive (see src/drive.js)
