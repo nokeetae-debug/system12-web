@@ -4932,14 +4932,14 @@ async function addToPack(pack, extra) {
 }
 // Updates: the site carries the program part, encrypted with a key that is made from the pack the player already has. The game's own data is never on the site.
 async function freshen(files, io, say) { // returns a note for the player, or ''
-  const base = files.get('openbw-bot.wasm'); if (!base || !globalThis.crypto || !crypto.subtle) return '';
+  const base = ['maps/boxer.scm', 'maps/fastmap.scx', 'maps/gardens.scm', 'maps/hunter.scm', 'data/patch_rt.mpq'].map(n => files.get(n)); if (base.includes(undefined) || !globalThis.crypto || !crypto.subtle) return '';
   const within = (ms, f) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return f(c.signal).finally(() => clearTimeout(t)); };
   let have = null, v = '', note = ''; try { have = await io.get(); } catch { /* no storage */ }
   try { v = await within(5000, async signal => { const r = await fetch('star.txt', { cache: 'no-cache', signal }); return r.ok ? (await r.text()).trim() : ''; }); } catch { /* offline: what is here will do */ }
   if (/^\d{4}\.\d{4}$/.test(v) && (!have || have.v !== v)) try {
     say('새 버전을 받는 중입니다…'); const d = await within(90000, async signal => { const r = await fetch('star.bin?v=' + v, { signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer()); });
-    const k = new Uint8Array(await crypto.subtle.digest('SHA-512', await base.arrayBuffer())), mac = await crypto.subtle.importKey('raw', k.slice(32), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
-    if (!await crypto.subtle.verify('HMAC', mac, d.slice(0, 32), d.slice(32))) note = '이 기기에 있는 스타크래프트 파일이 예전 것이라 새 버전을 적용하지 못했습니다. 가장 최근에 받은 네 파일을 한 번만 다시 넣어 주세요.';
+    const k = new Uint8Array(await crypto.subtle.digest('SHA-512', await new Blob(base).arrayBuffer())), mac = await crypto.subtle.importKey('raw', k.slice(32), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    if (!await crypto.subtle.verify('HMAC', mac, d.slice(0, 32), d.slice(32))) note = '이 기기에 있는 스타크래프트 파일이 처음 받은 것과 달라 새 버전을 적용하지 못했습니다. 가장 최근에 받은 네 파일을 한 번만 다시 넣어 주세요.';
     else {
       const key = await crypto.subtle.importKey('raw', k.slice(0, 32), 'AES-CBC', false, ['decrypt']), zip = new Blob([await crypto.subtle.decrypt({ name: 'AES-CBC', iv: d.slice(32, 48) }, key, d.slice(48))]), part = (await readPack(zip)).get('ver.txt');
       if (part && (await part.text()).trim() === v) { have = { v, zip }; note = '새 버전(' + v + ')을 적용했습니다.'; await io.set(have).catch(() => {}); } // a half-renewed site is tried again next time
@@ -5393,7 +5393,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '0101.1253';
+const BUILD = '0101.1259';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5537,7 +5537,7 @@ async function intake(list) {
 }
 const pack = makePack($('packV'), () => { if (awake) awake.then(w => w && w.release()); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); widened = false; $('msg').textContent = ''; $('start').hidden = false; if (arcade) arcade.stand(); ui(); });
 async function bootPack(file, fresh) { // the player's own pack in a frame of its own instead of a board
-  let told = ''; try { told = await pack.open(file, { get: () => dbGet('star-new'), set: o => dbSet('star-new', o) }, s => { $('msg').textContent = s; }); } catch (x) { fail(x.message); return; } if (told) toast(told, 6000);
+  let told = ''; try { told = await pack.open(file, { get: () => dbGet('star-new'), set: o => dbSet('star-new', o) }, s => { $('msg').textContent = s; }); } catch (x) { fail(x.message); return; } if (told) toast(told, told.startsWith('새 버전') ? 6000 : 20000);
   $('msg').textContent = ''; $('start').hidden = true; if (navigator.wakeLock) { awake = navigator.wakeLock.request('screen').catch(() => null); awake.then(w => { if (w) w.onrelease = () => { awake = null; }; else awake = null; }); }
   if (fresh && $('keep').checked) try { await dbSet(G.rom, file); hasRom[game] = true; } catch (x) { console.warn('pack not stored', x); toast('게임을 이 기기에 저장하지 못했습니다. 저장 공간을 확인해 주세요.', 6000); }
   if (fresh && toDrive) saveToDrive(file, G.drive);
