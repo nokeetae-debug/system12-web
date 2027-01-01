@@ -5186,8 +5186,8 @@ function makeDrive(clientId) {
       for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onPart(f.size ? n / f.size : 0); }
       if (f.size && n !== +f.size) throw new Error('롬을 끝까지 받지 못했습니다. 다시 시도해 주세요.'); return new File(parts, f.name, { type: 'application/zip' });
     },
-    async upload(file, kind, onPart) {
-      const r = await check(await fetch(API + 'upload/drive/v3/files?uploadType=resumable&fields=id', { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json', 'X-Upload-Content-Type': 'application/zip' }, body: JSON.stringify({ name: file.name, appProperties: { s12: kind } }) })), to = r.headers.get('Location');
+    async upload(file, kind, onPart, old) { // old: the copy to be replaced, so that the drive does not fill up with them
+      const r = await check(await fetch(API + 'upload/drive/v3/files' + (old ? '/' + encodeURIComponent(old.id) : '') + '?uploadType=resumable&fields=id', { method: old ? 'PATCH' : 'POST', headers: { ...auth(), 'Content-Type': 'application/json', 'X-Upload-Content-Type': 'application/zip' }, body: JSON.stringify({ name: file.name, appProperties: { s12: kind } }) })), to = r.headers.get('Location');
       if (!to) throw new Error('구글 드라이브가 업로드를 받지 않았습니다.');
       await new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open('PUT', to); x.setRequestHeader('Content-Type', 'application/zip'); x.upload.onprogress = e => onPart(e.loaded / e.total); x.onload = () => x.status < 300 ? ok() : no(new Error(`구글 드라이브 오류 (${x.status})`)); x.onerror = () => no(new Error('업로드 중 연결이 끊겼습니다.')); x.send(file); });
     }
@@ -5393,7 +5393,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '0101.1236';
+const BUILD = '0101.1253';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5511,17 +5511,23 @@ function fail(m) { running = false; if (arcade) arcade.stand(); $('paused').hidd
 const half = {}; // some games come in two zips, in one go or one after the other: half[game] = [cartridge, board]
 const PART = /^starcraft-(\d)of(\d)/, parts = []; // a pack too large to send in one piece comes in numbered pieces, in one go or one after the other
 let tunes = null; // the music of the pack comes in a file of its own, once
+const hasTunes = async f => { try { return [...(await readPack(f)).keys()].some(k => k.startsWith('data/music/')); } catch { return false; } };
+async function keepTunes(all) { // says in so many words whether the music is stored: the game itself only shows a button
+  if (!$('keep').checked) { boot(all, true); return; } desk('star'); note('배경음악을 게임에 합쳐 저장하는 중입니다…');
+  try { await dbSet('rom-star', all); if (!await hasTunes(await dbGet('rom-star'))) throw new Error('저장한 내용을 다시 읽지 못했습니다.'); } catch (x) { note('배경음악을 저장하지 못했습니다. 기기의 저장 공간을 확인해 주세요. ' + x.message, true); return; }
+  hasRom.star = true; desk('star'); note("배경음악을 저장했습니다. 창을 닫고 스타크래프트를 시작하세요. 다른 기기에서도 쓰려면 '내 드라이브에 저장'을 눌러 주세요.");
+}
 async function intake(list) {
-  const mus = list.find(f => /^starcraft-music/.test(f.name)); if (mus) {
-    try { if (![...(await readPack(mus)).keys()].some(k => k.startsWith('data/music/'))) throw new Error('음악이 들어 있지 않습니다.'); } catch (x) { desk('star'); note('음악 파일을 읽지 못했습니다. 다시 받아 주세요. ' + x.message, true); return; }
-    tunes = mus; list = list.filter(f => f !== mus); if (!list.length) { const old = await dbGet('rom-star'); if (!old) { initAudio(); desk('star'); note('음악을 받았습니다. 이제 게임 파일 네 개도 골라 주세요.'); return; } const all = await addToPack(old, tunes); tunes = null; boot(all, true); return; }
+  let mus = list.find(f => /^starcraft-music/.test(f.name)); if (!mus) for (const f of list) if (!PART.test(f.name) && f.size < 4e7 && await hasTunes(f)) { mus = f; break; } // also under another name
+  if (mus) {    try { if (![...(await readPack(mus)).keys()].some(k => k.startsWith('data/music/'))) throw new Error('음악이 들어 있지 않습니다.'); } catch (x) { desk('star'); note('음악 파일을 읽지 못했습니다. 다시 받아 주세요. ' + x.message, true); return; }
+    tunes = mus; list = list.filter(f => f !== mus); if (!list.length) { const old = await dbGet('rom-star'); if (!old) { initAudio(); desk('star'); note('음악을 받았습니다. 이제 게임 파일 네 개도 골라 주세요.'); return; } const all = await addToPack(old, tunes); tunes = null; await keepTunes(all); return; }
   }
   const cut = list.filter(f => PART.test(f.name)); if (cut.length) {
     let of = 0; for (const f of cut) { const m = PART.exec(f.name); parts[m[1]] = f; of = +m[2]; } const miss = []; for (let i = 1; i <= of; i++) if (!parts[i]) miss.push(i);
     if (miss.length) { initAudio(); desk('star'); note(`${of}개 중 ${of - miss.length}개를 받았습니다. 남은 파일: ${miss.map(i => `starcraft-${i}of${of}`).join(', ')}`); return; }
     let all = new File(parts.slice(1, of + 1), 'starcraft-pack.zip', { type: 'application/zip' }); parts.length = 0;
     try { if (!(await readPack(all)).has('openbw.wasm')) throw new Error('빠진 내용이 있습니다.'); } catch (x) { desk('star'); note('조각을 합치지 못했습니다. 네 파일을 다시 받아 함께 골라 주세요. ' + x.message, true); return; }
-    if (tunes) { all = await addToPack(all, tunes); tunes = null; } boot(all, true); return;
+    if (tunes) { all = await addToPack(all, tunes); tunes = null; await keepTunes(all); return; } boot(all, true); return;
   }  let other = null, two = null;
   for (const f of list) { const t = await zipNames(f); let used = false; for (const k in PAIRS) { const c = PAIRS[k][0].test(t), b = PAIRS[k][1].test(t); if (c !== b) { (half[k] = half[k] || [])[c ? 0 : 1] = f; two = k; used = true; } } if (!used) other = f; }
   if (other) { const k = await whichGame(other); if (k === 'oly92') other = await trimOlympic(other).catch(() => other); if (k === 'orleg2') other = await trimLegend(other).catch(() => other); boot(other, true); return; } initAudio(); if (!two) return;
@@ -5533,7 +5539,7 @@ const pack = makePack($('packV'), () => { if (awake) awake.then(w => w && w.rele
 async function bootPack(file, fresh) { // the player's own pack in a frame of its own instead of a board
   let told = ''; try { told = await pack.open(file, { get: () => dbGet('star-new'), set: o => dbSet('star-new', o) }, s => { $('msg').textContent = s; }); } catch (x) { fail(x.message); return; } if (told) toast(told, 6000);
   $('msg').textContent = ''; $('start').hidden = true; if (navigator.wakeLock) { awake = navigator.wakeLock.request('screen').catch(() => null); awake.then(w => { if (w) w.onrelease = () => { awake = null; }; else awake = null; }); }
-  if (fresh && $('keep').checked) try { await dbSet(G.rom, file); hasRom[game] = true; } catch (x) { console.warn('pack not stored', x); }
+  if (fresh && $('keep').checked) try { await dbSet(G.rom, file); hasRom[game] = true; } catch (x) { console.warn('pack not stored', x); toast('게임을 이 기기에 저장하지 못했습니다. 저장 공간을 확인해 주세요.', 6000); }
   if (fresh && toDrive) saveToDrive(file, G.drive);
 }
 async function boot(file, fresh) {
@@ -5704,9 +5710,10 @@ async function fromDrive() {
   try {
     const g = GAMES[want]; await drive.login(); note('내 드라이브에서 롬을 찾는 중입니다…'); const who = await drive.who(), as = who ? ` 로그인한 계정: ${who}` : ''; let f = await drive.find(g.drive);
     const own = hasRom[want] && await dbGet(g.rom);
-    if (own) { // this browser has the ROM already: make sure the drive has it, too, for the player's other devices
-      if (!f) { uploading = true; await drive.upload(new File([own], own.name || g.zip, { type: 'application/zip' }), g.drive, v => note(`${g.name} 롬을 내 드라이브에 저장하는 중입니다… ${pct(v)} 창을 닫지 마세요.`)); f = await drive.find(g.drive); if (!f) throw new Error('드라이브에 저장했지만 다시 찾지 못했습니다. 잠시 뒤 다시 눌러 확인해 주세요.'); }
-      note(`${g.name} 롬이 내 드라이브에 있습니다. 휴대폰이나 아이패드에서도 같은 계정으로 로그인하면 시작됩니다.${as}`);
+    const more = own && f && GAMES[want].pack ? own.size - f.size : 0; // a pack can have grown since: the music came later
+    if (own && more > -1e7) { // this browser has the ROM already: make sure the drive has it, too, for the player's other devices
+      if (!f || more) { uploading = true; await drive.upload(new File([own], own.name || g.zip, { type: 'application/zip' }), g.drive, v => note(`${g.name} 롬을 내 드라이브에 저장하는 중입니다… ${pct(v)} 창을 닫지 마세요.`), f); f = await drive.find(g.drive); if (!f || more && +f.size !== own.size) throw new Error('드라이브에 저장했지만 다시 찾지 못했습니다. 잠시 뒤 다시 눌러 확인해 주세요.'); }
+      note(`${g.name} 롬이 ${g.pack ? (await hasTunes(own) ? '배경음악까지 ' : '배경음악 없이 ') : ''}내 드라이브에 있습니다. 휴대폰이나 아이패드에서도 같은 계정으로 로그인하면 시작됩니다.${as}`);
     } else if (f) { const z = await drive.download(f, v => note(`드라이브에서 롬을 받는 중입니다… ${pct(v)}`)); toDrive = false; $('bGoogle').disabled = false; boot(z, true); return; }
     else { toDrive = true; note(`이 계정의 드라이브에는 아직 ${g.name} 롬이 없습니다. PC에서 이미 하고 있다면 PC의 교환소에서 '내 드라이브에 저장'을 누른 뒤 여기서 다시 로그인하세요. 이 기기에 ${g.files || g.zip}이 있으면 바로 골라도 됩니다.${as}`); }
   } catch (x) { note(x.message, true); }
@@ -5757,6 +5764,7 @@ function sfx(name) { // short sounds of the hall, for this player only
 let want = 'tekken'; // the game the desk is asked about
 function desk(k, why) {
   want = k; $('dGames').textContent = ''; for (const n in GAMES) { const b = document.createElement('button'); b.textContent = GAMES[n].name; b.setAttribute('aria-pressed', n === k); b.onclick = () => { note(''); desk(n); }; $('dGames').append(b); }
+  const sv = $('saved').firstChild; sv.textContent = '이 브라우저에 이 게임의 롬이 저장되어 있습니다.'; if (GAMES[k].pack && hasRom[k]) { const s = sv.textContent; sv.textContent = s + ' 배경음악을 확인하는 중…'; dbGet(GAMES[k].rom).then(hasTunes).then(y => { if (want === k) sv.textContent = s + (y ? ' 배경음악도 저장되어 있습니다.' : ' 배경음악은 아직 없습니다. starcraft-music.zip을 골라 넣어 주세요.'); }); }
   $('bGoogle').textContent = hasRom[k] ? '내 드라이브에 저장' : '구글로 로그인해서 시작'; $('saved').hidden = !hasRom[k]; $('dWhy').textContent = why || (hasRom[k] ? '휴대폰이나 아이패드에서도 하려면 이 롬을 내 구글 드라이브에 저장하세요.' : `기계에 넣을 게임 롬(${GAMES[k].files || GAMES[k].zip})을 고르세요.${GAMES[k].files ? (k === 'star' ? ' 네' : ' 두') + ' 파일을 함께 골라도 되고 하나씩 골라도 됩니다.' : ''}`); if (!$('desk').open) $('desk').showModal();
 }
 async function sitDown(k) { // the saved ROM starts at once; without one the way leads past the desk
