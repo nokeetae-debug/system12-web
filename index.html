@@ -4922,6 +4922,32 @@ async function readPack(file) { // name -> Blob; what is stored without compress
   }
   return out;
 }
+// Adds the entries of a second zip that the first one does not have. Nothing is copied: the result is made of views into both files.
+async function addToPack(pack, extra) {
+  const look = async file => { const tail = new DataView(await file.slice(Math.max(0, file.size - 65558)).arrayBuffer()); let e = tail.byteLength - 22; while (e >= 0 && tail.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('끝까지 받지 못한 파일입니다.'); const at = tail.getUint32(e + 16, true), size = tail.getUint32(e + 12, true); return { n: tail.getUint16(e + 10, true), at, size, dir: await file.slice(at, at + size).arrayBuffer() }; };
+  const a = await look(pack), b = await look(extra), names = await readPack(pack), d = new DataView(b.dir), dirs = []; let n = 0, len = 0;
+  for (let p = 0, i = 0; i < b.n; i++) { const nl = d.getUint16(p + 28, true), size = 46 + nl + d.getUint16(p + 30, true) + d.getUint16(p + 32, true); if (!names.has(new TextDecoder().decode(new Uint8Array(b.dir, p + 46, nl)))) { d.setUint32(p + 42, d.getUint32(p + 42, true) + a.at, true); dirs.push(b.dir.slice(p, p + size)); n++; len += size; } p += size; }
+  if (!n) return pack; const end = new DataView(new ArrayBuffer(22)); end.setUint32(0, 0x06054b50, true); end.setUint16(8, a.n + n, true); end.setUint16(10, a.n + n, true); end.setUint32(12, a.size + len, true); end.setUint32(16, a.at + b.at, true);
+  return new File([pack.slice(0, a.at), extra.slice(0, b.at), a.dir, ...dirs, end.buffer], pack.name || 'starcraft-pack.zip', { type: 'application/zip' });
+}
+// Updates: the site carries the program part, encrypted with a key that is made from the pack the player already has. The game's own data is never on the site.
+async function freshen(files, io, say) { // returns a note for the player, or ''
+  const base = files.get('openbw-bot.wasm'); if (!base || !globalThis.crypto || !crypto.subtle) return '';
+  const within = (ms, f) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return f(c.signal).finally(() => clearTimeout(t)); };
+  let have = null, v = '', note = ''; try { have = await io.get(); } catch { /* no storage */ }
+  try { v = await within(5000, async signal => { const r = await fetch('star.txt', { cache: 'no-cache', signal }); return r.ok ? (await r.text()).trim() : ''; }); } catch { /* offline: what is here will do */ }
+  if (/^\d{4}\.\d{4}$/.test(v) && (!have || have.v !== v)) try {
+    say('새 버전을 받는 중입니다…'); const d = await within(90000, async signal => { const r = await fetch('star.bin?v=' + v, { signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer()); });
+    const k = new Uint8Array(await crypto.subtle.digest('SHA-512', await base.arrayBuffer())), mac = await crypto.subtle.importKey('raw', k.slice(32), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    if (!await crypto.subtle.verify('HMAC', mac, d.slice(0, 32), d.slice(32))) note = '이 기기에 있는 스타크래프트 파일이 예전 것이라 새 버전을 적용하지 못했습니다. 가장 최근에 받은 네 파일을 한 번만 다시 넣어 주세요.';
+    else {
+      const key = await crypto.subtle.importKey('raw', k.slice(0, 32), 'AES-CBC', false, ['decrypt']), zip = new Blob([await crypto.subtle.decrypt({ name: 'AES-CBC', iv: d.slice(32, 48) }, key, d.slice(48))]), part = (await readPack(zip)).get('ver.txt');
+      if (part && (await part.text()).trim() === v) { have = { v, zip }; note = '새 버전(' + v + ')을 적용했습니다.'; await io.set(have).catch(() => {}); } // a half-renewed site is tried again next time
+    }
+  } catch (x) { console.warn('update', x); }
+  if (have) try { for (const [name, f] of await readPack(have.zip)) files.set(name, f); } catch (x) { console.warn('update', x); }
+  return note;
+}
 function makePack(root, onQuit) { // root: an empty element that covers the page while the pack runs
   let frame = null, files = null; const KEEP = 'packPlans', kept = () => { try { return localStorage.getItem(KEEP) || ''; } catch { return ''; } };
   const BOOT = '<!doctype html><meta charset="utf-8"><style>html{background:#0b1220}</style><script>addEventListener("message",function f(e){if(e.source!==parent||!e.data||!e.data.pack)return;removeEventListener("message",f);window.PACK=e.data.pack;window.KEPT_PLANS=e.data.keep;document.open();document.write(e.data.html);document.close()});parent.postMessage({pack:"ready"},"*")<\/script>';
@@ -4931,10 +4957,12 @@ function makePack(root, onQuit) { // root: an empty element that covers the page
   addEventListener('message', async e => {
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
     if (e.data.pack === 'ready' && files) { const html = await files.get('index.html').text(); if (frame) { frame.contentWindow.postMessage({ pack: files, html, keep: kept() }, '*'); frame.focus(); } } else if (e.data.pack === 'again') start();
-    else if (e.data.pack === 'keep' && typeof e.data.value === 'string' && e.data.value.length < 40000) try { localStorage.setItem(KEEP, e.data.value); } catch { /* private window: the change lasts for this game only */ } // the plans the player wrote
+    else if (e.data.pack === 'keep' && typeof e.data.value === 'string' && e.data.value.length < 40000) try { // what the player set: the plans, and the music apart from them
+      let o = {}; try { o = JSON.parse(kept()) || {}; } catch { /* nothing yet */ } const n = JSON.parse(e.data.value); if (e.data.one === '_music') o._music = +n; else o = { ...n, _music: o._music }; localStorage.setItem(KEEP, JSON.stringify(o));
+    } catch { /* private window: it lasts for this game only */ }
   });
   return {
-    async open(file) { files = await readPack(file); if (!files.has('index.html')) { files = null; throw new Error('게임 묶음 파일이 아닙니다.'); } root.hidden = false; start(); },
+    async open(file, io, say) { const f = await readPack(file); if (!f.has('index.html')) throw new Error('게임 묶음 파일이 아닙니다.'); const note = io ? await freshen(f, io, say) : ''; files = f; root.hidden = false; start(); return note; },
     close() { if (!frame) return; frame.remove(); frame = null; files = null; root.hidden = true; onQuit(); },
     get on() { return !!frame; }
   };
@@ -5365,7 +5393,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '0101.0211';
+const BUILD = '0101.1236';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5482,13 +5510,18 @@ function tell(c) { // which combo has just been started
 function fail(m) { running = false; if (arcade) arcade.stand(); $('paused').hidden = true; $('start').hidden = false; $('msg').className = 'bad'; $('msg').textContent = '실행하지 못했습니다. ' + m; ui(); }
 const half = {}; // some games come in two zips, in one go or one after the other: half[game] = [cartridge, board]
 const PART = /^starcraft-(\d)of(\d)/, parts = []; // a pack too large to send in one piece comes in numbered pieces, in one go or one after the other
+let tunes = null; // the music of the pack comes in a file of its own, once
 async function intake(list) {
+  const mus = list.find(f => /^starcraft-music/.test(f.name)); if (mus) {
+    try { if (![...(await readPack(mus)).keys()].some(k => k.startsWith('data/music/'))) throw new Error('음악이 들어 있지 않습니다.'); } catch (x) { desk('star'); note('음악 파일을 읽지 못했습니다. 다시 받아 주세요. ' + x.message, true); return; }
+    tunes = mus; list = list.filter(f => f !== mus); if (!list.length) { const old = await dbGet('rom-star'); if (!old) { initAudio(); desk('star'); note('음악을 받았습니다. 이제 게임 파일 네 개도 골라 주세요.'); return; } const all = await addToPack(old, tunes); tunes = null; boot(all, true); return; }
+  }
   const cut = list.filter(f => PART.test(f.name)); if (cut.length) {
     let of = 0; for (const f of cut) { const m = PART.exec(f.name); parts[m[1]] = f; of = +m[2]; } const miss = []; for (let i = 1; i <= of; i++) if (!parts[i]) miss.push(i);
     if (miss.length) { initAudio(); desk('star'); note(`${of}개 중 ${of - miss.length}개를 받았습니다. 남은 파일: ${miss.map(i => `starcraft-${i}of${of}`).join(', ')}`); return; }
-    const all = new File(parts.slice(1, of + 1), 'starcraft-pack.zip', { type: 'application/zip' }); parts.length = 0;
+    let all = new File(parts.slice(1, of + 1), 'starcraft-pack.zip', { type: 'application/zip' }); parts.length = 0;
     try { if (!(await readPack(all)).has('openbw.wasm')) throw new Error('빠진 내용이 있습니다.'); } catch (x) { desk('star'); note('조각을 합치지 못했습니다. 네 파일을 다시 받아 함께 골라 주세요. ' + x.message, true); return; }
-    boot(all, true); return;
+    if (tunes) { all = await addToPack(all, tunes); tunes = null; } boot(all, true); return;
   }  let other = null, two = null;
   for (const f of list) { const t = await zipNames(f); let used = false; for (const k in PAIRS) { const c = PAIRS[k][0].test(t), b = PAIRS[k][1].test(t); if (c !== b) { (half[k] = half[k] || [])[c ? 0 : 1] = f; two = k; used = true; } } if (!used) other = f; }
   if (other) { const k = await whichGame(other); if (k === 'oly92') other = await trimOlympic(other).catch(() => other); if (k === 'orleg2') other = await trimLegend(other).catch(() => other); boot(other, true); return; } initAudio(); if (!two) return;
@@ -5498,7 +5531,7 @@ async function intake(list) {
 }
 const pack = makePack($('packV'), () => { if (awake) awake.then(w => w && w.release()); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); widened = false; $('msg').textContent = ''; $('start').hidden = false; if (arcade) arcade.stand(); ui(); });
 async function bootPack(file, fresh) { // the player's own pack in a frame of its own instead of a board
-  try { await pack.open(file); } catch (x) { fail(x.message); return; }
+  let told = ''; try { told = await pack.open(file, { get: () => dbGet('star-new'), set: o => dbSet('star-new', o) }, s => { $('msg').textContent = s; }); } catch (x) { fail(x.message); return; } if (told) toast(told, 6000);
   $('msg').textContent = ''; $('start').hidden = true; if (navigator.wakeLock) { awake = navigator.wakeLock.request('screen').catch(() => null); awake.then(w => { if (w) w.onrelease = () => { awake = null; }; else awake = null; }); }
   if (fresh && $('keep').checked) try { await dbSet(G.rom, file); hasRom[game] = true; } catch (x) { console.warn('pack not stored', x); }
   if (fresh && toDrive) saveToDrive(file, G.drive);
