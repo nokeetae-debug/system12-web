@@ -4950,10 +4950,10 @@ async function freshen(files, io, say) { // returns a note for the player, or ''
 }
 // A game that wants the whole screen, lying down: full screen where the browser can, turned by 90 degrees where the device is held upright and can not be locked.
 function lieDown(root) {
-  let on = false, had = false; const touch = () => matchMedia('(pointer: coarse)').matches, full = () => document.fullscreenElement || document.webkitFullscreenElement, fit = () => root.classList.toggle('lie', on && touch() && innerHeight > innerWidth);
+  let on = false, had = false, any = false; /* any: full screen, but either way up */ const touch = () => matchMedia('(pointer: coarse)').matches, full = () => document.fullscreenElement || document.webkitFullscreenElement, fit = () => root.classList.toggle('lie', on && !any && touch() && innerHeight > innerWidth);
   addEventListener('resize', fit); const o = {
-    async on() { on = true; fit(); const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen; try { if (!full() && f) { await f.call(e, { navigationUI: 'hide' }); had = true; } if (touch() && screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch { /* not on this device */ } fit(); },
-    again() { if (on && touch() && !full()) o.on(); }, // a phone call or the share sheet ends full screen
+    async on(free = false) { on = true; any = free; fit(); const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen; try { if (!full() && f) { await f.call(e, { navigationUI: 'hide' }); had = true; } if (!any && touch() && screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch { /* not on this device */ } fit(); },
+    again() { if (on && touch() && !full()) o.on(any); }, // a phone call or the share sheet ends full screen
     off() { on = false; fit(); if (had && screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch { /* never locked */ } },
   }; return o;
 }
@@ -4966,12 +4966,12 @@ function makePack(root, onQuit) { // root: an empty element that covers the page
   addEventListener('message', async e => {
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
     if (e.data.pack === 'ready' && files) { const html = await files.get('index.html').text(); if (frame) { frame.contentWindow.postMessage({ pack: files, html, keep: kept(), room: room(), duo, home: location.href.split('#')[0].split('?')[0] }, '*'); frame.focus(); } } else if (e.data.pack === 'again') start();
-    else if (e.data.pack === 'wide') flat.on(); else if (e.data.pack === 'touch') flat.again();
-    else if (e.data.pack === 'share' && /^[\w-]{20,}$/.test(e.data.s)) { let ok = false; try { if (navigator.share) { ok = true; await navigator.share({ title: '스타크래프트 슬롯 대전', text: '스타크래프트 슬롯머신으로 한 판 붙자! 링크를 열고 들어가기를 눌러 줘.', url: location.href.split('#')[0].split('?')[0] + '#s=' + e.data.s }); } } catch (x) { ok = x.name === 'AbortError'; } if (frame) frame.contentWindow.postMessage({ pack: 'shared', ok }, '*'); }
+    else if (e.data.pack === 'wide') flat.on(); else if (e.data.pack === 'tall') flat.on(true); else if (e.data.pack === 'touch') flat.again();
+    else if (e.data.pack === 'share' && /^[\w-]{20,}$/.test(e.data.s)) { let ok = false; try { if (navigator.share) { ok = true; await navigator.share({ title: '슬롯스타', text: '슬롯스타로 한 판 붙자! 링크를 열고 들어가기를 눌러 줘.', url: location.href.split('#')[0].split('?')[0] + '#s=' + e.data.s }); } } catch (x) { ok = x.name === 'AbortError'; } if (frame) frame.contentWindow.postMessage({ pack: 'shared', ok }, '*'); }
     else if (e.data.pack === 'keep' && e.data.one === '_duo') duo = true; // the next round starts with the same friend
     else if (e.data.pack === 'keep' && e.data.one === '_room' && typeof e.data.value === 'string' && e.data.value.length < 300) { try { localStorage.setItem('packRoom', e.data.value); } catch { /* private window */ } }
     else if (e.data.pack === 'keep' && typeof e.data.value === 'string' && e.data.value.length < 40000) try { // what the player set: the plans, and the music apart from them
-      let o = {}; try { o = JSON.parse(kept()) || {}; } catch { /* nothing yet */ } const n = JSON.parse(e.data.value); if (e.data.one === '_music') o._music = +n; else o = { ...n, _music: o._music }; localStorage.setItem(KEEP, JSON.stringify(o));
+      let o = {}; try { o = JSON.parse(kept()) || {}; } catch { /* nothing yet */ } const n = JSON.parse(e.data.value); if (e.data.one === '_music') o._music = +n; else if (e.data.one === '_road') o._road = n; else o = { ...n, _music: o._music, _road: o._road }; localStorage.setItem(KEEP, JSON.stringify(o));
     } catch { /* private window: it lasts for this game only */ }
   });
   return {
@@ -5179,7 +5179,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
 function starJoin(room) {
   const root = document.createElement('div'), card = document.createElement('div'), h = document.createElement('h1'), p = document.createElement('p'), form = document.createElement('form'), go = document.createElement('button'), audio = document.createElement('audio'), flat = lieDown(root);
   try { localStorage.removeItem('s12.starpin'); } catch { /* from the days of the number */ }
-  root.id = 'duoV'; h.textContent = '스타크래프트 슬롯 대전'; p.setAttribute('role', 'status'); go.className = 'main'; go.textContent = '들어가기'; form.append(go); card.append(h, p, form); root.append(card, audio); document.body.append(root);
+  root.id = 'duoV'; h.textContent = '슬롯스타'; p.setAttribute('role', 'status'); go.className = 'main'; go.textContent = '들어가기'; form.append(go); card.append(h, p, form); root.append(card, audio); document.body.append(root);
   let asked = false, open = false, frame = null, ready = false, queue = [], version = '', awake = null; const say = (a) => { p.textContent = a; };
   say('들어가기를 누르면 바로 시작합니다.');
   const post = (m) => { if (frame && ready) frame.contentWindow.postMessage(m, '*'); else queue.push(m); }, knock = () => { if (net.up && asked) net.tell({ have: version }); };
@@ -5440,7 +5440,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '0102.0944';
+const BUILD = '0102.1023';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
