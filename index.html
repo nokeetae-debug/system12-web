@@ -4968,8 +4968,8 @@ function makePack(root, onQuit) { // root: an empty element that covers the page
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
     if (e.data.pack === 'ready' && files) { const html = await files.get('index.html').text(); if (frame) { frame.contentWindow.postMessage({ pack: files, html, keep: kept(), room: room(), duo, home: location.href.split('#')[0].split('?')[0] }, '*'); frame.focus(); } } else if (e.data.pack === 'again') start();
     else if (e.data.pack === 'wide') flat.on(); else if (e.data.pack === 'tall') flat.on(true); else if (e.data.pack === 'free') flat.free(); else if (e.data.pack === 'touch') flat.again();
-    else if (e.data.pack === 'share' && /^[\w-]{20,}$/.test(e.data.s)) { let ok = false; try { if (navigator.share) { ok = true; await navigator.share({ title: '슬롯스타', text: '슬롯스타로 한 판 붙자! 링크를 열고 들어가기를 눌러 줘.', url: location.href.split('#')[0].split('?')[0] + '#s=' + e.data.s }); } } catch (x) { ok = x.name === 'AbortError'; } if (frame) frame.contentWindow.postMessage({ pack: 'shared', ok }, '*'); }
-    else if (e.data.pack === 'keep' && e.data.one === '_duo') duo = true; // the next round starts with the same friend
+    else if (e.data.pack === 'share' && /^[\w-]{20,}$/.test(e.data.s)) { let ok = false; try { if (navigator.share) { ok = true; await navigator.share({ title: e.data.road ? '스타탑로드' : '슬롯스타', text: (e.data.road ? '스타탑로드 같이 하자!' : '슬롯스타로 한 판 붙자!') + ' 링크를 열고 들어가기를 눌러 줘.', url: location.href.split('#')[0].split('?')[0] + '#s=' + e.data.s }); } } catch (x) { ok = x.name === 'AbortError'; } if (frame) frame.contentWindow.postMessage({ pack: 'shared', ok }, '*'); }
+    else if (e.data.pack === 'keep' && e.data.one === '_duo') duo = e.data.value === 'road' ? 'road' : true; // the next round starts with the same friend
     else if (e.data.pack === 'keep' && e.data.one === '_room' && typeof e.data.value === 'string' && e.data.value.length < 300) { try { localStorage.setItem('packRoom', e.data.value); } catch { /* private window */ } }
     else if (e.data.pack === 'keep' && typeof e.data.value === 'string' && e.data.value.length < 40000) try { // what the player set: the plans, and the music apart from them
       let o = {}; try { o = JSON.parse(kept()) || {}; } catch { /* nothing yet */ } const n = JSON.parse(e.data.value); if (e.data.one === '_music') o._music = +n; else if (e.data.one === '_road') o._road = n; else o = { ...n, _music: o._music, _road: o._road }; localStorage.setItem(KEEP, JSON.stringify(o));
@@ -5175,12 +5175,12 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
   return net;
 }
 
-// The friend's side of a StarCraft slot duel: the invite link (#s=...) leads here. The game itself stays on the other device; nothing of it is part of this site.
+// The friend's side of a StarCraft game for two (slot duel or star top road): the invite link (#s=...) leads here. The game itself stays on the other device; nothing of it is part of this site.
 // After a tap (which also allows sound and full screen) the other device sends the page that shows the game. It runs in a frame of its own that can reach neither this page nor its storage.
 function starJoin(room) {
   const root = document.createElement('div'), card = document.createElement('div'), h = document.createElement('h1'), p = document.createElement('p'), form = document.createElement('form'), go = document.createElement('button'), audio = document.createElement('audio'), flat = lieDown(root);
   try { localStorage.removeItem('s12.starpin'); } catch { /* from the days of the number */ }
-  root.id = 'duoV'; h.textContent = '슬롯스타'; p.setAttribute('role', 'status'); go.className = 'main'; go.textContent = '들어가기'; form.append(go); card.append(h, p, form); root.append(card, audio); document.body.append(root);
+  root.id = 'duoV'; h.textContent = '친구와 스타 한 판'; p.setAttribute('role', 'status'); go.className = 'main'; go.textContent = '들어가기'; form.append(go); card.append(h, p, form); root.append(card, audio); document.body.append(root);
   let asked = false, open = false, frame = null, ready = false, queue = [], version = '', awake = null; const say = (a) => { p.textContent = a; };
   say('들어가기를 누르면 바로 시작합니다.'); flat.on(true, true); // upright until the game begins
   const post = (m) => { if (frame && ready) frame.contentWindow.postMessage(m, '*'); else queue.push(m); }, knock = () => { if (net.up && asked) net.tell({ have: version }); };
@@ -5193,7 +5193,7 @@ function starJoin(room) {
       if (o.door === 'open') { open = true; if (frame && o.v === version) card.hidden = true; version = o.v; post({ to: 'state', up: true }); say('게임 화면을 받는 중입니다…'); return; }
       if (open) chain = chain.then(() => post({ to: 'note', o }));
     },
-    onState(s) { if (s === 'open') { knock(); return; } if (s === 'closed') { open = false; post({ to: 'state', up: false }); } if (!asked || frame) return; say({ closed: '연결이 끊겨 다시 접속하는 중입니다…', waiting: '친구를 기다리는 중입니다. 친구가 친구와 대전 화면을 열면 들어갑니다.', busy: '다른 사람이 이미 들어가 있습니다. 자리가 나면 들어갑니다.', bye: '친구가 방을 닫았습니다. 새 링크를 받아 주세요.', offline: '연결 서버에 접속하지 못했습니다. 인터넷을 확인해 주세요.', blocked: '친구는 찾았지만 두 인터넷이 직접 연결을 막고 있습니다. 한쪽이라도 와이파이로 바꿔 보세요.' }[s] || p.textContent); },
+    onState(s) { if (s === 'open') { knock(); return; } if (s === 'closed') { open = false; post({ to: 'state', up: false }); } if (!asked || frame) return; say({ closed: '연결이 끊겨 다시 접속하는 중입니다…', waiting: '친구를 기다리는 중입니다. 친구가 초대 화면을 열면 들어갑니다.', busy: '다른 사람이 이미 들어가 있습니다. 자리가 나면 들어갑니다.', bye: '친구가 방을 닫았습니다. 새 링크를 받아 주세요.', offline: '연결 서버에 접속하지 못했습니다. 인터넷을 확인해 주세요.', blocked: '친구는 찾았지만 두 인터넷이 직접 연결을 막고 있습니다. 한쪽이라도 와이파이로 바꿔 보세요.' }[s] || p.textContent); },
   });
   net.join(room);
   form.onsubmit = e => { e.preventDefault(); asked = true; go.disabled = true; say('친구에게 접속하는 중입니다…'); flat.on(true); audio.play().catch(() => {}); if (navigator.wakeLock && !awake) awake = navigator.wakeLock.request('screen').catch(() => null); knock(); };
@@ -5441,7 +5441,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '0102.1122';
+const BUILD = '0102.1503';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
