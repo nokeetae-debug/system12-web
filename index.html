@@ -169,10 +169,10 @@ body.pasha :is(#t4,#t5,#t6).on{color:#fff;border-color:#ffe169;filter:brightness
 </dialog>
 <dialog id="netD">
   <div class="top"><h2>친구 초대</h2><button id="nClose">닫기</button></div>
-  <p class="step">이 링크를 친구에게 보내세요. 친구가 열면 바로 2P로 접속됩니다.</p><textarea id="nLink" readonly aria-label="초대 링크" style="height:52px"></textarea>
+  <p class="step">이 링크를 친구에게 보내세요. 친구가 열면 2P로 접속됩니다. 한 번만 보내면 되고, 스타를 포함해 다른 게임으로 바꿔도 같은 링크로 들어옵니다.</p><textarea id="nLink" readonly aria-label="초대 링크" style="height:52px"></textarea>
   <p id="nWhy" class="bad" role="status" hidden></p>
   <div class="row"><button class="main" id="nShare" hidden>공유하기</button><button class="main" id="nOpen" hidden>크롬으로 열기</button><button id="nSms">문자로 보내기</button><button id="nMail">메일로 보내기</button><button class="main" id="nCopy">링크 복사</button><span id="nMsg" role="status"></span></div>
-  <p>링크는 계속 같은 것을 쓰면 됩니다. 다음에도 내가 게임을 켜 두면 친구가 같은 링크로 들어옵니다. 휴대폰이나 아이패드에서 다른 앱으로 넘어가면 친구 화면도 멈춥니다. 연결되면 서로의 IP 주소가 상대에게 전달됩니다.</p>
+  <p>다음에도 내가 게임을 켜 두면 친구가 같은 링크로 들어옵니다. 휴대폰이나 아이패드에서 다른 앱으로 넘어가면 친구 화면도 멈춥니다. 연결되면 서로의 IP 주소가 상대에게 전달됩니다.</p>
   <p>게임 중에 챗의 계속해, 나갈래를 누르면 친구 화면에 작은 창으로 뜹니다.</p>
   <div class="row">친구 화면 <button id="nSharp">선명하게</button><button id="nFast">빠르게</button></div>
   <div class="row"><button id="nEnd" hidden>친구 내보내기</button><button id="nNew">링크 새로 만들기</button></div>
@@ -4970,7 +4970,7 @@ function makePack(root, onQuit) { // root: an empty element that covers the page
     else if (e.data.pack === 'wide') flat.on(); else if (e.data.pack === 'tall') flat.on(true); else if (e.data.pack === 'free') flat.free(); else if (e.data.pack === 'touch') flat.again();
     else if (e.data.pack === 'share' && /^[\w-]{20,}$/.test(e.data.s)) { let ok = false; try { if (navigator.share) { ok = true; await navigator.share({ title: e.data.road ? '스타탑로드' : '슬롯스타', text: (e.data.road ? '스타탑로드 같이 하자!' : '슬롯스타로 한 판 붙자!') + ' 링크를 열고 들어가기를 눌러 줘.', url: location.href.split('#')[0].split('?')[0] + '#s=' + e.data.s }); } } catch (x) { ok = x.name === 'AbortError'; } if (frame) frame.contentWindow.postMessage({ pack: 'shared', ok }, '*'); }
     else if (e.data.pack === 'keep' && e.data.one === '_duo') duo = e.data.value === 'road' ? 'road' : true; // the next round starts with the same friend
-    else if (e.data.pack === 'keep' && e.data.one === '_room' && typeof e.data.value === 'string' && e.data.value.length < 300) { try { localStorage.setItem('packRoom', e.data.value); } catch { /* private window */ } }
+    else if (e.data.pack === 'keep' && e.data.one === '_room' && typeof e.data.value === 'string' && e.data.value.length < 300) { try { localStorage.setItem('packRoom', e.data.value); const s = JSON.parse(e.data.value).s; if (s) localStorage.setItem('s12.room', JSON.stringify(s)); /* one link for every game */ } catch { /* private window */ } }
     else if (e.data.pack === 'keep' && typeof e.data.value === 'string' && e.data.value.length < 40000) try { // what the player set: the plans, and the music apart from them
       let o = {}; try { o = JSON.parse(kept()) || {}; } catch { /* nothing yet */ } const n = JSON.parse(e.data.value); if (e.data.one === '_music') o._music = +n; else if (e.data.one === '_road') o._road = n; else o = { ...n, _music: o._music, _road: o._road }; localStorage.setItem(KEEP, JSON.stringify(o));
     } catch { /* private window: it lasts for this game only */ }
@@ -5081,7 +5081,7 @@ function makeSignal(secret, onMsg, onLink) {
   };
 }
 
-function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, onState(state), onNote(object) }
+function makeNet(h) { // h: { side: which kind of game this is for (one link serves them all, and each answers only its own), stream(): MediaStream, onTrack(t) - guest only, onState(state), onNote(object) }
   const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] }, me = crypto.randomUUID();
   let sg = null, pc = null, sig = null, inp = null, role = '', up = false, seq = 0, seen = -1, sid = '', peer = '', born = 0, early = [], hold = false, fails = 0, joined = 0, stopped = false, tries = 0, heardTry = -1, loop = 0, timer = 0, lost = 0, kind = 0; // kind: which video codec the guest asks for first, 0 the host's own choice
   let held = 0, fresh = 0;
@@ -5133,7 +5133,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
   const quick = d => d.replace(/a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\/90000\r\n/g, (l, n) => new RegExp('a=fmtp:' + n + ' ').test(d) ? l : l + 'a=fmtp:' + n + ' x-google-start-bitrate=4000\r\n').replace(/(a=fmtp:\d+ (?:[^\r\n]*(?:profile-level-id|profile-id|level-idx)[^\r\n]*))/g, '$1;x-google-start-bitrate=4000');
   async function onMsg(m) {
     if (m.f === me || (m.to && m.to !== me)) return;
-    if (role === 'host' && m.k === 'hi') return answerHello(m.f, m.n, m.c);
+    if (role === 'host' && m.k === 'hi') return m.w && h.side && m.w !== h.side ? undefined : answerHello(m.f, m.n, m.c);
     if (role === 'guest') {
       if (stopped) return;
       if (m.k === 'busy') return h.onState('busy');
@@ -5145,7 +5145,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
     if (role === 'host' && m.k === 'sdp' && m.s === sid && m.d.type === 'answer' && pc && pc.signalingState === 'have-local-offer') { const p = pc; hold = false; await p.setRemoteDescription({ type: 'answer', sdp: quick(m.d.sdp) }); flush(p); return; }
     if (m.k === 'ice') { if (m.s === sid && pc && pc.remoteDescription && !hold) pc.addIceCandidate(m.c).catch(() => {}); else if (early.length < 100) early.push(m); }
   }
-  net.stop = () => { if (sg && role === 'host' && up) say('bye'); drop(); clearInterval(loop); const s = sg; sg = null; role = ''; if (s) setTimeout(() => s.close(), 300); };
+  net.stop = quiet => { /* quiet: the friend goes on waiting for the next game */ if (sg && role === 'host' && up && !quiet) say('bye'); drop(); clearInterval(loop); const s = sg; sg = null; role = ''; if (s) setTimeout(() => s.close(), 300); };
   net.tell = o => { if (up && sig && sig.readyState === 'open') sig.send(JSON.stringify(o)); };
   net.pic = d => { if (up && pic && pic.readyState === 'open') for (let at = 0; at < d.length || !at; at += 15000) { const c = d.subarray(at, at + 15000), m = new Uint8Array(c.length + 1); m[0] = at + 15000 >= d.length ? 1 : 0; m.set(c, 1); pic.send(m); } };
   net.backlog = () => pic ? pic.bufferedAmount : 0;
@@ -5158,7 +5158,7 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
       if (pc) { if (Date.now() - born < Math.min(8000 + fails * 4000, 20000)) return; fails++; tries++; drop(); if (fails > 1) h.onState('blocked'); }
       if (!sg.alive()) { if (Date.now() - joined > 8000) h.onState('offline'); return; }
       if (Date.now() - joined > 7000 && !fails) h.onState('waiting');
-      peer = ''; sg.send({ k: 'hi', f: me, n: tries, c: kind });
+      peer = ''; sg.send({ k: 'hi', f: me, n: tries, c: kind, w: h.side });
     };
     const g = sg = makeSignal(secret, m => { if (g === sg) onMsg(m).catch(x => console.warn(x)); }, n => { if (n && g === sg) hello(); }); loop = setInterval(hello, 3000);
   };
@@ -5180,20 +5180,22 @@ function makeNet(h) { // h: { stream(): MediaStream, onTrack(t) - guest only, on
 function starJoin(room) {
   const root = document.createElement('div'), card = document.createElement('div'), h = document.createElement('h1'), p = document.createElement('p'), form = document.createElement('form'), go = document.createElement('button'), audio = document.createElement('audio'), flat = lieDown(root);
   try { localStorage.removeItem('s12.starpin'); } catch { /* from the days of the number */ }
-  root.id = 'duoV'; h.textContent = '친구와 스타 한 판'; p.setAttribute('role', 'status'); go.className = 'main'; go.textContent = '들어가기'; form.append(go); card.append(h, p, form); root.append(card, audio); document.body.append(root);
+  root.id = 'duoV'; h.textContent = '친구와 게임 한 판'; p.setAttribute('role', 'status'); go.className = 'main'; go.textContent = '들어가기'; form.append(go); card.append(h, p, form); root.append(card, audio); document.body.append(root);
   let asked = false, open = false, frame = null, ready = false, queue = [], version = '', awake = null; const say = (a) => { p.textContent = a; };
   say('들어가기를 누르면 바로 시작합니다.'); flat.on(true, true); // upright until the game begins
+  // The same link leads to every game: while the friend plays an arcade game, that picture (page.html) is shown instead of this.
+  let other = false; const place = () => { if (net.up) other = false; const v = !other, was = root.style.display !== 'none'; if (v === was) return; root.style.display = v ? '' : 'none'; if (v) flat.on(true, !asked); else { flat.off(); if (frame) frame.blur(); focus(); } };
   const post = (m) => { if (frame && ready) frame.contentWindow.postMessage(m, '*'); else queue.push(m); }, knock = () => { if (net.up && asked) net.tell({ have: version }); };
   const stretch = async (d) => new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
   let chain = Promise.resolve(); const show = (html) => { if (frame) frame.remove(); ready = false; frame = document.createElement('iframe'); frame.title = '게임 화면'; frame.setAttribute('sandbox', 'allow-scripts'); frame.allow = 'autoplay'; frame.srcdoc = html; root.prepend(frame); card.hidden = true; };
-  const net = makeNet({
+  const net = makeNet({ side: 'star',
     stream: () => new MediaStream(), onTrack(t) { if (t.kind === 'audio') { audio.srcObject = new MediaStream([t]); audio.play().catch(() => {}); } },
     onPic(d) { const k = String.fromCharCode(d[0]); if (k === 'P') chain = chain.then(async () => show(await stretch(d.subarray(1)))).catch(x => say('시작하지 못했습니다. ' + x.message)); else chain = chain.then(() => post({ to: 'bin', d: d.buffer })); },
     onNote(o) {
-      if (o.door === 'open') { open = true; if (frame && o.v === version) card.hidden = true; version = o.v; post({ to: 'state', up: true }); say('게임 화면을 받는 중입니다…'); return; }
+      if (o.door === 'open') { open = true; if (frame && o.v === version) { card.hidden = true; frame.style.display = ''; } version = o.v; post({ to: 'state', up: true }); say('게임 화면을 받는 중입니다…'); return; }
       if (open) chain = chain.then(() => post({ to: 'note', o }));
     },
-    onState(s) { if (s === 'open') { knock(); return; } if (s === 'closed') { open = false; post({ to: 'state', up: false }); } if (!asked || frame) return; say({ closed: '연결이 끊겨 다시 접속하는 중입니다…', waiting: '친구를 기다리는 중입니다. 친구가 초대 화면을 열면 들어갑니다.', busy: '다른 사람이 이미 들어가 있습니다. 자리가 나면 들어갑니다.', bye: '친구가 방을 닫았습니다. 새 링크를 받아 주세요.', offline: '연결 서버에 접속하지 못했습니다. 인터넷을 확인해 주세요.', blocked: '친구는 찾았지만 두 인터넷이 직접 연결을 막고 있습니다. 한쪽이라도 와이파이로 바꿔 보세요.' }[s] || p.textContent); },
+    onState(s) { place(); if (s === 'waiting' && frame) { frame.style.display = 'none'; card.hidden = false; say('친구를 기다리는 중입니다. 친구가 다음 게임을 켜면 바로 이어집니다. 이 창을 열어 두세요.'); return; } if (s === 'open') { knock(); return; } if (s === 'closed') { open = false; post({ to: 'state', up: false }); } if (!asked || frame) return; say({ closed: '연결이 끊겨 다시 접속하는 중입니다…', waiting: '친구를 기다리는 중입니다. 친구가 둘이 하는 게임을 켜면 들어갑니다. 이 창을 열어 두세요.', busy: '다른 사람이 이미 들어가 있습니다. 자리가 나면 들어갑니다.', bye: '친구가 방을 닫았습니다. 새 링크를 받아 주세요.', offline: '연결 서버에 접속하지 못했습니다. 인터넷을 확인해 주세요.', blocked: '친구는 찾았지만 두 인터넷이 직접 연결을 막고 있습니다. 한쪽이라도 와이파이로 바꿔 보세요.' }[s] || p.textContent); },
   });
   net.join(room);
   form.onsubmit = e => { e.preventDefault(); asked = true; go.disabled = true; say('친구에게 접속하는 중입니다…'); flat.on(true); audio.play().catch(() => {}); if (navigator.wakeLock && !awake) awake = navigator.wakeLock.request('screen').catch(() => null); knock(); };
@@ -5203,7 +5205,7 @@ function starJoin(room) {
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && awake) awake = navigator.wakeLock.request('screen').catch(() => null); });
   for (const k of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'click', 'touchstart', 'touchend']) root.addEventListener(k, e => e.stopPropagation());
-  return { net, get frame() { return frame; }, root };
+  return { net, get frame() { return frame; }, root, get asked() { return asked; }, arcade(on) { if (on) { other = true; place(); } } };
 }
 // Keeps the player's own ROM zip in their own Google Drive (private to them).
 // Scope drive.file: this page can only see files it created itself. The access token lives in memory only.
@@ -5441,7 +5443,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '0102.1513';
+const BUILD = '0102.1549';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5585,6 +5587,7 @@ async function intake(list) {
 }
 const pack = makePack($('packV'), () => { if (awake) awake.then(w => w && w.release()); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); widened = false; $('msg').textContent = ''; $('start').hidden = false; if (arcade) arcade.stand(); ui(); });
 async function bootPack(file, fresh) { // the player's own pack in a frame of its own instead of a board
+  net.stop(true); // the pack meets the friend itself, in the same room
   let told = ''; try { told = await pack.open(file, { get: () => dbGet('star-new'), set: o => dbSet('star-new', o) }, s => { $('msg').textContent = s; }); } catch (x) { fail(x.message); return; } if (told) toast(told, told.startsWith('새 버전') ? 6000 : 20000);
   $('msg').textContent = ''; $('start').hidden = true; if (navigator.wakeLock) { awake = navigator.wakeLock.request('screen').catch(() => null); awake.then(w => { if (w) w.onrelease = () => { awake = null; }; else awake = null; }); }
   if (fresh && $('keep').checked) try { await dbSet(G.rom, file); hasRom[game] = true; } catch (x) { console.warn('pack not stored', x); toast('게임을 이 기기에 저장하지 못했습니다. 저장 공간을 확인해 주세요.', 6000); }
@@ -5665,13 +5668,16 @@ function look(v) { // what the friend gets: a sharper picture or less work for a
 function film() { // hand the finished frame straight to the encoder where the browser can, without waiting for the next screen refresh
   if (!reel || reel.desiredSize <= 0) return; const f = new VideoFrame(sc, { timestamp: Math.round(performance.now() * 1000) }); reel.write(f).catch(() => f.close());
 }
-const room = (location.hash.match(/^#p=([\w-]{20,})$/) || [])[1], joining = !!room;
+const room = (location.hash.match(/^#[ps]=([\w-]{20,})$/) || [])[1], joining = !!room; // one link for every game; #p is how the arcade's used to begin
+if (!joining) try { // the two kinds of games used to have a room each: the one for StarCraft is the newer and stays
+  let s = ''; try { s = JSON.parse(localStorage.getItem('packRoom')).s; } catch { /* none */ } s = /^[\w-]{20,}$/.test(s) ? s : store.get('room'); if (s) { store.set('room', s); localStorage.setItem('packRoom', JSON.stringify({ s })); }
+} catch { /* private window */ }
 function still() { // shown to the friend while no new frames are coming
   if (running) { sx.drawImage(cv, 0, 0, sc.width, sc.height); film(); return; }
   sx.fillStyle = '#101214'; sx.fillRect(0, 0, sc.width, sc.height); sx.fillStyle = '#e9ebec'; sx.font = '22px "Malgun Gothic",sans-serif'; sx.textAlign = 'center'; sx.fillText('친구가 게임을 준비하고 있습니다', sc.width / 2, sc.height / 2); film();
 }
 const jSay = (a, b) => { $('jMsg').textContent = a; $('jSub').textContent = b || ''; };
-const net = makeNet({
+const net = makeNet({ side: 'play',
   stream() {
     if (!vs && window.MediaStreamTrackGenerator && window.VideoFrame) try { vs = new MediaStreamTrackGenerator({ kind: 'video' }); reel = vs.writable.getWriter(); } catch { vs = reel = null; }
     if (!vs) vs = sc.captureStream(60).getVideoTracks()[0]; setTimeout(still); return new MediaStream([vs.clone(), ...(tap ? tap.stream.getAudioTracks().map(t => t.clone()) : [])]); },
@@ -5682,7 +5688,7 @@ const net = makeNet({
     if (!joining && worker) { if (!on) worker.postMessage({ t: 'auto', p: 1, on: false }); else if (helper) worker.postMessage({ t: 'relieve' }); } helpUi();
     if (joining) {
       if (guest !== on) setAuto(false); guest = on; $('join').hidden = on; $('remote').hidden = !on; cv.hidden = on; $('sound').hidden = !on || heard; $('jGo').hidden = s !== 'bye';
-      if (on) { net.sendInputs(readInput); see(); }
+      duoJoin.arcade(on); if (on) { net.sendInputs(readInput); see(); if (duoJoin.asked) hear(); }
       else if (s === 'closed') jSay('연결이 끊겨 다시 접속하는 중입니다…', '친구가 게임을 켜 두면 자동으로 이어집니다.');
       else if (s === 'waiting') jSay('친구를 기다리는 중입니다…', '친구가 게임을 켜면 자동으로 시작됩니다. 이 창을 열어 두세요.');
       else if (s === 'busy') jSay('다른 사람이 이미 플레이하고 있습니다', '자리가 나면 자동으로 접속됩니다.');
@@ -5712,12 +5718,12 @@ if (joining) setInterval(async () => {
   stuck = 0; if (q.decoded > seen + 5 && !v.paused && (v.currentTime === clockAt || !v.videoWidth)) { if (++dull >= 3) { dull = 0; v.srcObject = new MediaStream(v.srcObject.getTracks()); see(); } } else dull = 0; seen = q.decoded; clockAt = v.currentTime; // decoded, yet the element stands still
 }, 1000);
 addEventListener('pointerup', hear); addEventListener('click', hear); addEventListener('keydown', hear);
-const newRoom = () => { const s = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); store.set('room', s); return s; };
+const newRoom = () => { const s = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); store.set('room', s); try { localStorage.setItem('packRoom', JSON.stringify({ s })); } catch {} return s; };
 function openRoom() { if (joining || net.role) return; const s = store.get('room') || newRoom(); $('nLink').value = inviteUrl(); $('nMsg').textContent = '연결 서버에 접속하는 중입니다…'; net.host(s); }
 async function copyLink() { $('nLink').select(); try { await navigator.clipboard.writeText($('nLink').value); } catch { document.execCommand('copy'); } $('nCopy').textContent = '복사했습니다'; setTimeout(() => { $('nCopy').textContent = '링크 복사'; }, 1500); }
 const UA = navigator.userAgent, phone = /Android|iPhone|iPad/.test(UA) || /Mac/.test(UA) && navigator.maxTouchPoints > 1;
 const inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|BAND\/|; wv\)/i.test(UA); // browsers built into other apps have no share sheet
-const inviteUrl = () => location.href.split('#')[0].split('?')[0] + '#p=' + (store.get('room') || newRoom());
+const inviteUrl = () => location.href.split('#')[0].split('?')[0] + '#s=' + (store.get('room') || newRoom());
 function invite(why) { $('nWhy').textContent = why || ''; $('nWhy').hidden = !why; if (!$('netD').open) $('netD').showModal(); $('netD').scrollTop = 0; }
 async function share() { // the phone's own share sheet; the invite window where there is none
   let p = null, why = '';
@@ -5732,7 +5738,7 @@ $('nSms').hidden = !phone; $('nSms').onclick = () => { location.href = 'sms:?&bo
 $('nMail').onclick = () => { location.href = 'mailto:?subject=' + encodeURIComponent(G.full + ' 초대') + '&body=' + encodeURIComponent(G.invite + '\n' + inviteUrl()); };
 // A phone can bring back an old copy of the page for days, so look for a newer one whenever nothing is running
 async function renew() {
-  if (location.protocol !== 'https:' || document.hidden || worker || guest || location.hash.startsWith('#s=') || $('msg').textContent || $('desk').open) return;
+  if (location.protocol !== 'https:' || document.hidden || worker || guest || duoJoin && (duoJoin.asked || duoJoin.net.up) || $('msg').textContent || $('desk').open) return;
   try {
     const t = await (await fetch(location.pathname, { cache: 'reload' })).text(), v = (t.match(/const BUILD = '([\d.]+)'/) || [])[1];
     if (!v || v === BUILD || sessionStorage.getItem('s12.renew') === v || worker || guest || $('msg').textContent) return; sessionStorage.setItem('s12.renew', v); location.reload();
@@ -5747,7 +5753,7 @@ $('nNew').onclick = () => { net.stop(); chatUi(); newRoom(); $('bNet').textConte
 $('bNet').onclick = () => { $('bNet').blur(); if (phone && !net.up) { share(); return; } initAudio(); openRoom(); invite(); };
 $('jGo').onclick = () => { $('jGo').hidden = true; jSay('친구에게 접속하는 중입니다…'); net.join(room); };
 if (joining) { $('start').hidden = true; $('join').hidden = false; net.join(room); }
-const duoRoom = (location.hash.match(/^#s=([\w-]{20,})$/) || [])[1], duoJoin = duoRoom ? starJoin(duoRoom) : null; // an invitation to StarCraft (see src/star.js)
+const duoJoin = joining ? starJoin(room) : null; // the same link when the friend plays StarCraft (see src/star.js)
 setInterval(async () => { if (guest) { const i = await net.info(); if (guest) $('stat').textContent = `왕복 지연 ${i.rtt}ms · 초당 ${i.fps}장 · ${i.w || 0}×${i.h || 0} · 손실 ${i.loss || 0}%`; } else if (net.up && (!running || paused)) still(); }, 1000);
 
 // ---- the ROM in the player's own Google Drive (see src/drive.js)
@@ -5848,7 +5854,7 @@ click('bTest', () => { testSw = !testSw; $('bTest').setAttribute('aria-pressed',
 click('bReset', () => { testSw = false; $('bTest').setAttribute('aria-pressed', false); if (paused) setPause(false); running = false; ui(); $('paused').textContent = '게임을 준비하는 중입니다…'; $('paused').hidden = false; worker.postMessage({ t: 'reset' }); });
 function quit() {
   snap();
-  if (awake) awake.then(w => w && w.release()); const d = document; if (d.fullscreenElement) d.exitFullscreen().catch(() => {}); widened = false; net.stop(); chatUi();
+  if (awake) awake.then(w => w && w.release()); const d = document; if (d.fullscreenElement) d.exitFullscreen().catch(() => {}); widened = false; net.stop(!joining); chatUi(); // a friend stays and follows into the next game
   if (joining) { guest = false; $('remote').hidden = $('sound').hidden = true; $('join').hidden = $('jGo').hidden = false; jSay('게임을 종료했습니다', '다시 하려면 아래 버튼을 누르세요.'); ui(); return; }
   if (worker) worker.terminate(); worker = null; if (paused) setPause(false); running = fast = testSw = false; for (const b of ['bFast', 'bTest', 'bNet']) $(b).setAttribute('aria-pressed', false);
   $('bNet').textContent = '친구 초대'; $('nEnd').hidden = true; $('msg').textContent = ''; $('start').hidden = false; ui();
