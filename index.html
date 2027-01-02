@@ -2000,7 +2000,7 @@ function cps2Decrypt(rom, keyFile) { // rom: Uint16Array of 68000 words; returns
 
 // ---- picture: three tile layers and sprites, 384 x 224
 function makeCps2Video(gfx, vram, objs, port, A, B) {
-  const W = 384, HGT = 224, px = new Uint32Array(W * HGT), idx = new Uint16Array(W * HGT), pri = new Uint8Array(W * HGT), pal = new Uint32Array(0xc00).fill(0xff000000), obj = new Uint16Array(4096); let priCtrl = 0, next = 0;
+  const W = 384, HGT = 224, px = new Uint32Array(W * HGT), idx = new Uint16Array(W * HGT), pri = new Uint8Array(W * HGT), pal = new Uint32Array(0xc00).fill(0xff000000), obj = new Uint16Array(4096); let priCtrl = 0, next = 0, tape = null; // tape: notes what the friend needs to draw the same (far.js)
   const base = (n, size) => (A[n] * 256 & ~(size - 1) & 0x3ffff) >> 1, vr = i => i < 0x18000 ? vram[i] : 0;
   function palette() {
     const b = base(5, 0x400), ctrl = B[0x18]; let p = b;
@@ -2039,7 +2039,7 @@ function makeCps2Video(gfx, vram, objs, port, A, B) {
     }
   }
   function upTo(y1) { // draw the lines above y1 with the registers as they are now
-    y1 = Math.min(y1, HGT); const y0 = next; if (y1 <= y0) return; next = y1; idx.fill(0xbff, y0 * W, y1 * W); pri.fill(0, y0 * W, y1 * W);
+    y1 = Math.min(y1, HGT); const y0 = next; if (y1 <= y0) return; next = y1; if (tape) tape.lines(y0, y1); idx.fill(0xbff, y0 * W, y1 * W); pri.fill(0, y0 * W, y1 * W);
     const lc = B[0x13], vc = A[17]; let l = [lc >> 6 & 3, lc >> 8 & 3, lc >> 10 & 3, lc >> 12 & 3], p = l.map(n => priCtrl >> 4 * n & 15); // take out the slot that names the sprites
     if (!l[0]) { l[0] = l[1]; l[1] = 0; p[0] = p[1]; } if (!l[1]) { l[1] = l[2]; l[2] = 0; p[1] = p[2]; } if (!l[2]) { l[2] = l[3]; p[2] = p[3]; }
     let m0 = 0xaa, m1 = 0xcc; if (p[0] > p[1]) m0 &= ~0x88; if (p[0] > p[2]) m0 &= ~0xa0; if (p[1] > p[2]) m1 &= ~0xc0;
@@ -2047,7 +2047,7 @@ function makeCps2Video(gfx, vram, objs, port, A, B) {
     for (let k = 0; k < 3; k++) { const n = l[k]; if (!n || !(lc & 1 << n) || n > 1 && !(vc & (n === 2 ? 4 : 8))) continue; for (let y = y0; y < y1; y++) layer(n, y, 1 << k); }
     sprites(y0, y1, masks); for (let i = y0 * W; i < y1 * W; i++) px[i] = pal[idx[i]];
   }
-  return { save: () => ({ pal: pal.slice(), obj: obj.slice(), priCtrl }), load(o) { pal.set(o.pal); obj.set(o.obj); priCtrl = o.priCtrl; }, palette, upTo, start() { next = 0; }, latch(bank) { priCtrl = port[2]; obj.set(objs[bank]); }, frame: () => ({ w: W, h: HGT, px: px.slice() }) };
+  return { tape(t) { tape = t; }, inner: () => ({ pal, obj, pri: priCtrl }), save: () => ({ pal: pal.slice(), obj: obj.slice(), priCtrl }), load(o) { pal.set(o.pal); obj.set(o.obj); priCtrl = o.priCtrl; }, palette, upTo, start() { next = 0; }, latch(bank) { priCtrl = port[2]; obj.set(objs[bank]); }, frame: () => ({ w: W, h: HGT, px: px.slice() }) };
 }
 
 // ---- QSound: 16 sample voices with panning and one echo line, 24 kHz
@@ -2147,7 +2147,8 @@ function makeCps2(roms) {
   const save = () => ({ v: 1, tag, mem: Object.fromEntries(Object.entries(mem).map(([k, a]) => [k, a.slice()])), reg: { objBank, bank, zOn, cnt: cnt.slice(), rel: rel.slice(), zNext, qAcc }, cpu: cpu.save(), z: z.save(), video: video.save(), snd: snd.save(), ee: ee.save() });
   const load = o => { if (!o || o.v !== 1 || o.tag !== tag) return false; for (const k in mem) mem[k].set(o.mem[k]); ({ objBank, bank, zOn, zNext, qAcc } = o.reg); cnt = o.reg.cnt.slice(); rel = o.reg.rel.slice(); cpu.load(o.cpu); z.load(o.z); video.load(o.video); snd.load(o.snd); ee.load(o.ee); return true; };
   reset();
-  return { get freed() { return freed; }, save, load, input, frame, reset, eeprom, ram, cpu, z, share, vram, port, A, B, objs, gpu: video, c352: snd, eeTake() { const d = eeDirty; eeDirty = false; return d; } };
+  let far = null; const eye = () => far || (far = makeFarCps2(gfx, vram, port, A, B, video.inner)); // for the friend (far.js)
+  return { eye, get freed() { return freed; }, save, load, input, frame, reset, eeprom, ram, cpu, z, share, vram, port, A, B, objs, gpu: video, c352: snd, eeTake() { const d = eeDirty; eeDirty = false; return d; } };
 }
 
 // ---- ROM zip: the Japanese set, patched into Korean or not, or the European one
@@ -2164,6 +2165,108 @@ async function cps2Roms(get, has) {
   const z80 = new Uint8Array(0x50000), a = await get('dd2.01', 0x20000); z80.set(a.subarray(0, 0x8000)); z80.set(a.subarray(0x8000), 0x10000); z80.set(await get('dd2.02', 0x20000), 0x28000);
   const samples = new Uint8Array(8 * MB); for (let i = 0; i < 2; i++) { const d = await get(`dd2.${11 + i}m`, 2 * MB); for (let k = 0; k < d.length; k++) samples[i * 2 * MB + (k ^ 1)] = d[k]; }
   return { kind: 'dnd', main, dec, gfx, z80, samples };
+}
+
+// The friend's picture of a Capcom board without a video codec: his device runs the very same picture circuit (makeCps2Video) and is only told
+// what has changed in the words that circuit looks at, and every piece of graphics once, when it is first needed. No pixel can be different.
+// The registers go as one list: A 0-31, B 32-63, port 64-69, priority 70.
+function makeFarCps2(gfx, vram, port, A, B, inner) { // the sending side; inner(): { pal, obj, pri } of the circuit
+  const old = new Uint16Array(0x18000), oldObj = new Uint16Array(4096), oldPal = new Uint32Array(0xc00), oldReg = new Uint16Array(71), sent = new Uint8Array(gfx.length >> 4), reg = new Uint16Array(71); let back = null, whole = true, segs = null, first = false;
+  const S = Array.from({ length: 5 }, () => ({ b: new Uint8Array(65536), n: 0 })), put = (s, v) => { if (s.n === s.b.length) { const b = new Uint8Array(s.n * 2); b.set(s.b); s.b = b; } s.b[s.n++] = v; }, num = (s, v) => { while (v > 127) { put(s, v & 127 | 128); v >>>= 7; } put(s, v); };
+  const [HEAD, AT, LO, HI, PIX] = S, list = [], want = []; // changed places in order of appearance; pieces wanted
+  const word = (v) => { put(LO, v & 255); put(HI, v >> 8); };
+  function places(l) { l.sort((a, b) => a - b); num(HEAD, l.length); let p = 0; for (const i of l) { num(AT, i - p); p = i; } }
+  const look = i => { if (i < 0x18000 && vram[i] !== old[i]) { old[i] = vram[i]; list.push(i); } }, need = (g, n) => { for (let k = g >> 4, e = g + n >> 4; k < e; k++) if (k < sent.length && !sent[k]) { sent[k] = 1; want.push(k); } };
+  const base = (n, size) => (A[n] * 256 & ~(size - 1) & 0x3ffff) >> 1;
+  function layer(n, y0, y1) { // the same walk as in the circuit, without the pixels
+    const sh = n + 2, map = base(n, 0x4000), size = 1 << sh, wm = (64 << sh) - 1, low = n === 1 ? 31 : n === 2 ? 15 : 7, lb = 6 - n, tile = n === 1 ? 16 : size * (size >> 3), rows = n === 2 && A[17] & 1, other = base(4, 0x800); let wasRow = -1, wasCol = -1;
+    for (let y = y0; y < y1; y++) {
+      const sy = y + 16 + A[5 + n * 2] & wm; let sx = A[4 + n * 2] + 64; if (rows) { const r = other + (y + 16 + A[16] & 0x3ff); look(r); sx += r < 0x18000 ? vram[r] : 0; }
+      const row = sy >> sh, c0 = (sx & wm) >> sh; if (row === wasRow && c0 === wasCol) continue; wasRow = row; wasCol = c0;
+      const bits = (row & low) + ((row & ~low) << 6); for (let c = 0, e = (384 >> sh) + 1; c < e; c++) { const a = map + (bits + ((c0 + c & 63) << lb)) * 2; if (a >= 0x18000) continue; look(a); look(a + 1); const code = vram[a]; if (n < 3 || code <= 0x3fff) need(0x200000 + code * tile, tile); }
+    }
+  }
+  function sprites(obj) {
+    let last = 0; while (last < 4096 && obj[last + 1] < 0x8000 && obj[last + 3] < 0xff00) last += 4; const end = Math.min(4096, last + 4);
+    const l = []; for (let i = 0; i < end; i++) if (obj[i] !== oldObj[i]) l.push(i); places(l); for (const i of l) { word(obj[i] - oldObj[i] & 65535); oldObj[i] = obj[i]; }
+    for (let i = 0; i < last; i += 4) {
+      let x = obj[i], y = obj[i + 1]; const at = obj[i + 3], code = obj[i + 2] + ((y & 0x6000) << 3), nx = (at >> 8 & 15) + 1, ny = (at >> 12) + 1, fx = at & 32, fy = at & 64; if (!(at & 128)) { x -= port[4]; y -= port[5]; }
+      for (let r = 0; r < ny; r++) { let sy = (y + r * 16 + 16 & 0x3ff) - 16; if (sy > 1000) sy -= 1024; if (sy >= 224 || sy <= -16) continue; const tr = fy ? ny - 1 - r : r;
+        for (let q = 0; q < nx; q++) { const sx = (x + q * 16 + 64 & 0x3ff) - 64; if (sx >= 384 || sx <= -16) continue; const t = fx || fy ? code + (fx ? nx - 1 - q : q) + tr * 16 : (code & ~15) + (code + q & 15) + tr * 16; if (t < 0x30000) need(t * 32, 32); } }
+    }
+  }
+  return {
+    again() { whole = true; },
+    begin() { segs = 0; first = true; for (const s of S) s.n = 0; if (whole) { old.fill(0); oldObj.fill(0); oldPal.fill(0); oldReg.fill(0); sent.fill(0); } num(HEAD, whole ? 1 : 0); whole = false; if (!back) { back = new Map(); for (let c = 65535; c >= 0; c--) { const l = (15 + (c >> 12 << 1)) * 17 / 45; back.set((0xff000000 | (c & 15) * l << 16 | (c >> 4 & 15) * l << 8 | (c >> 8 & 15) * l) >>> 0, c); } } },
+    lines(y0, y1) { // called by the circuit before it draws these lines
+      if (segs === null) return; segs++; const { pal, obj, pri } = inner(); num(HEAD, y1); reg.set(A); reg.set(B, 32); reg.set(port, 64); reg[70] = pri;
+      let l = []; for (let i = 0; i < 71; i++) if (reg[i] !== oldReg[i]) l.push(i); places(l); for (const i of l) { word(reg[i] - oldReg[i] & 65535); oldReg[i] = reg[i]; }
+      l = []; for (let i = 0; i < 0xc00; i++) if (pal[i] !== oldPal[i]) l.push(i); places(l); for (const i of l) { oldPal[i] = pal[i]; word(back.get(pal[i]) || 0); }
+      const lc = B[0x13], vc = A[17]; for (let n = 1; n < 4; n++) if (lc & 1 << n && (n < 2 || vc & (n === 2 ? 4 : 8))) layer(n, y0, y1);
+      const v = list.splice(0); places(v); for (const i of v) word(vram[i]); if (first) { first = false; sprites(obj); }
+      const g = want.splice(0); places(g); for (const k of g) for (let i = k * 16, e = i + 16; i < e; i++) { const p = gfx[i]; put(PIX, p & 255); put(PIX, p >>> 8 & 255); put(PIX, p >>> 16 & 255); put(PIX, p >>> 24); }
+    },
+    end() { // the message: lengths of the five parts, then the parts
+      if (segs === null) return null; segs = null; const out = new Uint8Array(20 + S.reduce((a, s) => a + s.n, 0)), v = new DataView(out.buffer); let at = 20; S.forEach((s, i) => { v.setUint32(i * 4, s.n, true); out.set(s.b.subarray(0, s.n), at); at += s.n; }); return out;
+    }
+  };
+}
+function makeNearCps2() { // the receiving side: show(message) -> { w, h, px }, or null while a whole one is missing
+  const gfx = new Uint32Array(6 * 1048576), vram = new Uint16Array(0x18000), obj = new Uint16Array(4096), pal = new Uint32Array(0xc00), port = new Uint16Array(6), A = new Uint16Array(32), B = new Uint16Array(32), reg = new Uint16Array(71), video = makeCps2Video(gfx, vram, [obj, obj], port, A, B); let ok = false;
+  return { show(d, skip) {
+    const v = new DataView(d.buffer, d.byteOffset), p = [], to = []; let at = 20; for (let i = 0; i < 5; i++) { p[i] = at; at += v.getUint32(i * 4, true); to[i] = at; } const short = () => { throw new Error('damaged'); }, num = s => { let r = 0, k = 0, b; do { if (p[s] >= to[s] || k > 28) short(); b = d[p[s]++]; r |= (b & 127) << k; k += 7; } while (b & 128); return r; };
+    if (at !== d.length) { ok = false; short(); } if (num(0)) { ok = true; gfx.fill(0); vram.fill(0); obj.fill(0); pal.fill(0); reg.fill(0); } if (!ok) return null; ok = false; // until this one is through
+    const word = () => { if (p[2] >= to[2] || p[3] >= to[3]) short(); return d[p[2]++] | d[p[3]++] << 8; }, each = f => { const l = []; let i = 0; for (let n = num(0); n--;) l.push(i += num(1)); for (const k of l) f(k); }; let first = true; video.start();
+    while (p[0] < to[0]) {
+      const y1 = num(0); if (y1 > 224) short(); each(i => { reg[i] += word(); }); A.set(reg.subarray(0, 32)); B.set(reg.subarray(32, 64)); port.set(reg.subarray(64, 70));
+      each(i => { const c = word(), l = (15 + (c >> 12 << 1)) * 17 / 45; pal[i] = 0xff000000 | (c & 15) * l << 16 | (c >> 4 & 15) * l << 8 | (c >> 8 & 15) * l; }); each(i => { vram[i] = word(); }); if (first) { first = false; each(i => { obj[i] += word(); }); }
+      each(k => { if (p[4] + 64 > to[4]) short(); for (let i = k * 16, e = i + 16; i < e; i++, p[4] += 4) gfx[i] = d[p[4]] | d[p[4] + 1] << 8 | d[p[4] + 2] << 16 | d[p[4] + 3] << 24; });
+      if (!skip) { video.load({ pal, obj, priCtrl: reg[70] }); video.upTo(y1); }
+    }
+    ok = true; return skip ? null : video.frame();
+  } };
+}
+// In the worker that runs the board: packs a message and puts a number and an even time in front. Both can take a moment, so they wait in a line.
+function makeFarPost(send) {
+  let chain = Promise.resolve(), no = 0, beat = 0, step = 16.68;
+  return (raw, n) => {
+    const t = performance.timeOrigin + performance.now(), off = t - beat - n * step; if (Math.abs(off) > 200) beat = t; else { beat += n * step + off * .1; step = Math.max(3, Math.min(60, step + off * .004 / n)); }
+    const at = beat, i = ++no; chain = chain.then(async () => { const small = raw.length > 150, d = small ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()) : raw, out = new Uint8Array(13 + d.length), v = new DataView(out.buffer); out[0] = small ? 1 : 0; v.setUint32(1, i, true); v.setFloat64(5, at, true); out.set(d, 13); send(out, i); });
+  };
+}
+function nearMain() { // the friend's worker: unpacks and draws
+  const near = makeNearCps2(); let chain = Promise.resolve();
+  self.onmessage = e => { chain = chain.then(async () => {
+    const m = new Uint8Array(e.data), v = new DataView(m.buffer), no = v.getUint32(1, true), t = v.getFloat64(5, true); let f = null, why = '';
+    try { const d = m[0] ? new Uint8Array(await new Response(new Blob([m.subarray(13)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : m.slice(13), a = performance.now(); f = near.show(d); if (f) f.ms = performance.now() - a; } catch (x) { why = x.message; }
+    if (f) self.postMessage({ no, t, w: f.w, h: f.h, ms: f.ms, px: f.px }, [f.px.buffer]); else self.postMessage({ no, t, bad: why || 'not the first' });
+  }); };
+}
+// On the friend's page. Pictures are shown a little later than they come, as much as the line is uneven; the clock runs slightly faster or slower for that and never jumps for little.
+function makeFarScreen(h) { // h: { show(px, w, h), tell(note), off(): it does not work here, back to the video }
+  let w = null, queue = [], gap = null, slack = 20, want = 20, clock = null, last = 0, newest = 0, waits = [], n = 0, bad = [], on = false, got = 0, drawn = 0, missed = 0, ms = 0, bytes = 0, quiet = 0, pushed = 0;
+  const fail = () => { h.tell({ tiles: 0 }); stop(); h.off(); };
+  function start() { stop(); if (typeof DecompressionStream !== 'function') return false; w = new Worker(URL.createObjectURL(new Blob([[makeCps2Video, makeNearCps2, nearMain].join('\n') + ';nearMain();'], { type: 'text/javascript' }))); w.onmessage = e => take(e.data); w.onerror = e => { console.warn('far', e.message); fail(); }; return true; }
+  function stop() { if (w) w.terminate(); w = null; queue = []; gap = clock = null; waits = []; bad = []; slack = want = 20; on = false; quiet = 0; }
+  function take(d) { quiet = 0;
+    if (d.bad) { const t = performance.now(); if (bad.length && t - bad[bad.length - 1] < 1000) return; bad = bad.filter(x => t - x < 20000); bad.push(t); console.warn('far', d.bad); if (bad.length > 3) fail(); else h.tell({ tiles: 2 }); return; }
+    got++; ms += (d.ms - ms) * .05; on = true; queue.push(d); newest = d.t; if (queue.length > 40) { queue.shift(); missed++; }
+  }
+  return {
+    get on() { return on; }, start, stop, stats: () => ({ got, drawn, missed, bytes, ms: +ms.toFixed(1), slack: Math.round(slack), queue: queue.length, last: newest }),
+    push(d) { // a message as it came
+      if (!w) return; bytes += d.length; const t = performance.timeOrigin + performance.now(); quiet += Math.min(100, t - pushed); pushed = t; if (quiet > 4000) { fail(); return; } // his drawing hangs
+      const v = new DataView(d.buffer, d.byteOffset), way = t - v.getFloat64(5, true), no = v.getUint32(1, true); if (no % 8 === 0) h.tell({ seen: no });
+      if (gap === null || way < gap || way - gap > 600) { if (gap !== null && way - gap > 600) waits = []; gap = way; } else gap += Math.min(.3, (way - gap) * .002);
+      waits.push(way - gap); if (waits.length > 480) waits.shift(); if (++n % 20 === 0 || waits.length < 20) { const s = waits.slice().sort((a, b) => a - b); want = Math.max(10, Math.min(140, s[Math.floor((s.length - 1) * .98)] + 8)); }
+      w.postMessage(d.buffer, [d.buffer]);
+    },
+    paint() { // at every refresh of the screen
+      if (!w || gap === null) return; const t = performance.timeOrigin + performance.now(), dt = Math.min(200, t - last); last = t; slack += Math.max(-dt * .02, Math.min(dt * .1, want - slack)); const goal = t - gap - slack;
+      if (clock === null || Math.abs(goal - clock) > 400) clock = goal; else clock = Math.min(newest + 20, clock + dt * (1 + Math.max(-.25, Math.min(.5, (goal - clock - dt) * .006))));
+      let f = null; while (queue.length && queue[0].t <= clock) { if (f) missed++; f = queue.shift(); } if (f) { drawn++; h.show(f.px, f.w, f.h); }
+    }
+  };
 }
 
 // Hitachi SH7604 (SH-2). Runs of instructions become JavaScript functions the first time they are met.
@@ -4996,6 +5099,7 @@ function workerMain() {
   let m = null, eeAge = 0, combo = null, auto = null, b = null;
   // The football board is the heaviest. It can run without drawing (blind), so a device that cannot keep up shows fewer pictures at full game speed.
   const LEVEL = [[1, false], [2, false], [2, true], [3, true], [4, true]]; // draw one picture in so many, at half the lines
+  const farPost = makeFarPost((d, no) => self.postMessage({ t: 'far', d, no }, [d.buffer])); // the picture for a friend, where the board can tell it (far.js)
   let drawn = 14, unseen = 8, level = 0, every = 1, turn = 0;
   function pace(blind, ms) { // drawn: cost of a frame with a full picture, unseen: without any
     ms = Math.min(ms, 80); if (blind) unseen += (ms - unseen) * .03; else drawn += ((m.gpu.fast ? unseen + (ms - unseen) * 2 : ms) - drawn) * .03;
@@ -5027,7 +5131,7 @@ function workerMain() {
       else if (d.t === 'f') {
         const t0 = performance.now(), light = 'blind' in m; let seen = true; m.input.sys = d.sys;
         for (let i = 0; i < d.n; i++) { if (auto) { m.input.p1 = combo.step(0, auto.step(0, d.p1)); m.input.p2 = combo.step(1, auto.step(1, d.p2)); m.input.sys = d.sys | auto.coins(); while (auto.news.length) self.postMessage({ t: 'help', ...auto.news.shift() }); } else { m.input.p1 = combo.step(0, d.p1); m.input.p2 = combo.step(1, d.p2); }
-          if (!light) { m.frame(); continue; } const t = performance.now(); m.blind = i < d.n - 1 || (++turn + (turn >> 6)) % every > 0; seen = !m.blind; m.frame(); pace(m.blind, performance.now() - t); }
+          if (!light) { const eye = d.far && m.eye && i === d.n - 1 ? m.eye() : null; if (eye) { if (d.far > 1) eye.again(); eye.begin(); m.gpu.tape(eye); } m.frame(); if (eye) { m.gpu.tape(null); farPost(eye.end(), d.n); } continue; } const t = performance.now(); m.blind = i < d.n - 1 || (++turn + (turn >> 6)) % every > 0; seen = !m.blind; m.frame(); pace(m.blind, performance.now() - t); }
         if (m.eeTake()) eeAge = 1; else if (eeAge && ++eeAge > 30) { eeAge = 0; self.postMessage({ t: 'ee', d: m.eeprom.slice() }); }
         const f = seen ? m.gpu.frame() : { px: null }, a = m.c352.take();
         self.postMessage({ t: 'f', n: d.n, id: d.id, w: f.w, h: f.h, px: f.px, l: a.l, r: a.r, say: combo.news, level, ms: performance.now() - t0 }, [...(seen ? [f.px.buffer] : []), a.l.buffer, a.r.buffer]); combo.news = null;
@@ -5148,7 +5252,7 @@ function makeNet(h) { // h: { side: which kind of game this is for (one link ser
   net.stop = quiet => { /* quiet: the friend goes on waiting for the next game */ if (sg && role === 'host' && up && !quiet) say('bye'); drop(); clearInterval(loop); const s = sg; sg = null; role = ''; if (s) setTimeout(() => s.close(), 300); };
   net.tell = o => { if (up && sig && sig.readyState === 'open') sig.send(JSON.stringify(o)); };
   net.pic = d => { if (up && pic && pic.readyState === 'open') for (let at = 0; at < d.length || !at; at += 15000) { const c = d.subarray(at, at + 15000), m = new Uint8Array(c.length + 1); m[0] = at + 15000 >= d.length ? 1 : 0; m.set(c, 1); pic.send(m); } };
-  net.backlog = () => pic ? pic.bufferedAmount : 0;
+  net.wide = () => !!pic && pic.readyState === 'open'; net.backlog = () => pic ? pic.bufferedAmount : 0;
   net.kick = () => { if (up) { say('bye'); lose(); } };
   net.host = secret => { net.stop(); role = 'host'; const g = sg = makeSignal(secret, m => { if (g === sg) onMsg(m).catch(x => console.warn(x)); }, n => g === sg && h.onState(n ? 'ready' : 'offline')); };
   net.join = secret => {
@@ -5443,7 +5547,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '0102.1549';
+const BUILD = '0102.1619';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5536,14 +5640,14 @@ function setVol() { const v = $('vol').value / 100; if (vol) vol.gain.value = v 
 const FPS = 59.94; let worker = null, running = false, paused = false, acc = 0, lastT = 0, flying = 0, seq = 0, avgDt = 16.7, cnt = 0, shown = 0, msSum = 0, cntT = 0, romFile = null;
 const cv = $('screen'), cx = cv.getContext('2d', { alpha: false });
 function startWorker() {
-  if (worker) worker.terminate(); flying = 0;
-  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeM68K, makeZ80, cps2Decrypt, makeCps2Video, makeQSound, makeEeprom, makeCps2, cps2Roms, makeSH2, makeVDP1, makeVDP2, makeSCSP, make5881, makeStv, stvRoms, makeOpl2, makeOki, makeSeibuCop, makeSeibuVideo, makeSeibuCup, seibuRoms, makeYm2610, makeNeoVideo, makeCalendar, makeNeoGeo, makeJoiner, neoRoms, makeE1, makePasha, pashaRoms, makeArm9, ammTables, makeAmm, makeYmz774, pgm2Decrypt, makePgm2, pgm2Roms, makeCombo, makeMoves, makeAuto, makeLegend, makeKicks, openZip, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ',THROWS=' + JSON.stringify(THROWS) + ';workerMain();'], { type: 'text/javascript' })));
+  if (worker) worker.terminate(); flying = 0; farNo = farSeen = 0;
+  worker = new Worker(URL.createObjectURL(new Blob([[makeCPU, makeGPU, makeH8, makeC352, makeMDEC, makeMachine, makeM68K, makeZ80, cps2Decrypt, makeCps2Video, makeQSound, makeEeprom, makeCps2, makeFarCps2, makeFarPost, cps2Roms, makeSH2, makeVDP1, makeVDP2, makeSCSP, make5881, makeStv, stvRoms, makeOpl2, makeOki, makeSeibuCop, makeSeibuVideo, makeSeibuCup, seibuRoms, makeYm2610, makeNeoVideo, makeCalendar, makeNeoGeo, makeJoiner, neoRoms, makeE1, makePasha, pashaRoms, makeArm9, ammTables, makeAmm, makeYmz774, pgm2Decrypt, makePgm2, pgm2Roms, makeCombo, makeMoves, makeAuto, makeLegend, makeKicks, openZip, loadRoms, workerMain].join('\n') + '\nconst COMBOS=' + JSON.stringify(COMBOS) + ',THROWS=' + JSON.stringify(THROWS) + ';workerMain();'], { type: 'text/javascript' })));
   worker.onmessage = e => {
     const d = e.data;
     if (d.t === 'f') {
       flying--; if (d.px) { if (cv.width !== d.w || cv.height !== d.h) { cv.width = d.w; cv.height = d.h; }
-      cx.putImageData(new ImageData(new Uint8ClampedArray(d.px.buffer), d.w, d.h), 0, 0); if (net.role === 'host' && net.up) { sx.drawImage(cv, 0, 0, sc.width, sc.height); film(); } shown++; } if (d.say) tell(d.say); if (!fast) pushAudio(d.l, d.r); cnt += d.n; msSum += d.ms; if (fast && running && !paused && !document.hidden) runFast();
-    } else if (d.t === 'ee') dbSet(G.ee, d.d).catch(() => {});
+      cx.putImageData(new ImageData(new Uint8ClampedArray(d.px.buffer), d.w, d.h), 0, 0); if (net.role === 'host' && net.up && !farGo()) { sx.drawImage(cv, 0, 0, sc.width, sc.height); film(); } shown++; } if (d.say) tell(d.say); if (!fast) pushAudio(d.l, d.r); cnt += d.n; msSum += d.ms; if (fast && running && !paused && !document.hidden) runFast();
+    } else if (d.t === 'far') { farNo = d.no; net.pic(d.d); } else if (d.t === 'ee') dbSet(G.ee, d.d).catch(() => {});
     else if (d.t === 'load') { const s = '게임을 준비하는 중입니다… ' + Math.round(d.p * 100) + '%'; if (arcade) arcade.load(d.p); $('msg').textContent = $('paused').textContent = s; }
     else if (d.t === 'ready') onReady();
     else if (d.t === 'saved') keepState(d.d);
@@ -5634,8 +5738,8 @@ function helpNews(d) {
   helpUi(); }
 for (const b of ['tHelp', 'bHelp']) $(b).onclick = () => { $(b).blur(); if (!running || net.up) return; if (helper) return; if (paused) setPause(false); helper = true; newsLoad(); helpUi(); worker.postMessage({ t: 'help' }); };
 async function goBack() { const s = await dbGet(SLOT[game]); if (!s || !running) return; if (paused) setPause(false); worker.postMessage({ t: 'restore', d: s }); }
-function runFast() { while (flying < 2) { flying++; worker.postMessage({ t: 'f', n: 4, id: ++seq, ...readInput() }); } } // also re-armed by each reply
-let lastDraw = 0; function tick(t) { requestAnimationFrame(tick); lastDraw = performance.now(); step(t); if (arcade) arcade.paint(t); }
+function runFast() { while (flying < 2) { flying++; worker.postMessage({ t: 'f', n: 4, id: ++seq, far: farAsk(), ...readInput() }); } } // also re-armed by each reply
+let lastDraw = 0; function tick(t) { requestAnimationFrame(tick); lastDraw = performance.now(); step(t); farView.paint(); if (arcade) arcade.paint(t); }
 // A covered window gets no screen refreshes; while a friend is watching, a worker's clock keeps the game going
 const clock = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 1000 / 60)'], { type: 'text/javascript' })));
 clock.onmessage = () => { if (running && net.role === 'host' && net.up && performance.now() - lastDraw > 80) step(performance.now()); };
@@ -5644,7 +5748,7 @@ function step(t) {
   avgDt += (Math.min(dt, 50) - avgDt) * .02;
   if (Math.abs(avgDt - 1000 / FPS) < .35 && dt < 25) acc += 1; else acc += Math.min(dt, 100) * FPS / 1000; // lock to a 60 Hz display
   if (fast) runFast();
-  else if (flying >= 3) { acc = Math.min(acc, 1); } else { const n = Math.min(3, Math.floor(acc + 1e-6)); if (n > 0) { acc -= n; if (acc > 2) acc = 0; flying++; worker.postMessage({ t: 'f', n, id: ++seq, ...readInput() }); } }
+  else if (flying >= 3) { acc = Math.min(acc, 1); } else { const n = Math.min(3, Math.floor(acc + 1e-6)); if (n > 0) { acc -= n; if (acc > 2) acc = 0; flying++; worker.postMessage({ t: 'f', n, id: ++seq, far: farAsk(), ...readInput() }); } }
   if (t - cntT > 1000) { const s = (t - cntT) / 1000; if (cntT) $('stat').textContent = `속도 ${Math.round(cnt / s / FPS * 100)}% · 프레임당 ${cnt ? (msSum / cnt).toFixed(1) : '–'}ms` + (cnt && shown && !fast && shown < cnt * .9 ? ` · 초당 ${Math.round(shown / s)}장` : ''); cntT = t; cnt = msSum = shown = 0; }
 }
 requestAnimationFrame(tick);
@@ -5661,6 +5765,10 @@ function setPause(v) { paused = v; $('paused').hidden = !v; $('bPause').setAttri
 function ui() { for (const b of ['bCoin', 'bStart', 'bQuit']) $(b).disabled = !running && !guest; $('bNet').disabled = guest || joining; $('bStart').textContent = guest ? '2P 시작' : '1P 시작'; for (const b of ['bPause', 'bFast', 'bTest', 'bReset']) $(b).disabled = !running; $('pick').disabled = false; if (!running && !guest) $('stat').textContent = ''; slotUi(); showPad(); }
 
 // ---- playing with a friend (see src/net.js)
+// Dungeons & Dragons goes over piece by piece instead of as a video, if the friend's page can draw it (see src/far.js); every other game, and an older page, gets the video
+let farOk = false, farWhole = false, farNo = 0, farSeen = 0; const farGo = () => farOk && game === 'dnd' && net.role === 'host' && net.up && net.wide() && typeof CompressionStream === 'function'; // farSeen: the last one he has
+function farAsk() { if (!farGo() || net.backlog() > 40000 || farNo - farSeen > 70) return 0; const v = farWhole ? 2 : 1; farWhole = false; return v; }
+const farView = makeFarScreen({ tell: o => net.tell(o), off() { if (guest) { cv.hidden = true; $('remote').hidden = false; see(); } }, show(px, w, h) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cx.putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); if (cv.hidden && guest) { cv.hidden = false; remote.hidden = true; } } });
 const sc = document.createElement('canvas'); sc.width = 800; sc.height = 600; const sx = sc.getContext('2d', { alpha: false }); let guest = false, vs = null, reel = null;
 function look(v) { // what the friend gets: a sharper picture or less work for a slow device
   sc.width = v ? 800 : 640; sc.height = v ? 600 : 480; net.tune(v ? 8e6 : 4e6); $('nSharp').setAttribute('aria-pressed', v); $('nFast').setAttribute('aria-pressed', !v); if (net.up) still();
@@ -5677,15 +5785,15 @@ function still() { // shown to the friend while no new frames are coming
   sx.fillStyle = '#101214'; sx.fillRect(0, 0, sc.width, sc.height); sx.fillStyle = '#e9ebec'; sx.font = '22px "Malgun Gothic",sans-serif'; sx.textAlign = 'center'; sx.fillText('친구가 게임을 준비하고 있습니다', sc.width / 2, sc.height / 2); film();
 }
 const jSay = (a, b) => { $('jMsg').textContent = a; $('jSub').textContent = b || ''; };
-const net = makeNet({ side: 'play',
+const net = makeNet({ side: 'play', onPic(d) { if (joining) farView.push(d); },
   stream() {
     if (!vs && window.MediaStreamTrackGenerator && window.VideoFrame) try { vs = new MediaStreamTrackGenerator({ kind: 'video' }); reel = vs.writable.getWriter(); } catch { vs = reel = null; }
     if (!vs) vs = sc.captureStream(60).getVideoTracks()[0]; setTimeout(still); return new MediaStream([vs.clone(), ...(tap ? tap.stream.getAudioTracks().map(t => t.clone()) : [])]); },
   onTrack(t) { const v = $(t.kind === 'video' ? 'remote' : 'remoteA'); v.srcObject = new MediaStream([t]); if (t.kind === 'video') { v.muted = true; seen = 0; t.onunmute = see; see(); } else if (heard) v.play().catch(() => {}); },
-  onNote(o) { if (Object.hasOwn(CHAT, o.say)) { chat(CHAT[o.say], false); return; } if (!joining) { if (typeof o.auto === 'boolean' && worker) { worker.postMessage({ t: 'auto', p: 1, on: o.auto }); if (o.auto) toast('친구가 자동을 켰습니다', 1800); } return; } if (o.heir) { toast('도우미가 싸우던 캐릭터를 이어받았습니다. 바로 조작하세요', 3000); return; } if (o.slot === 'save' || o.slot === 'load') { toast(o.slot === 'save' ? '친구가 여기까지 저장했습니다' : '친구가 저장한 곳에서 이어 합니다', 2200); return; } if (typeof o.game === 'string' && Object.hasOwn(GAMES, o.game)) { useGame(o.game); down.clear(); setAuto(false); slotUi(); showPad(); } }, // which game the friend is running
+  onNote(o) { if (Object.hasOwn(CHAT, o.say)) { chat(CHAT[o.say], false); return; } if (!joining) { if (typeof o.seen === 'number') { farSeen = Math.max(farSeen, Math.min(farNo, o.seen)); return; } if ('tiles' in o) { farOk = !!o.tiles; farWhole = true; farSeen = farNo; if (!farOk) still(); return; } if (typeof o.auto === 'boolean' && worker) { worker.postMessage({ t: 'auto', p: 1, on: o.auto }); if (o.auto) toast('친구가 자동을 켰습니다', 1800); } return; } if (o.heir) { toast('도우미가 싸우던 캐릭터를 이어받았습니다. 바로 조작하세요', 3000); return; } if (o.slot === 'save' || o.slot === 'load') { toast(o.slot === 'save' ? '친구가 여기까지 저장했습니다' : '친구가 저장한 곳에서 이어 합니다', 2200); return; } if (typeof o.game === 'string' && Object.hasOwn(GAMES, o.game)) { useGame(o.game); if (farView.on) { farView.stop(); cv.hidden = true; $('remote').hidden = false; } if (o.game === 'dnd' && farView.start()) net.tell({ tiles: 1 }); down.clear(); setAuto(false); slotUi(); showPad(); } }, // which game the friend is running
   onState(s) {
     const on = net.up; chatUi(); setTimeout(showPad); $('tShare').hidden = joining || on; if (s === 'open') setTimeout(hintWide, 1500);
-    if (!joining && worker) { if (!on) worker.postMessage({ t: 'auto', p: 1, on: false }); else if (helper) worker.postMessage({ t: 'relieve' }); } helpUi();
+    if (!on) { farOk = false; farView.stop(); } if (!joining && worker) { if (!on) worker.postMessage({ t: 'auto', p: 1, on: false }); else if (helper) worker.postMessage({ t: 'relieve' }); } helpUi();
     if (joining) {
       if (guest !== on) setAuto(false); guest = on; $('join').hidden = on; $('remote').hidden = !on; cv.hidden = on; $('sound').hidden = !on || heard; $('jGo').hidden = s !== 'bye';
       duoJoin.arcade(on); if (on) { net.sendInputs(readInput); see(); if (duoJoin.asked) hear(); }
@@ -5710,10 +5818,10 @@ function send(k) { if (performance.now() - chatAt < 400) return; chatAt = perfor
 for (const [b, k] of [['bGo', 'go'], ['tGo', 'go'], ['bOut', 'out'], ['tOut', 'out']]) $(b).onclick = () => { $(b).blur(); send(k); };
 let heard = false; const hear = () => { if (!joining || !guest || heard) return; heard = true; $('sound').hidden = true; $('remoteA').play().catch(() => { heard = false; $('sound').hidden = false; }); };
 // An iPhone may refuse to start the picture by itself (low power mode, or while it is still hidden): try again until it runs, and with every touch
-let seen = 0, stuck = 0, dull = 0, clockAt = -1, refused = 0; function see() { const v = $('remote'); if (!joining || !v.srcObject || !v.paused) return; const p = v.play(); if (p) p.then(() => { if (refused) $('say').hidden = true; refused = 0; }, x => { if (x.name === 'NotAllowedError' && guest && refused++ % 5 === 0) toast('화면을 한 번 누르면 게임 화면이 나옵니다', 4500); }); }
+let seen = 0, stuck = 0, dull = 0, clockAt = -1, refused = 0; function see() { const v = $('remote'); if (!joining || farView.on || !v.srcObject || !v.paused) return; const p = v.play(); if (p) p.then(() => { if (refused) $('say').hidden = true; refused = 0; }, x => { if (x.name === 'NotAllowedError' && guest && refused++ % 5 === 0) toast('화면을 한 번 누르면 게임 화면이 나옵니다', 4500); }); }
 for (const k of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, see, true);
 if (joining) setInterval(async () => {
-  if (!guest || document.hidden) { stuck = dull = 0; return; } see(); const v = $('remote'), q = await net.picture().catch(() => null); if (!q || !guest) return;
+  if (!guest || farView.on || document.hidden) { stuck = dull = 0; return; } see(); const v = $('remote'), q = await net.picture().catch(() => null); if (!q || !guest) return;
   if (!q.decoded) { dull = 0; if (++stuck >= 7) { stuck = 0; if (net.other()) jSay('화면을 다른 방식으로 다시 받는 중입니다…', '잠시만 기다려 주세요.'); else toast('이 기기에서 화면 영상을 풀지 못합니다 (받은 조각 ' + q.got + ')', 5000); } return; } // sound arrives but no picture can be decoded
   stuck = 0; if (q.decoded > seen + 5 && !v.paused && (v.currentTime === clockAt || !v.videoWidth)) { if (++dull >= 3) { dull = 0; v.srcObject = new MediaStream(v.srcObject.getTracks()); see(); } } else dull = 0; seen = q.decoded; clockAt = v.currentTime; // decoded, yet the element stands still
 }, 1000);
@@ -5754,7 +5862,7 @@ $('bNet').onclick = () => { $('bNet').blur(); if (phone && !net.up) { share(); r
 $('jGo').onclick = () => { $('jGo').hidden = true; jSay('친구에게 접속하는 중입니다…'); net.join(room); };
 if (joining) { $('start').hidden = true; $('join').hidden = false; net.join(room); }
 const duoJoin = joining ? starJoin(room) : null; // the same link when the friend plays StarCraft (see src/star.js)
-setInterval(async () => { if (guest) { const i = await net.info(); if (guest) $('stat').textContent = `왕복 지연 ${i.rtt}ms · 초당 ${i.fps}장 · ${i.w || 0}×${i.h || 0} · 손실 ${i.loss || 0}%`; } else if (net.up && (!running || paused)) still(); }, 1000);
+let farWas = 0; setInterval(async () => { if (guest) { const i = await net.info(), s = farView.stats(), n = s.drawn - farWas; farWas = s.drawn; if (guest) $('stat').textContent = farView.on ? `왕복 지연 ${i.rtt}ms · 초당 ${n}장 · 원본 그대로` : `왕복 지연 ${i.rtt}ms · 초당 ${i.fps}장 · ${i.w || 0}×${i.h || 0} · 손실 ${i.loss || 0}%`; } else if (net.up && (!running || paused)) still(); }, 1000);
 
 // ---- the ROM in the player's own Google Drive (see src/drive.js)
 const GOOGLE_ID = '610475961131-onaiak9p9uptr3do21m1v6d1vmkopn04.apps.googleusercontent.com'; // OAuth client ID of this site; not a secret
