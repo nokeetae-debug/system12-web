@@ -4952,8 +4952,9 @@ async function freshen(files, io, say) { // returns a note for the player, or ''
 function lieDown(root) { // or standing up, for the one game that is played upright
   let on = false, had = false, any = false; /* any: upright instead; on a computer a column in the middle */ const touch = () => matchMedia('(pointer: coarse)').matches, full = () => document.fullscreenElement || document.webkitFullscreenElement, fit = () => root.classList.toggle('lie', on && touch() && (any ? innerWidth > innerHeight : innerHeight > innerWidth)) | root.classList.toggle('col', on && any && !touch() && innerWidth > innerHeight);
   addEventListener('resize', fit); const o = {
-    async on(free = false) { on = true; any = free; fit(); const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen; try { if (!full() && f) { await f.call(e, { navigationUI: 'hide' }); had = true; } if (touch() && screen.orientation && screen.orientation.lock) await screen.orientation.lock(any ? 'portrait' : 'landscape'); } catch { /* not on this device */ } fit(); },
-    again() { if (on && touch() && !full()) o.on(any); }, // a phone call or the share sheet ends full screen
+    async on(free = false, calm = false) { on = true; /* calm: a computer's window is left as it is */ any = free; fit(); const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen; try { if (!full() && f && (touch() || !calm)) { await f.call(e, { navigationUI: 'hide' }); had = true; } if (on && touch() && screen.orientation && screen.orientation.lock) await screen.orientation.lock(any ? 'portrait' : 'landscape'); } catch { /* not on this device */ } fit(); },
+    again() { if (on && touch() && !full()) o.on(any, true); }, // a phone call or the share sheet ends full screen
+    free() { on = false; fit(); try { if (touch() && full()) screen.orientation.lock('landscape').catch(() => {}); else screen.orientation.unlock(); } catch { /* not on this device */ } }, // the plain game: as the hall has it, and never turned by the page
     off() { on = false; fit(); if (had && screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch { /* never locked */ } },
   }; return o;
 }
@@ -4961,12 +4962,12 @@ function makePack(root, onQuit) { // root: an empty element that covers the page
   const flat = lieDown(root); let frame = null, files = null, duo = false; const room = () => { try { return localStorage.getItem('packRoom') || ''; } catch { return ''; } }; const KEEP = 'packPlans', kept = () => { try { return localStorage.getItem(KEEP) || ''; } catch { return ''; } };
   const BOOT = '<!doctype html><meta charset="utf-8"><style>html{background:#0b1220}</style><script>addEventListener("message",function f(e){if(e.source!==parent||!e.data||!e.data.pack)return;removeEventListener("message",f);window.PACK=e.data.pack;window.KEPT_PLANS=e.data.keep;window.KEPT_ROOM=e.data.room;window.HOME=e.data.home;window.KEPT_DUO=e.data.duo;document.open();document.write(e.data.html);document.close()});parent.postMessage({pack:"ready"},"*")<\/script>';
   function start() {
-    flat.off();    if (frame) frame.remove(); frame = document.createElement('iframe'); frame.title = '게임 화면'; frame.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); frame.allow = 'fullscreen; autoplay'; frame.srcdoc = BOOT; root.prepend(frame);
+    flat.on(true, true); /* waiting and choosing are always upright */ if (frame) frame.remove(); frame = document.createElement('iframe'); frame.title = '게임 화면'; frame.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); frame.allow = 'fullscreen; autoplay'; frame.srcdoc = BOOT; root.prepend(frame);
   }
   addEventListener('message', async e => {
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
     if (e.data.pack === 'ready' && files) { const html = await files.get('index.html').text(); if (frame) { frame.contentWindow.postMessage({ pack: files, html, keep: kept(), room: room(), duo, home: location.href.split('#')[0].split('?')[0] }, '*'); frame.focus(); } } else if (e.data.pack === 'again') start();
-    else if (e.data.pack === 'wide') flat.on(); else if (e.data.pack === 'tall') flat.on(true); else if (e.data.pack === 'touch') flat.again();
+    else if (e.data.pack === 'wide') flat.on(); else if (e.data.pack === 'tall') flat.on(true); else if (e.data.pack === 'free') flat.free(); else if (e.data.pack === 'touch') flat.again();
     else if (e.data.pack === 'share' && /^[\w-]{20,}$/.test(e.data.s)) { let ok = false; try { if (navigator.share) { ok = true; await navigator.share({ title: '슬롯스타', text: '슬롯스타로 한 판 붙자! 링크를 열고 들어가기를 눌러 줘.', url: location.href.split('#')[0].split('?')[0] + '#s=' + e.data.s }); } } catch (x) { ok = x.name === 'AbortError'; } if (frame) frame.contentWindow.postMessage({ pack: 'shared', ok }, '*'); }
     else if (e.data.pack === 'keep' && e.data.one === '_duo') duo = true; // the next round starts with the same friend
     else if (e.data.pack === 'keep' && e.data.one === '_room' && typeof e.data.value === 'string' && e.data.value.length < 300) { try { localStorage.setItem('packRoom', e.data.value); } catch { /* private window */ } }
@@ -5181,7 +5182,7 @@ function starJoin(room) {
   try { localStorage.removeItem('s12.starpin'); } catch { /* from the days of the number */ }
   root.id = 'duoV'; h.textContent = '슬롯스타'; p.setAttribute('role', 'status'); go.className = 'main'; go.textContent = '들어가기'; form.append(go); card.append(h, p, form); root.append(card, audio); document.body.append(root);
   let asked = false, open = false, frame = null, ready = false, queue = [], version = '', awake = null; const say = (a) => { p.textContent = a; };
-  say('들어가기를 누르면 바로 시작합니다.');
+  say('들어가기를 누르면 바로 시작합니다.'); flat.on(true, true); // upright until the game begins
   const post = (m) => { if (frame && ready) frame.contentWindow.postMessage(m, '*'); else queue.push(m); }, knock = () => { if (net.up && asked) net.tell({ have: version }); };
   const stretch = async (d) => new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
   let chain = Promise.resolve(); const show = (html) => { if (frame) frame.remove(); ready = false; frame = document.createElement('iframe'); frame.title = '게임 화면'; frame.setAttribute('sandbox', 'allow-scripts'); frame.allow = 'autoplay'; frame.srcdoc = html; root.prepend(frame); card.hidden = true; };
@@ -5195,10 +5196,10 @@ function starJoin(room) {
     onState(s) { if (s === 'open') { knock(); return; } if (s === 'closed') { open = false; post({ to: 'state', up: false }); } if (!asked || frame) return; say({ closed: '연결이 끊겨 다시 접속하는 중입니다…', waiting: '친구를 기다리는 중입니다. 친구가 친구와 대전 화면을 열면 들어갑니다.', busy: '다른 사람이 이미 들어가 있습니다. 자리가 나면 들어갑니다.', bye: '친구가 방을 닫았습니다. 새 링크를 받아 주세요.', offline: '연결 서버에 접속하지 못했습니다. 인터넷을 확인해 주세요.', blocked: '친구는 찾았지만 두 인터넷이 직접 연결을 막고 있습니다. 한쪽이라도 와이파이로 바꿔 보세요.' }[s] || p.textContent); },
   });
   net.join(room);
-  form.onsubmit = e => { e.preventDefault(); asked = true; go.disabled = true; say('친구에게 접속하는 중입니다…'); flat.on(); audio.play().catch(() => {}); if (navigator.wakeLock && !awake) awake = navigator.wakeLock.request('screen').catch(() => null); knock(); };
+  form.onsubmit = e => { e.preventDefault(); asked = true; go.disabled = true; say('친구에게 접속하는 중입니다…'); flat.on(true); audio.play().catch(() => {}); if (navigator.wakeLock && !awake) awake = navigator.wakeLock.request('screen').catch(() => null); knock(); };
   addEventListener('message', e => {
     if (!frame || e.source !== frame.contentWindow || !e.data) return; const m = e.data;
-    if (m.far === 'ready') { ready = true; const q = queue; queue = []; for (const x of q) post(x); } else if (m.far === 'tell' && open && m.o && typeof m.o === 'object') net.tell(m.o); else if (m.far === 'mute') audio.muted = !!m.on; else if (m.far === 'touch') { flat.again(); if (audio.paused && audio.srcObject) audio.play().catch(() => {}); }
+    if (m.far === 'ready') { ready = true; const q = queue; queue = []; for (const x of q) post(x); } else if (m.far === 'tell' && open && m.o && typeof m.o === 'object') net.tell(m.o); else if (m.far === 'mute') audio.muted = !!m.on; else if (m.far === 'wide') flat.on(); else if (m.far === 'tall') flat.on(true); else if (m.far === 'touch') { flat.again(); if (audio.paused && audio.srcObject) audio.play().catch(() => {}); }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && awake) awake = navigator.wakeLock.request('screen').catch(() => null); });
   for (const k of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'click', 'touchstart', 'touchend']) root.addEventListener(k, e => e.stopPropagation());
@@ -5440,7 +5441,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '0102.1054';
+const BUILD = '0102.1122';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -5783,9 +5784,9 @@ let upright = false, widened = false; const sideways = () => touchOn && !upright
 function turn() { document.body.classList.toggle('turn', sideways() && (running || guest) && innerHeight > innerWidth); fit(); }
 async function wide(ev) {
   if (ev && ev.target.closest('button')) return; // going full screen would use up the tap that the share sheet needs
-  const e = document.documentElement; if (document.fullscreenElement && sideways() && innerHeight > innerWidth && screen.orientation && screen.orientation.lock) { screen.orientation.lock('landscape').catch(() => {}); return; }
+  const e = document.documentElement, way = G.pack ? 'portrait' : 'landscape'; if (document.fullscreenElement && sideways() && (innerHeight > innerWidth) === !G.pack && screen.orientation && screen.orientation.lock) { screen.orientation.lock(way).catch(() => {}); return; }
   if (widened || !sideways() || document.fullscreenElement || !e.requestFullscreen || !screen.orientation || !screen.orientation.lock) return;
-  try { await e.requestFullscreen({ navigationUI: 'hide' }); widened = true; await screen.orientation.lock('landscape'); } catch {}
+  try { await e.requestFullscreen({ navigationUI: 'hide' }); widened = true; await screen.orientation.lock(way); } catch {}
 }
 // The share sheet, a permission question or a switch to another app ends full screen; the next touch brings it back
 let leaving = false; document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) return; if (!leaving) { widened = false; setTimeout(hintWide, 600); } leaving = false; });
