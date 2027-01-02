@@ -2242,9 +2242,9 @@ function nearMain() { // the friend's worker: unpacks and draws
     if (f) self.postMessage({ no, t, w: f.w, h: f.h, ms: f.ms, px: f.px }, [f.px.buffer]); else self.postMessage({ no, t, bad: why || 'not the first' });
   }); };
 }
-// On the friend's page. Pictures are shown a little later than they come, as much as the line is uneven; the clock runs slightly faster or slower for that and never jumps for little.
+// On the friend's page. Pictures are shown a little later than they come, as much as the line usually is uneven, but not for its rare stops: in a fight a quick answer counts more; the clock runs slightly faster or slower for that and never jumps for little.
 function makeFarScreen(h) { // h: { show(px, w, h), tell(note), off(): it does not work here, back to the video }
-  let w = null, queue = [], gap = null, slack = 20, want = 20, clock = null, last = 0, newest = 0, waits = [], n = 0, bad = [], on = false, got = 0, drawn = 0, missed = 0, ms = 0, bytes = 0, quiet = 0, pushed = 0;
+  let w = null, queue = [], gap = null, slack = 20, want = 20, clock = null, last = 0, newest = 0, waits = [], n = 0, bad = [], on = false, got = 0, drawn = 0, missed = 0, ms = 0, bytes = 0, quiet = 0, pushed = 0, shown = 0;
   const fail = () => { h.tell({ tiles: 0 }); stop(); h.off(); };
   function start() { stop(); if (typeof DecompressionStream !== 'function') return false; w = new Worker(URL.createObjectURL(new Blob([[makeCps2Video, makeNearCps2, nearMain].join('\n') + ';nearMain();'], { type: 'text/javascript' }))); w.onmessage = e => take(e.data); w.onerror = e => { console.warn('far', e.message); fail(); }; return true; }
   function stop() { if (w) w.terminate(); w = null; queue = []; gap = clock = null; waits = []; bad = []; slack = want = 20; on = false; quiet = 0; }
@@ -2253,18 +2253,18 @@ function makeFarScreen(h) { // h: { show(px, w, h), tell(note), off(): it does n
     got++; ms += (d.ms - ms) * .05; on = true; queue.push(d); newest = d.t; if (queue.length > 40) { queue.shift(); missed++; }
   }
   return {
-    get on() { return on; }, start, stop, stats: () => ({ got, drawn, missed, bytes, ms: +ms.toFixed(1), slack: Math.round(slack), queue: queue.length, last: newest }),
+    get on() { return on; }, start, stop, stats: () => ({ got, drawn, missed, bytes, ms: +ms.toFixed(1), slack: Math.round(slack), queue: queue.length, last: newest, shown }),
     push(d) { // a message as it came
       if (!w) return; bytes += d.length; const t = performance.timeOrigin + performance.now(); quiet += Math.min(100, t - pushed); pushed = t; if (quiet > 4000) { fail(); return; } // his drawing hangs
       const v = new DataView(d.buffer, d.byteOffset), way = t - v.getFloat64(5, true), no = v.getUint32(1, true); if (no % 8 === 0) h.tell({ seen: no });
       if (gap === null || way < gap || way - gap > 600) { if (gap !== null && way - gap > 600) waits = []; gap = way; } else gap += Math.min(.3, (way - gap) * .002);
-      waits.push(way - gap); if (waits.length > 480) waits.shift(); if (++n % 20 === 0 || waits.length < 20) { const s = waits.slice().sort((a, b) => a - b); want = Math.max(10, Math.min(140, s[Math.floor((s.length - 1) * .98)] + 8)); }
+      waits.push(way - gap); if (waits.length > 480) waits.shift(); if (++n % 20 === 0 || waits.length < 20) { const s = waits.slice().sort((a, b) => a - b); want = Math.min(40, s[Math.floor((s.length - 1) * .8)] + 2); }
       w.postMessage(d.buffer, [d.buffer]);
     },
     paint() { // at every refresh of the screen
-      if (!w || gap === null) return; const t = performance.timeOrigin + performance.now(), dt = Math.min(200, t - last); last = t; slack += Math.max(-dt * .02, Math.min(dt * .1, want - slack)); const goal = t - gap - slack;
+      if (!w || gap === null) return; const t = performance.timeOrigin + performance.now(), dt = Math.min(200, t - last); last = t; slack += Math.max(-dt * .05, Math.min(dt * .1, want - slack)); const goal = t - gap - slack;
       if (clock === null || Math.abs(goal - clock) > 400) clock = goal; else clock = Math.min(newest + 20, clock + dt * (1 + Math.max(-.25, Math.min(.5, (goal - clock - dt) * .006))));
-      let f = null; while (queue.length && queue[0].t <= clock) { if (f) missed++; f = queue.shift(); } if (f) { drawn++; h.show(f.px, f.w, f.h); }
+      let f = null; while (queue.length && queue[0].t <= clock) { if (f) missed++; f = queue.shift(); } if (f) { drawn++; shown = f.t; h.show(f.px, f.w, f.h); }
     }
   };
 }
@@ -5547,7 +5547,7 @@ function makeArcade(root, on) {
 </script>
 <script>
 'use strict';
-const BUILD = '0102.1619';
+const BUILD = '0102.1625';
 const $ = i => document.getElementById(i), store = { get(k) { try { return JSON.parse(localStorage.getItem('s12.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('s12.' + k, JSON.stringify(v)); } catch {} } };
 // ---- IndexedDB (ROM copy, EEPROM)
 const db = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('system12-web', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('kv', mode), r = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
